@@ -22,14 +22,14 @@ func TestCrudView_Wasm_SearchFirstSaysTypeToSearch(t *testing.T) {
 	v.Init(&mockCtxWasm{})
 	v.Reload(nil)
 
-	rendered := v.Render().String()
+	rendered := screenHTML(v)
 	if strings.Contains(rendered, `data-open='true'>No items msg</p>`) {
 		t.Errorf("the empty message must stay closed while waiting for text")
 	}
 
 	v.search.Set("does-not-exist")
 	v.filter()
-	rendered = v.Render().String()
+	rendered = screenHTML(v)
 	if !strings.Contains(rendered, `data-open='true'>No items msg</p>`) {
 		t.Errorf("with text and no rows, the empty message must show. Got:\n%s", rendered)
 	}

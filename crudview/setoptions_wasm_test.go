@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-	. "webtyp.com/dom"
 	"webtyp.com/fmt"
 	"webtyp.com/input"
 	"webtyp.com/model"
@@ -57,7 +56,7 @@ func TestSetOptions_FillsLiveSelect(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	v.Init(&mockCtxWasm{})
-	if err := Render("cv-opts-root", v); err != nil {
+	if err := renderScreen("cv-opts-root", v); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 

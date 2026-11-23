@@ -9,6 +9,14 @@ import (
 )
 
 // RenderSheet returns the style Sheet containing the rules for platformd.
+// screenFrameGutter is the frame around every screen on tablet and desktop: what separates the screen's content
+// from the header and the menu. A module's own panels sit inside it.
+const screenFrameGutter = style.Space2
+
+// cardGutter is the inset inside every card and the rhythm of the side card's bands: one tier finer than the
+// frame around the cards.
+const cardGutter = style.Space1
+
 func (p *Platform) RenderSheet() *style.Sheet {
 	return style.For(p).
 		// The outermost frame of the application: locks to the viewport, stacks
@@ -201,7 +209,7 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// transicionar, de ahí que el movimiento venga de un transform.
 		//
 		// Esto NO es un scroller, y esa es la razón de ser del cambio: cuando lo era,
-		// el scroll-snap horizontal de cada módulo (rightpanel MasterDetail, en móvil)
+		// el scroll-snap horizontal de cada módulo (the cards strip, MasterDetail on a phone)
 		// encadenaba con este al llegar a su extremo y un gesto dentro del contenido
 		// arrastraba la aplicación al módulo siguiente. Un solo eje horizontal
 		// desplazable por página.
@@ -224,6 +232,73 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.Stack(style.SpaceNone),
 			style.Scroll(),
 		).
+		// The outline of every screen is the layout's, never the module's: the content changes, the frame does not.
+		// The frame is exactly the panel and never scrolls, so its bottom edge is always on screen.
+		Part(widget.Part("screen"),
+			style.Stack(style.SpaceNone),
+			style.Fill(),
+			style.As(style.Primary),
+			style.Pad(screenFrameGutter),
+			style.EdgeToEdge(),
+		).
+		// Inside the frame, the cards: one, or two side by side. Their seam measures the frame's gutter, so the gap
+		// between the cards and the margin around them read as one rhythm.
+		Part(widget.Part("cards"),
+			style.Stack(style.SpaceNone),
+			style.Fill(),
+		).
+		Part(widget.Part("cards-split"),
+			style.Split(style.SplitTwoThirds, screenFrameGutter),
+			style.Fill(),
+		).
+		// A card is a surface that never scrolls or fades; what scrolls is its body (the main card) or its list
+		// band (the side card), never the frame. Secondary on a phone, where the card meets the physical edge;
+		// Panel (with its border) from tablet up.
+		Part(widget.Part("card-main"),
+			style.Stack(style.SpaceNone),
+			style.As(style.Secondary),
+			style.Pad(cardGutter),
+			style.Fill(),
+			style.EdgeToEdge(),
+		).
+		// ScrollCue: the scrollbar is an overlay that takes no room, so the edge that still hides content fades out
+		// — the content, inside the card; the card's own surface and border stay whole.
+		Part(widget.Part("card-body"),
+			style.Stack(style.Space2),
+			style.Scroll(),
+			style.ScrollCue(),
+		).
+		Part(widget.Part("card-aside"),
+			style.Stack(cardGutter),
+			style.As(style.Secondary),
+			style.Pad(cardGutter),
+			style.Fill(),
+			style.EdgeToEdge(),
+		).
+		// The controls band carries no surface of its own (a search bar brings its own); it only refuses to be
+		// squashed when the list below grows.
+		Part(widget.Part("aside-controls"),
+			style.KeepSize(),
+		).
+		Part(widget.Part("aside-list"),
+			style.Stack(style.SpaceNone),
+			style.Scroll(),
+			style.ScrollCue(),
+		).
+		Part(widget.Part("aside-footer"),
+			style.Row(style.Space1),
+			style.KeepSize(),
+		).
+		// On a phone: no frame gutter, the two cards become a strip of one card at a time (the side card on
+		// arrival; Focus slides to the other), the footer floats one step off the card's corner.
+		On(css.Mobile, widget.Part("screen"), style.Pad(style.SpaceNone)).
+		On(css.Mobile, widget.Part("cards-split"), style.MasterDetail(style.Full)).
+		On(css.Mobile, widget.Part("card-aside"), style.Pad(style.Space3)).
+		On(css.Mobile, widget.Part("aside-footer"), style.Docked(style.Parent, style.EdgeBottom, style.SideEnd, style.Space3)).
+		On(css.Tablet, widget.Part("card-main"), style.As(style.Panel)).
+		On(css.Desktop, widget.Part("card-main"), style.As(style.Panel)).
+		On(css.Tablet, widget.Part("card-aside"), style.As(style.Panel)).
+		On(css.Desktop, widget.Part("card-aside"), style.As(style.Panel)).
 		// Grow() for its min-width:0 — without it the rail is sized by whatever
 		// it contains, so revealing the labels on hover widened it and pushed
 		// the stage. Its width is the Sidebar's rail token and nothing else.
@@ -310,6 +385,7 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		Part(widget.Part("nav-item"),
 			style.Stack(style.SpaceNone),
 			style.KeepSize(),
+			style.SkipOffscreen(),
 		).
 		Part(widget.Part("submenu"),
 			style.Stack(style.Space1),

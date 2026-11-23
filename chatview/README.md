@@ -1,6 +1,6 @@
 # webtyp/layout/chatview
 
-Layout arranging chat components (`inboxlist`, `presencelist`, `bubblethread`, `composebar`) using `rightpanel.RightPanel` and data supplied by a `Source` interface.
+Layout arranging chat components (`inboxlist`, `presencelist`, `bubblethread`, `composebar`) in the cards platformd draws (`Cards()`: conversation as the main card, inbox/people as the side card) and data supplied by a `Source` interface.
 
 ## Usage
 

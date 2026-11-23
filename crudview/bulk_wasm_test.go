@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-	. "webtyp.com/dom"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -48,7 +47,7 @@ func mountBulk(t *testing.T, withUpdate bool) (*CrudView, view.Lister, js.Value)
 	v.Init(&mockCtxWasm{})
 	v.SetID("cvb")
 	v.Reload(nil)
-	if err := Render("cv-bulk-root", v); err != nil {
+	if err := renderScreen("cv-bulk-root", v); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	if v.form == nil {

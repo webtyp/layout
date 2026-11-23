@@ -4,8 +4,11 @@ package platformd
 
 import (
 	"strings"
+
 	"testing"
+	"webtyp.com/layout"
 	"webtyp.com/msgtype"
+	"webtyp.com/view"
 
 	"webtyp.com/css"
 	"webtyp.com/dom"
@@ -13,6 +16,14 @@ import (
 	"webtyp.com/html"
 	"webtyp.com/svg"
 )
+
+// twoCardsModule is a screen with both cards: main, and a side card with controls, list and footer.
+type twoCardsModule struct{ mockModule }
+
+func (m *twoCardsModule) Cards() layout.Cards {
+	return layout.Cards{Main: html.Div().Text("main"),
+		Aside: view.Aside{Controls: html.Div().Text("controls"), List: html.Div().Text("list"), Footer: html.Div().Text("footer")}}
+}
 
 // testIdentity is the smallest thing that satisfies the Identity contract.
 type testIdentity struct{}
@@ -62,7 +73,7 @@ func ruleBlock(cssStr, want string) string {
 func TestHoverOnANavLinkDoesNotResizeIt(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 
 	b := ruleBlock(cssStr, ".pd__nav-link:hover")
 	if b == "" {
@@ -98,7 +109,7 @@ func blocksFor(cssStr, sel string) []string {
 func TestRailIsOnePrimarySurface(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 
 	// The menu fills with Primary.
 	menu := strings.Join(blocksFor(cssStr, ".pd__menu"), "\n---\n")
@@ -178,7 +189,7 @@ func TestRailIsOnePrimarySurface(t *testing.T) {
 func TestDrawerPanelFloatIsFinePointerScoped(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 
 	mediaIdx := strings.Index(cssStr, "@media (hover: hover)")
 	if mediaIdx < 0 {
@@ -216,7 +227,7 @@ func TestDrawerPanelFloatIsFinePointerScoped(t *testing.T) {
 func TestMsgStackDockedTopEnd(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 	mediaIdx := strings.Index(cssStr, "@media (max-width")
 	if mediaIdx == -1 {
 		t.Fatal("expected a mobile (max-width) media query")
@@ -251,7 +262,7 @@ func TestMsgStackDockedTopEnd(t *testing.T) {
 func TestHamburgerIsDrivenByScrollAlone(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 
 	for _, banned := range []string{
 		".pd:has(.pd__panel:focus-within) .pd__hamburger",
@@ -297,7 +308,7 @@ func TestHamburgerIsDrivenByScrollAlone(t *testing.T) {
 func TestHamburgerIsSquare(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 	rest := cssStr
 	found := false
 	for {
@@ -322,7 +333,7 @@ func TestHamburgerIsSquare(t *testing.T) {
 func TestHeaderLateralIconsSymmetric(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 	foundZeroPadding := false
 	rest := cssStr
 	for {
@@ -350,7 +361,7 @@ func TestHeaderLateralIconsSymmetric(t *testing.T) {
 func TestNavGroupAndActiveIconStates(t *testing.T) {
 	cssStr := (&Platform{
 		CanView: func(string) bool { return true },
-		}).RenderCSS().String()
+	}).RenderCSS().String()
 
 	// nav-active-icon must be hidden
 	activeRule := ruleBlock(cssStr, ".pd__nav-active-icon {")
@@ -392,8 +403,9 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 		Modules: []UIModule{
 			Describe(&mockModule{id: "mod1", label: "Module 1", icon: svg.Icon("home")}, "Desc", Step{Label: "Step 1", Done: true}),
 			&alertedModule{
-				mockModule: mockModule{id: "mod2", label: "Module 2", icon: svg.Icon("info")},
-				alerts: []ModuleAlert{{ID: "1", Subject: "Alert", OnView: func() {}, OnSeen: func() {}}},
+				// A view, so the open screen draws the box it sits in (pd__screen).
+				mockModule: mockModule{id: "mod2", label: "Module 2", icon: svg.Icon("info"), view: html.Div().Text("screen")},
+				alerts:     []ModuleAlert{{ID: "1", Subject: "Alert", OnView: func() {}, OnSeen: func() {}}},
 			},
 			NewGroupUIModule("group1", "Group 1", svg.Icon("folder"), []UIModule{
 				&mockModule{id: "sub1", label: "Sub 1", icon: svg.Icon("file")},
@@ -497,6 +509,17 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 	pNoBrand.Init(NilCtx())
 	allHTML += pNoBrand.Render().String()
 
+	// A screen with two cards (main + side card with its three bands) draws the split and the side card's
+	// bands; the screens above have one card each.
+	pTwoCards := &Platform{
+		CanView:   func(string) bool { return true },
+		AppName:   "Test App",
+		DefaultID: "two",
+		Modules:   []UIModule{&twoCardsModule{mockModule{id: "two", label: "Two", icon: svg.Icon("file")}}},
+	}
+	pTwoCards.Init(NilCtx())
+	allHTML += pTwoCards.Render().String()
+
 	// Extract classes from HTML
 	extractClasses := func(html string) map[string]bool {
 		classes := make(map[string]bool)
@@ -579,7 +602,7 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 func TestMessageColorHasOnlyOneSource(t *testing.T) {
 	p := &Platform{
 		CanView: func(string) bool { return true },
-		}
+	}
 	p.Init(NilCtx())
 	p.Notify(msgtype.Info, "i", Persistent())
 	p.Notify(msgtype.Success, "s", Persistent())

@@ -39,8 +39,8 @@ func ruleBlock(cssStr, want string) string {
 
 // TestCrudView_ControlAndEdgeAsserts guards PLAN v0.2.0 items 5 and 6: the
 // controls answer to --control-height by construction. The frame AND the form's
-// card left this package — rightpanel owns the root, the columns, the strip and
-// the article card (see rightpanel's EdgeAsserts and the article reconciliation
+// card left this package — platformd owns the frame, the cards, the strip and
+// the main card (see platformd's stylesheet asserts and the card reconciliation
 // in PLAN_STAGE_2). A rule reappearing here means someone re-hardcoded a
 // skeleton into the controller.
 func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
@@ -62,7 +62,7 @@ func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
 	for _, gone := range []string{".crudview__search", ".crudview__detail",
 		".crudview__aside", ".crudview__title", ".crudview__actions", ".crudview__article"} {
 		if fmt.Contains(cssStr, gone) {
-			t.Errorf("%s must not exist: rightpanel owns the frame and the article card", gone)
+			t.Errorf("%s must not exist: platformd owns the frame and the cards", gone)
 		}
 	}
 }
@@ -253,12 +253,12 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	}
 
 	// 3. Extract markup and match classes starting with "crudview"
-	html1 := v.Render().String()
+	html1 := screenHTML(v)
 
 	pFull := view.New(&conformance.FakeLister{}, &Device{})
 	vFull := &CrudView{Form: html.Div(), Presenter: pFull}
 	vFull.Init(&fakeCtx{})
-	html2 := vFull.Render().String()
+	html2 := screenHTML(vFull)
 
 	// Manually render delete confirmation content because ModalDialog doesn't render it in hidden/initial state
 	confirmHTML := v.renderDeleteConfirm().String()

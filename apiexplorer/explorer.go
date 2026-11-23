@@ -53,7 +53,6 @@ var (
 	clsTryForm = NameAPIExplorer.Class("try-form")
 )
 
-
 type Explorer struct {
 	Element
 	cfg *Config
@@ -82,10 +81,10 @@ func New(cfg *Config) (*Explorer, error) {
 	return e, nil
 }
 
-func (e *Explorer) ModelName() string { return string(router.ResourceIntrospection) }
-func (e *Explorer) Label() string     { return lang.Translate("API Explorer").String() }
-func (e *Explorer) Icon() svg.Icon    { return code.Ref }
-func (e *Explorer) View() Component   { return e }
+func (e *Explorer) ModelName() string   { return string(router.ResourceIntrospection) }
+func (e *Explorer) Label() string       { return lang.Translate("API Explorer").String() }
+func (e *Explorer) Icon() svg.Icon      { return code.Ref }
+func (e *Explorer) Cards() layout.Cards { return layout.Cards{Main: e} }
 
 func (e *Explorer) WidgetName() widget.Name { return NameAPIExplorer }
 func (e *Explorer) WidgetKind() widget.Kind { return widget.Region }

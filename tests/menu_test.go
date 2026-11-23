@@ -153,14 +153,14 @@ func TestBuildMenu_DescriptionFromPresenter(t *testing.T) {
 	}
 }
 
-func TestBuildMenu_ComponentScreenVisibleByPermission(t *testing.T) {
+func TestBuildMenu_CardScreenVisibleByPermission(t *testing.T) {
 	screens := []view.Screen{
 		{
 			ID:         "booking",
 			Label:      "Book",
 			Icon:       "laptop",
 			Permission: "book",
-			Component:  html.Div(),
+			Main:       html.Div(),
 			Help:       "Book.",
 		},
 	}
@@ -171,8 +171,8 @@ func TestBuildMenu_ComponentScreenVisibleByPermission(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if m.Modules[0].View() != screens[0].Component {
-		t.Error("expected View() to return the same component")
+	if m.Modules[0].Cards().Main != screens[0].Main {
+		t.Error("expected the main card to be the screen's Main")
 	}
 
 	if !m.CanView("booking") {

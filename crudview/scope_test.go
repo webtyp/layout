@@ -31,18 +31,18 @@ func TestScope_RendersAboveTheFilter(t *testing.T) {
 	v := &CrudView{Presenter: p, Scope: &fakeScope{}, Filter: &fakeFilterMarker{}}
 	v.Init(&fakeCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 
 	scope := strings.Index(html, "data-testid='fake-scope'")
 	filter := strings.Index(html, "data-testid='fake-filter'")
-	aside := strings.Index(html, "rp__aside-header")
+	aside := strings.Index(html, markControls)
 	if scope < 0 || filter < 0 || aside < 0 {
 		t.Fatalf("expected the scope and the filter inside the aside header, markup:\n%s", html)
 	}
 	if aside >= scope || scope >= filter {
 		t.Errorf("expected the scope control above the filter inside the list header, markup:\n%s", html)
 	}
-	if strings.Contains(html, "<h1") || strings.Contains(html, "rp__controls") {
+	if strings.Contains(html, "<h1") {
 		t.Errorf("crudview must not draw a title band, markup:\n%s", html)
 	}
 }
@@ -61,7 +61,7 @@ func TestScope_NilAddsNothing(t *testing.T) {
 
 	v := &CrudView{Presenter: p, Scope: nil}
 	v.Init(&fakeCtx{})
-	html := v.Render().String()
+	html := screenHTML(v)
 
 	if strings.Contains(html, "fake-scope") {
 		t.Errorf("expected no scope control with Scope nil, markup:\n%s", html)
@@ -91,7 +91,7 @@ func TestScope_FromConfigRenders(t *testing.T) {
 	}
 	v.Init(&fakeCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 	if !strings.Contains(html, "data-testid='fake-scope'") {
 		t.Errorf("expected Scope from Config to render, markup:\n%s", html)
 	}

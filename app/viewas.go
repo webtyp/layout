@@ -39,7 +39,7 @@ func newViewAsModule(cfg *ViewAsConfig) layout.UIModule {
 func (m *viewAsModule) ModelName() string   { return idViewAs }
 func (m *viewAsModule) Label() string       { return lang.Translate(labelViewAs).String() }
 func (m *viewAsModule) Icon() svg.Icon      { return terminal.Ref }
-func (m *viewAsModule) View() dom.Component { return m }
+func (m *viewAsModule) Cards() layout.Cards { return layout.Cards{Main: m} }
 func (m *viewAsModule) Activate()           {}
 
 func (m *viewAsModule) Render() *dom.Element {

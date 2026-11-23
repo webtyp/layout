@@ -13,7 +13,7 @@ import (
 	"webtyp.com/icons/trash"
 	"webtyp.com/icons/undo"
 	"webtyp.com/lang"
-	"webtyp.com/layout/rightpanel"
+	"webtyp.com/layout"
 	"webtyp.com/model"
 	"webtyp.com/msgtype"
 	"webtyp.com/router"
@@ -179,18 +179,21 @@ type CrudView struct {
 	OnAction func(op router.Operation, err error)
 
 	// internal
-	form          *form.Form             // typed handle set by New; nil when standalone
-	list          ListView               // owns the row rendering + ⋮ menu
-	panel         *rightpanel.RightPanel // the skeleton this controller fills
-	confirmDelete *modaldialog.ModalDialog
-	selected      *SignalString
-	search        *SignalString
-	searchHinted  bool // the "Press Enter to search" hint was shown (once per screen)
-	canDelete     *SignalBool
-	deleteID      *SignalString // record pending confirmation (⋮ → Eliminar)
-	deleteLabel   *SignalString // its label, for the confirmation message
-	composing     *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
-	mode          *SignalString // single source of truth for mode (crudMode)
+	form  *form.Form      // typed handle set by New; nil when standalone
+	list  ListView        // owns the row rendering + ⋮ menu
+	focus *view.CardFocus // which card a phone shows: the form when a record opens, the list when it closes
+	// The side card's bands, built by Render (after Init) and handed to the chassis by Cards; nil = no band.
+	asideControls          Component
+	asideList, asideFooter *Element
+	confirmDelete          *modaldialog.ModalDialog
+	selected               *SignalString
+	search                 *SignalString
+	searchHinted           bool // the "Press Enter to search" hint was shown (once per screen)
+	canDelete              *SignalBool
+	deleteID               *SignalString // record pending confirmation (⋮ → Eliminar)
+	deleteLabel            *SignalString // its label, for the confirmation message
+	composing              *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
+	mode                   *SignalString // single source of truth for mode (crudMode)
 	// hasChecked and hasEdits are what the commit buttons READ. The count
 	// itself has no display here — listselect.Header's "k / N" strip is the
 	// one place it's shown; a second count on the footer button (a
@@ -315,21 +318,18 @@ func (v *CrudView) Init(ctx Ctx) {
 		})
 	}
 
-	// Delete confirmation modal — Content is built once; its message reacts to
-	// v.deleteLabel so the same instance is reused across every ⋮ → Eliminar.
-	// No "×": the body carries Cancelar and Eliminar, and a third way out says
-	// nothing Cancelar does not. A destructive confirmation wants exactly two
-	// exits, both of them explicit.
+	v.initModals()
+}
+
+// initModals builds fresh delete/action confirmation modals. Called in Init (so
+// headless tests have them ready) and again in Render (so remounting a CrudView
+// via layout.Deck never re-attaches a Content *dom.Element from a previous mount).
+func (v *CrudView) initModals() {
 	v.confirmDelete = &modaldialog.ModalDialog{
 		Title:     "Confirm",
 		HideClose: true,
 		Content:   v.renderDeleteConfirm(),
 	}
-
-	// Action confirmation — built like the delete confirmation: two explicit
-	// exits, no "×". The confirm button carries the action's own label (the
-	// verb), not a generic "OK", and is not the danger variant: an action is
-	// not a delete.
 	v.confirmAction = &modaldialog.ModalDialog{
 		Title:     "Confirm",
 		HideClose: true,
@@ -603,9 +603,7 @@ func (v *CrudView) selectAction(it model.Item) {
 		_ = v.form.LoadValues(rec) // nil record → LoadValues resets; not an error
 	}
 	if it.ID != "" {
-		if v.panel != nil {
-			v.panel.ShowMain()
-		}
+		v.cardFocus().ShowMain()
 	}
 	if v.OnSelect != nil {
 		v.OnSelect(it)
@@ -639,9 +637,7 @@ func (v *CrudView) newAction() {
 	// ShowMain follows it and dom's Focus suppresses the browser's own
 	// focus-scroll (see elementWasm.Focus): otherwise the two scrolls race and
 	// the strip lands between snap points.
-	if v.panel != nil {
-		v.panel.ShowMain()
-	}
+	v.cardFocus().ShowMain()
 	if v.OnNew != nil {
 		v.OnNew()
 	}
@@ -708,9 +704,7 @@ func (v *CrudView) clearSelection() {
 	if v.form != nil {
 		v.form.Reset() // also clears the tracked FocusedFieldID()
 	}
-	if v.panel != nil {
-		v.panel.ShowAside()
-	}
+	v.cardFocus().ShowAside()
 }
 
 // toggleAction: the single crud button's click handler. "↺"→undo whenever
@@ -1090,9 +1084,9 @@ func (v *CrudView) dropSelectionOutOfScope() {
 func (v *CrudView) Render() *Element {
 	hasSource := v.Presenter != nil
 
-	// The form's inset. The card around it is rightpanel's own `rp__article`
-	// (the skeleton's Part("article")) — crudview paints no frame, so the form
-	// area is exactly one layer, not a card nested in a card.
+	// The form's inset. The card around it is the chassis's main card (platformd
+	// card-main) — crudview paints no card, so the form area is exactly one layer,
+	// not a card nested in a card.
 	// The module's description is not drawn here: it opens from the header's
 	// help (i) as a message (platformd), so the form starts at its first field.
 	boxContent := Div().Set(clsBoxContent.AsAttr())
@@ -1100,9 +1094,7 @@ func (v *CrudView) Render() *Element {
 		boxContent.Child(v.Form)
 	}
 
-	v.panel = &rightpanel.RightPanel{
-		Article: boxContent,
-	}
+	v.asideControls, v.asideList, v.asideFooter = nil, nil, nil
 
 	if hasSource {
 		// The list — its own inset card inside the aside's content band.
@@ -1151,11 +1143,11 @@ func (v *CrudView) Render() *Element {
 				}),
 		)
 
-		v.panel.Aside = asideContent
+		v.asideList = asideContent
 
 		// The list header: the scope selector (which records), then the filter
 		// (which of them), then the actions band. crudview supplies no card
-		// around the consumer's controls: rightpanel's controls band already
+		// around the consumer's controls: the chassis's controls band already
 		// keeps its size, and a second frame around a control that has one
 		// reads as a box in a box. One control alone is passed as is; several
 		// are stacked; the band keeps its size so the list below keeps its Fill.
@@ -1172,9 +1164,9 @@ func (v *CrudView) Render() *Element {
 		switch len(controls) {
 		case 0:
 		case 1:
-			v.panel.AsideControls = controls[0]
+			v.asideControls = controls[0]
 		default:
-			v.panel.AsideControls = Div().Set(clsControls.AsAttr()).Child(controls...)
+			v.asideControls = Div().Set(clsControls.AsAttr()).Child(controls...)
 		}
 
 		// The create action ("+") needs view.Saver; 🗑 needs view.Deleter; ✏
@@ -1316,20 +1308,57 @@ func (v *CrudView) Render() *Element {
 			footer.Child(btnEdit)
 		}
 
-		v.panel.AsideFooter = footer
+		v.asideFooter = footer
 	}
 
-	root := v.panel.Render()
+	root := boxContent
 
 	if hasSource {
-		// v.confirmDelete's Show() wraps its content in a bare, class-less div
-		// even while hidden. As an un-placed child of the frame's grid it got
-		// auto-placed into an implicit second row and doubled the bottom gutter.
-		// clsDelConfirmMount is position:fixed, which removes it from grid item
-		// participation entirely, regardless of visibility.
+		// Rebuild fresh modal instances on each Render so layout.Deck remounts
+		// never re-attach a Content *dom.Element that already had a parent.
+		v.initModals()
 		root.Child(Div().Set(clsDelConfirmMount.AsAttr()).Child(v.confirmDelete))
 		root.Child(Div().Set(clsDelConfirmMount.AsAttr()).Child(v.confirmAction))
 	}
 
 	return root
+}
+
+// Cards is the screen as the chassis draws it: the form in the main card and, with a Presenter, the side card's
+// bands — the scope/filter/actions on top (only when there is one), the list, the create/delete/edit footer. The
+// bands are built by Render, which the chassis runs first (the main card comes before the side card), so they exist
+// when they are drawn.
+//
+//	layout.NewUIModule(id, label, icon, v.Cards(), activate)
+func (v *CrudView) Cards() layout.Cards {
+	c := layout.Cards{Main: v, Focus: v.cardFocus()}
+	if v.Presenter == nil {
+		return c
+	}
+	c.Aside = view.Aside{
+		List:   layout.BuildWhenDrawn(func() Component { return v.asideList }),
+		Footer: layout.BuildWhenDrawn(func() Component { return v.asideFooter }),
+	}
+	if v.hasControls() {
+		c.Aside.Controls = layout.BuildWhenDrawn(func() Component { return v.asideControls })
+	}
+	return c
+}
+
+// cardFocus is the one focus the chassis connects (through Cards) and the controller moves (ShowMain when a
+// record opens, ShowAside when it closes); created on first use, so both always share it.
+func (v *CrudView) cardFocus() *view.CardFocus {
+	if v.focus == nil {
+		v.focus = view.NewCardFocus()
+	}
+	return v.focus
+}
+
+// hasControls reports whether the side card has a controls band: a scope, a filter or the presenter's actions.
+func (v *CrudView) hasControls() bool {
+	if v.Scope != nil || v.Filter != nil {
+		return true
+	}
+	actioner, ok := v.Presenter.(view.Actioner)
+	return ok && len(actioner.Actions()) > 0
 }

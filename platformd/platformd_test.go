@@ -3,9 +3,9 @@
 package platformd
 
 import (
-	"sync/atomic"
 	"testing"
 	"time"
+	"webtyp.com/layout"
 	"webtyp.com/msgtype"
 
 	"webtyp.com/components/countbadge"
@@ -22,11 +22,11 @@ type mockModule struct {
 	view  Component
 }
 
-func (m *mockModule) ModelName() string { return m.id }
-func (m *mockModule) Label() string     { return m.label }
-func (m *mockModule) Icon() svg.Icon    { return m.icon }
-func (m *mockModule) View() Component   { return m.view }
-func (m *mockModule) Activate()         {}
+func (m *mockModule) ModelName() string   { return m.id }
+func (m *mockModule) Label() string       { return m.label }
+func (m *mockModule) Icon() svg.Icon      { return m.icon }
+func (m *mockModule) Cards() layout.Cards { return layout.Cards{Main: m.view} }
+func (m *mockModule) Activate()           {}
 
 type alertedModule struct {
 	mockModule
@@ -130,7 +130,7 @@ func TestPlatform_Render_NoBrand(t *testing.T) {
 	// Brand is optional: a platform without a logo is not a broken platform.
 	p := &Platform{
 		CanView: func(string) bool { return true },
-		}
+	}
 	p.Init(NilCtx())
 
 	html := p.Render().String()
@@ -182,7 +182,7 @@ func TestPlatform_Activate(t *testing.T) {
 }
 
 func TestPlatform_NewUIModule(t *testing.T) {
-	m := NewUIModule("test", "Label", svg.Icon("icon"), Div())
+	m := NewUIModule("test", "Label", svg.Icon("icon"), layout.Cards{Main: Div()})
 	if m.ModelName() != "test" {
 		t.Errorf("expected test, got %s", m.ModelName())
 	}
@@ -192,8 +192,8 @@ func TestPlatform_NewUIModule(t *testing.T) {
 	if m.Icon() != svg.Icon("icon") {
 		t.Errorf("expected icon, got %s", m.Icon())
 	}
-	if m.View() == nil {
-		t.Error("expected view to be non-nil")
+	if m.Cards().Main == nil {
+		t.Error("expected the main card to be non-nil")
 	}
 }
 
@@ -294,25 +294,6 @@ func TestPlatform_Notify_A11yRoles(t *testing.T) {
 	}
 }
 
-func TestPlatform_Notify_Dismiss(t *testing.T) {
-	p := &Platform{
-		CanView: func(string) bool { return true },
-		Element: *Div()}
-	p.Init(NilCtx())
-	p.Notify(msgtype.Info, "hi", For(10)) // 10ms
-
-	if p.notificationCount() != 1 {
-		t.Fatalf("expected 1 notification, got %d", p.notificationCount())
-	}
-
-	// Wait for dismissal
-	time.Sleep(100 * time.Millisecond)
-
-	if p.notificationCount() != 0 {
-		t.Errorf("expected 0 notifications after dismissal, got %d", p.notificationCount())
-	}
-}
-
 func TestPlatform_Notify_ManualDismiss(t *testing.T) {
 	// A persistent toast must survive its window untouched — only a tap (or
 	// the consumer) removes it. dismissal via a tap is the dismiss(id) path;
@@ -394,38 +375,20 @@ func TestPlatform_Notify_AutoDuration(t *testing.T) {
 	}
 }
 
-func TestPlatform_Notify_PauseResume(t *testing.T) {
-	// Hovering/focusing a toast pauses it; leaving resumes with the time
-	// remaining on the original deadline. A deadline that passes entirely
-	// while paused stays — the user is still reading it, which is the whole
-	// point of pausing.
+// On the server there is no live session: the idle timer never runs there, so OnIdle is never called from another
+// goroutine while a page is drawn. In the browser it does fire (timers_wasm_test.go).
+func TestPlatform_IdleLock_NeverFiresOnTheServer(t *testing.T) {
+	fired := false
 	p := &Platform{
-		CanView: func(string) bool { return true },
-		Element: *Div()}
+		CanView:     func(string) bool { return true },
+		Element:     *Div(),
+		IdleTimeout: 1,
+		OnIdle:      func() { fired = true },
+	}
 	p.Init(NilCtx())
-
-	p.Notify(msgtype.Info, "linger", For(60))
-	id := p.rawNotifications[0].ID
-	p.pauseToast(id)
-	time.Sleep(150 * time.Millisecond) // well past the original 60ms window
-	if p.notificationCount() != 1 {
-		t.Fatalf("paused toast must not dismiss, got %d", p.notificationCount())
-	}
-
-	// A pause inside the window is a true pause: resume re-arms with the
-	// remaining time, so the toast still goes away shortly after. The linger
-	// toast above stays by design, so exactly one must remain at the end.
-	p.Notify(msgtype.Info, "resume", For(100))
-	id = p.rawNotifications[1].ID
-	p.pauseToast(id)
-	time.Sleep(30 * time.Millisecond)
-	p.resumeToast(id)
-	time.Sleep(200 * time.Millisecond) // ~70ms remaining, comfortably under
-	if p.notificationCount() != 1 {
-		t.Errorf("resumed toast must dismiss after its remaining window (linger stays), got %d", p.notificationCount())
-	}
-	if p.rawNotifications[0].Msg != "linger" {
-		t.Errorf("the surviving toast must be the paused-past-deadline one, got %q", p.rawNotifications[0].Msg)
+	time.Sleep(1200 * time.Millisecond)
+	if fired {
+		t.Error("the idle timer fired on the server")
 	}
 }
 
@@ -465,41 +428,6 @@ func TestPlatform_IdleLock_PanicOnNilOnIdle(t *testing.T) {
 	}()
 
 	p.Init(NilCtx())
-}
-
-func TestPlatform_IdleLock_FiresOnce(t *testing.T) {
-	// firedCount is written from OnIdle, which runs on the timer's own
-	// goroutine (time.AfterFunc), while the test reads it from the main
-	// goroutine — time.Sleep gives no happens-before guarantee between the
-	// two, so the counter needs atomic access, not a plain int.
-	var firedCount atomic.Int32
-	p := &Platform{
-		CanView: func(string) bool { return true },
-
-		Element:     *Div(),
-		IdleTimeout: 1, // 1 second timeout
-		OnIdle: func() {
-			firedCount.Add(1)
-		},
-	}
-	p.Init(NilCtx()) // arms the idle timer via dom.OnUserActivity + activity()
-
-	if got := firedCount.Load(); got != 0 {
-		t.Fatalf("expected OnIdle not to have fired immediately, got %d", got)
-	}
-
-	time.Sleep(1500 * time.Millisecond)
-
-	if got := firedCount.Load(); got != 1 {
-		t.Errorf("expected OnIdle to fire once within 1.5s, got %d", got)
-	}
-
-	// Wait another second to ensure it does not fire a second time without activity
-	time.Sleep(1200 * time.Millisecond)
-
-	if got := firedCount.Load(); got != 1 {
-		t.Errorf("expected OnIdle NOT to fire a second time without new activity, got %d", got)
-	}
 }
 
 type notifierModule struct {
@@ -586,7 +514,7 @@ func autoMillis(msg string) int {
 func TestRenderCSS_NonEmpty(t *testing.T) {
 	p := &Platform{
 		CanView: func(string) bool { return true },
-		}
+	}
 	css := p.RenderCSS().String()
 	if css == "" {
 		t.Fatal("RenderCSS() returned empty string")
@@ -800,7 +728,7 @@ func TestPlatform_HeaderTitle(t *testing.T) {
 func TestPlatform_OnScroll_Hysteresis(t *testing.T) {
 	p := &Platform{
 		CanView: func(string) bool { return true },
-		}
+	}
 	p.Init(NilCtx())
 
 	// Initially at top: not stowed
@@ -843,14 +771,6 @@ func TestPlatform_OnScroll_Hysteresis(t *testing.T) {
 	if p.navStowed.Get() {
 		t.Errorf("expected unstowed at top (0)")
 	}
-}
-
-type mockCtx struct{}
-
-func (m *mockCtx) OnCleanup(fn func()) {}
-
-func NilCtx() Ctx {
-	return &mockCtx{}
 }
 
 func contains(s, substr string) bool {
@@ -1068,7 +988,7 @@ func TestPlatform_HelpMessage_ReplacedByNotify(t *testing.T) {
 }
 
 func TestDescribe_D1(t *testing.T) {
-	m := NewUIModule("m1", "Label", "", nil)
+	m := NewUIModule("m1", "Label", "", layout.Cards{})
 	d := Describe(m, "Desc")
 	if _, ok := d.(Described); !ok {
 		t.Errorf("Expected Describe to satisfy Described")

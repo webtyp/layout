@@ -2,13 +2,13 @@ package layout
 
 import (
 	"webtyp.com/components/countbadge"
-	"webtyp.com/dom"
 	"webtyp.com/svg"
 	"webtyp.com/view"
 )
 
-// NewUIModule returns an implementation of UIModule with an optional onActivate hook.
-func NewUIModule(id, label string, icon svg.Icon, view dom.Component, onActivate ...func()) UIModule {
+// NewUIModule returns an implementation of UIModule with an optional onActivate hook. The capabilities of the
+// screen (Activate, notifier, badge) are read from cards.Main.
+func NewUIModule(id, label string, icon svg.Icon, cards Cards, onActivate ...func()) UIModule {
 	var act func()
 	if len(onActivate) > 0 {
 		act = onActivate[0]
@@ -17,7 +17,7 @@ func NewUIModule(id, label string, icon svg.Icon, view dom.Component, onActivate
 		id:         id,
 		label:      label,
 		icon:       icon,
-		view:       view,
+		cards:      cards,
 		onActivate: act,
 	}
 }
@@ -26,30 +26,30 @@ type uiModule struct {
 	id         string
 	label      string
 	icon       svg.Icon
-	view       dom.Component
+	cards      Cards
 	onActivate func()
 }
 
-func (m *uiModule) ModelName() string   { return m.id }
-func (m *uiModule) Label() string       { return m.label }
-func (m *uiModule) Icon() svg.Icon      { return m.icon }
-func (m *uiModule) View() dom.Component { return m.view }
+func (m *uiModule) ModelName() string { return m.id }
+func (m *uiModule) Label() string     { return m.label }
+func (m *uiModule) Icon() svg.Icon    { return m.icon }
+func (m *uiModule) Cards() Cards      { return m.cards }
 func (m *uiModule) Activate() {
 	if m.onActivate != nil {
 		m.onActivate()
-	} else if act, ok := m.view.(interface{ Activate() }); ok {
+	} else if act, ok := m.cards.Main.(interface{ Activate() }); ok {
 		act.Activate()
 	}
 }
 
 func (m *uiModule) UseNotifier(n view.Notifier) {
-	if u, ok := m.view.(view.UsesNotifier); ok {
+	if u, ok := m.cards.Main.(view.UsesNotifier); ok {
 		u.UseNotifier(n)
 	}
 }
 
 func (m *uiModule) Badge() *countbadge.CountBadge {
-	if b, ok := m.view.(Badged); ok {
+	if b, ok := m.cards.Main.(Badged); ok {
 		return b.Badge()
 	}
 	return nil
@@ -79,7 +79,7 @@ type uiGroupModule struct {
 func (m *uiGroupModule) ModelName() string    { return m.id }
 func (m *uiGroupModule) Label() string        { return m.label }
 func (m *uiGroupModule) Icon() svg.Icon       { return m.icon }
-func (m *uiGroupModule) View() dom.Component  { return nil }
+func (m *uiGroupModule) Cards() Cards         { return Cards{} }
 func (m *uiGroupModule) Children() []UIModule { return m.children }
 func (m *uiGroupModule) Activate() {
 	if len(m.children) > 0 {

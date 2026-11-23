@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-	. "webtyp.com/dom"
 
 	"webtyp.com/router"
 	"webtyp.com/view"
@@ -28,7 +27,7 @@ func mountActions(t *testing.T, id string, fl *conformance.FakeLister) (*CrudVie
 		t.Fatalf("New: %v", err)
 	}
 	v.Init(&mockCtxWasm{})
-	if err := Render(id, v); err != nil {
+	if err := renderScreen(id, v); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	return v, doc

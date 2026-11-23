@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-	. "webtyp.com/dom"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -35,7 +34,7 @@ func TestRowClick_WritesDataSelected(t *testing.T) {
 	v.Init(&mockCtxWasm{})
 	v.SetID("cv")
 	v.Reload(nil)
-	if err := Render("cv-root", v); err != nil {
+	if err := renderScreen("cv-root", v); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 

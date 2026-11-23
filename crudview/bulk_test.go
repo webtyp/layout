@@ -171,7 +171,7 @@ func TestBulkEditRefusesWithNoDirtyFields(t *testing.T) {
 func TestEditButtonAbsentWithoutUpdater(t *testing.T) {
 	v, _ := setupBulkTest(t, false) // withUpdate = false
 
-	html := v.Render().String()
+	html := screenHTML(v)
 	if fmt.Contains(html, "cv-crudedit") {
 		t.Error("expected edit button cv-crudedit to be absent without view.Updater")
 	}
@@ -251,7 +251,7 @@ func TestDeleteEntryWithNothingEntersSelection(t *testing.T) {
 // states — grepping the whole subtree would mix the two.
 func footerTag(v *CrudView) string {
 	v.Render()
-	html := v.panel.AsideFooter.String()
+	html := v.asideFooter.String()
 	if i := strings.Index(html, ">"); i != -1 {
 		return html[:i+1]
 	}
@@ -311,7 +311,7 @@ func TestCreateActionGatedOnSaver(t *testing.T) {
 	}
 
 	// The toggle renders disabled in that state.
-	html := v.Render().String()
+	html := screenHTML(v)
 	i := strings.Index(html, "name='cv-crudtoggle'")
 	if i == -1 {
 		t.Fatal("the toggle button must still render (it is also the ↺)")
@@ -327,7 +327,7 @@ func TestCreateActionGatedOnSaver(t *testing.T) {
 	// But it still leaves selection mode: enter delete mode, the toggle is
 	// live again (it means ↺ now).
 	v.setMode(modeDeleting)
-	html = v.Render().String()
+	html = screenHTML(v)
 	i = strings.Index(html, "name='cv-crudtoggle'")
 	tag = html[strings.LastIndex(html[:i], "<"):]
 	if e := strings.Index(tag, ">"); e != -1 {
@@ -377,7 +377,7 @@ func TestFooterHidesBulkActionsWhenNothingToActOn(t *testing.T) {
 	v, _ := setupBulkTest(t, true) // 3 seeded devices, Deleter+Updater
 
 	shown := func(name string) bool {
-		return strings.Contains(buttonOpenTag(v.Render().String(), name), "data-open='true'")
+		return strings.Contains(buttonOpenTag(screenHTML(v), name), "data-open='true'")
 	}
 
 	// Rows exist, nothing loaded: both bulk actions offered.
@@ -391,7 +391,7 @@ func TestFooterHidesBulkActionsWhenNothingToActOn(t *testing.T) {
 	if shown("cv-cruddelete") || shown("cv-crudedit") {
 		t.Errorf("an empty list must hide 🗑 and ✏ (only + / ↺ remain)")
 	}
-	if !strings.Contains(v.Render().String(), "name='cv-crudtoggle'") {
+	if !strings.Contains(screenHTML(v), "name='cv-crudtoggle'") {
 		t.Errorf("the + toggle must always be present")
 	}
 

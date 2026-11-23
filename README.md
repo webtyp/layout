@@ -9,7 +9,7 @@ Permanent documentation only — plans and stages live outside the README and ar
 
 - [Architecture](docs/ARCHITECTURE.md) — package layout, platform lifecycle, signal fields, activation and notification flows
 - [Translation Dictionary](docs/DICTIONARY.md) — how consumers provide a translation dictionary for layout's UI chrome
-- [Refactor arquitectónico](docs/ARQ_REFACTOR.md) — por qué `crudview` y `rightpanel` deben fusionarse, evaluado contra el construction harness
+- [Refactor arquitectónico](docs/ARQ_REFACTOR.md) — por qué `crudview` y `twocolumns` deben fusionarse, evaluado contra el construction harness
 - [Reverse Engineering](docs/IE_LAYOUT.md) — Reference from pa100t shell
 - [Reverse Engineering Module](docs/IE_MODULE_CONTENT.md) — Reference from pa100t crud module
 - [Bug Analysis](docs/BUG_DOM.md) — resolved panic: dom `Show` on second modal open (fixed in dom v0.13.0 / components v0.4.1)
@@ -83,7 +83,7 @@ A screen that displays the app's database diagram (`GET /_schema`) and the list 
 
 ### crudview
 
-A CRUD controller for `rightpanel` (form left, list right) that replicates the Pa100T experience. Renders no frame of its own — it builds a `rightpanel.RightPanel`, fills its slots, and owns only the state machine.
+A CRUD controller (form left, list right) that replicates the Pa100T experience. Draws no card of its own — `Cards()` hands platformd the form as the main card and search/list/actions as the side card's bands; it owns only the state machine.
 
 - **Preconfigure, don't assemble**: The composition root should use the high-level constructor `crudview.New(crudview.Config)` to wire the entire form↔list↔transport cycle once per module.
 - **Presenter-Based**: Takes a `view.Presenter` that handles list, selection, saving, and deleting.

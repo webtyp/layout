@@ -32,7 +32,7 @@ var (
 	clsTitle    = NameLogin.Class(PartTitle)
 	clsSubtitle = NameLogin.Class(PartSubtitle)
 	clsMark     = NameLogin.Class(PartMark)
-	clsMessage  = NameLogin.Class(PartMessage)
+	ClsMessage  = NameLogin.Class(PartMessage) // what the last sign-in attempt answered: what a story reads
 	clsEntry    = NameLogin.Class(PartEntry)
 	clsDivider  = NameLogin.Class(PartDivider)
 )
@@ -142,7 +142,7 @@ func (l *Login) Render() *Element {
 func messageNode(sig *SignalString) *Element {
 	// role="alert" hace que el lector de pantalla lo anuncie cuando
 	// aparece, que es justo el momento en que importa.
-	return Div().Set(clsMessage.AsAttr()).
+	return Div().Set(ClsMessage.AsAttr()).
 		Attr("role", "alert").
 		BindAttrBoolFunc("hidden", func() bool {
 			return sig.Get() == ""

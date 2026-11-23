@@ -65,7 +65,7 @@ func TestReadOnlyWithoutWidgets_IsAStandaloneList(t *testing.T) {
 	v.Activate()
 	v.selectAction(model.Item{ID: "1"}) // must not touch a form
 	v.list.SetItems([]model.Item{{ID: "1", Label: "applied"}})
-	if html := v.Render().String(); !strings.Contains(html, string(clsListaBox)) {
+	if html := screenHTML(v); !strings.Contains(html, string(clsListaBox)) {
 		t.Errorf("list box not rendered:\n%s", html)
 	}
 	if got := cardLabels(v); len(got) != 1 || got[0] != "applied" {

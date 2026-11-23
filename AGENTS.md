@@ -85,8 +85,10 @@ There is **NO** `OnMount`/`OnUpdate`/`OnUnmount` and **NO** manual `Update()` (u
   notifications as a `SignalNodes` rendered with `container.BindChildren(s)`.
 - Event handlers only mutate signals (e.g. `menuOpen.Toggle()`); the bound DOM patches
   surgically. **Never** re-render the whole platform, never a Virtual DOM.
-- For state changed outside a handler (timers, programmatic notifications): `Set` the signal — it
-  patches directly, even from a goroutine. Register teardown with `ctx.OnCleanup(fn)`.
+- For state changed outside a handler (programmatic notifications): `Set` the signal. A timer is always
+  `dom.AfterFunc`, never `time.AfterFunc`: signals belong to the interface's thread, and on the server
+  `time.AfterFunc` runs on another goroutine (gotest's `uitimer` check rejects it). Register teardown with
+  `ctx.OnCleanup(fn)`.
 
 ## No Generics
 
@@ -223,7 +225,7 @@ Two rules keep a package detectable:
 - **Exact name.** The CSS entry point MUST be `RenderCSS` (not `GenerateCSS`, `Styles`, …). Because
   the dot-imported `css` package already exports a free `RenderCSS`, declare it as a **method**
   (`func (v *CrudView) RenderCSS() *Stylesheet`) to avoid the name collision, matching
-  `platformd`/`rightpanel`.
+  `platformd`.
 - **One receiver per package.** `ssr` requires all providers in a package to share ONE receiver
   (or all be free functions). So `RenderCSS` and `IconSvg` in the same package must both be methods
   on the same type — never mix a method with a free function, or receiver detection produces code

@@ -5,7 +5,8 @@ import (
 	"webtyp.com/components/composebar"
 	"webtyp.com/components/inboxlist"
 	"webtyp.com/components/presencelist"
-	"webtyp.com/layout/rightpanel"
+	"webtyp.com/layout"
+	"webtyp.com/view"
 	"webtyp.com/widget"
 
 	. "webtyp.com/dom"
@@ -58,6 +59,7 @@ type ChatView struct {
 
 	source        Source
 	maxBodyLength int
+	aside         *Element // the side card (inbox and people tabs), built by Render and handed over by Cards
 
 	unreadCount   *SignalString
 	unreadVisible *SignalBool
@@ -280,12 +282,17 @@ func (v *ChatView) Render() *Element {
 
 	workArea := Div().Set(clsWork.AsAttr()).Child(header, threadBox, v.bar.Render())
 
-	panel := rightpanel.RightPanel{
-		Aside:   v.renderAside(),
-		Article: workArea,
-	}
+	v.aside = v.renderAside()
+	return Div().Set(clsRoot.AsAttr()).Child(workArea)
+}
 
-	return Div().Set(clsRoot.AsAttr()).Child(panel.Render())
+// Cards is the chat as the chassis draws it: the conversation in the main card, the inbox and people tabs in the
+// side card. The side card is built by Render, which the chassis runs first.
+//
+//	c := chat.Cards()
+//	view.Screen{…, Main: c.Main, Aside: c.Aside}
+func (v *ChatView) Cards() layout.Cards {
+	return layout.Cards{Main: v, Aside: view.Aside{List: layout.BuildWhenDrawn(func() Component { return v.aside })}}
 }
 
 // renderAside is the list column: a two-tab strip over a deck whose panels stay

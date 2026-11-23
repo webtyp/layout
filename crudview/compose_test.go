@@ -38,9 +38,9 @@ func fakeListBackend() *conformance.FakeLister {
 	}
 }
 
-// The controller composes the rightpanel skeleton and no longer paints its own
-// grid: the old crudview__detail/search classes are gone from the markup.
-func TestCrudView_RendersThroughRightPanel(t *testing.T) {
+// The controller hands its cards to the chassis — the form as the main card, scope/filter, list and footer as the
+// side card's bands, and the focus a phone follows — and paints no card or frame of its own.
+func TestCrudView_GivesItsCardsToTheChassis(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
 	v := &CrudView{
 		Presenter: p,
@@ -48,17 +48,20 @@ func TestCrudView_RendersThroughRightPanel(t *testing.T) {
 	}
 	v.Init(&fakeCtx{})
 
-	html := v.Render().String()
-
-	for _, want := range []string{"class='rp'", "rp__main", "rp__aside",
-		"rp__aside-header", "rp__aside-footer"} {
-		if !strings.Contains(html, want) {
-			t.Errorf("expected %q in markup:\n%s", want, html)
-		}
+	c := v.Cards()
+	if c.Main != v {
+		t.Error("the main card must be the controller itself (its form)")
 	}
+	if c.Aside.Controls == nil || c.Aside.List == nil || c.Aside.Footer == nil {
+		t.Errorf("expected the three bands of the side card, got %+v", c.Aside)
+	}
+	if c.Focus == nil {
+		t.Error("expected the focus a phone follows")
+	}
+	html := screenHTML(v)
 	for _, gone := range []string{"crudview__detail", "crudview__search"} {
 		if strings.Contains(html, gone) {
-			t.Errorf("expected no %q: rightpanel owns the frame", gone)
+			t.Errorf("expected no %q: the chassis owns the cards", gone)
 		}
 	}
 }
@@ -72,12 +75,13 @@ func TestCrudView_FilterSlotIsRendered(t *testing.T) {
 	}
 	v.Init(&fakeCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 
-	if !strings.Contains(html, "class='rp__aside-header'") {
+	controls := strings.Index(html, markControls)
+	if controls < 0 {
 		t.Errorf("expected the controls band, markup:\n%s", html)
 	}
-	if !strings.Contains(html, "data-testid='fake-filter'") {
+	if !strings.Contains(html[controls+1:], "data-testid='fake-filter'") {
 		t.Errorf("expected the filter control inside the controls band, markup:\n%s", html)
 	}
 }
@@ -88,9 +92,9 @@ func TestCrudView_NoFilterPaintsNoControlsBand(t *testing.T) {
 	v := &CrudView{Presenter: p}
 	v.Init(&fakeCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 
-	for _, gone := range []string{"rp__aside-header", "type='search'"} {
+	for _, gone := range []string{markControls, "type='search'"} {
 		if strings.Contains(html, gone) {
 			t.Errorf("expected no %q without a Filter, markup:\n%s", gone, html)
 		}

@@ -4,7 +4,6 @@ import (
 	"webtyp.com/fetch"
 	"webtyp.com/lang"
 	"webtyp.com/router"
-	"webtyp.com/time"
 
 	. "webtyp.com/dom"
 	. "webtyp.com/fmt"
@@ -98,7 +97,7 @@ func buildTryPanel(r router.RouteRecord) *Element {
 			sendBtn.Text(lang.Translate("Confirm").String() + " " + btnText + "?")
 			confirmState = true
 
-			time.AfterFunc(3000, func() {
+			AfterFunc(3000, func() {
 				if confirmState {
 					confirmState = false
 					sendBtn.Text(btnText)

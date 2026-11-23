@@ -69,7 +69,7 @@ func (b *badgedComponent) Badge() *countbadge.CountBadge { return b.badge }
 func TestUIModule_BadgedForwarding(t *testing.T) {
 	cb := &countbadge.CountBadge{}
 	c := &badgedComponent{badge: cb}
-	m := layout.NewUIModule("chat", "Chat", "", c)
+	m := layout.NewUIModule("chat", "Chat", "", layout.Cards{Main: c})
 	b, ok := m.(layout.Badged)
 	if !ok {
 		t.Fatalf("expected NewUIModule to implement Badged")

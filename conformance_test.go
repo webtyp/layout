@@ -1,9 +1,8 @@
 //go:build !wasm
 
-// The external test package, not layout: Guard C reflects over
-// rightpanel.RightPanel, and rightpanel imports layout — an internal test file
-// would close that cycle and Go forbids it. The source-reading guards work the
-// same from either package.
+// The external test package, not layout: Guard C draws cards through platformd,
+// and platformd imports layout — an internal test file would close that cycle and
+// Go forbids it. The source-reading guards work the same from either package.
 package layout_test
 
 import (
@@ -18,7 +17,10 @@ import (
 	"testing"
 
 	"webtyp.com/dom"
-	"webtyp.com/layout/rightpanel"
+	"webtyp.com/layout"
+	"webtyp.com/layout/platformd"
+	"webtyp.com/svg"
+	"webtyp.com/view"
 )
 
 // eachStyleFile walks every css.go in the repository and hands its parsed AST
@@ -93,8 +95,8 @@ func appendOnce(slice []string, s string) []string {
 }
 
 // TestOnlyOneOwnerOfTheGrid is the test that would have made the
-// rightpanel/crudview duplication impossible. A layout primitive that arranges
-// a module's top-level panels belongs to exactly one package: the skeleton.
+// skeleton/crudview duplication impossible. A layout primitive that arranges
+// a screen's cards belongs to exactly one package: platformd, which draws them.
 // A second package emitting one is a second skeleton, which is how the first
 // duplication started and how the next one would.
 func TestOnlyOneOwnerOfTheGrid(t *testing.T) {
@@ -121,8 +123,8 @@ func TestOnlyOneOwnerOfTheGrid(t *testing.T) {
 	for primitive, pkgs := range owners {
 		if len(pkgs) > 1 {
 			t.Errorf("%s is emitted by %d packages (%v); the module frame has ONE owner.\n"+
-				"If a package needs this layout, it must compose the skeleton that owns it "+
-				"(rightpanel), not re-declare the primitive. See docs/ARQ_REFACTOR.md.",
+				"A screen declares its cards (view.Screen Main/Aside, layout.Cards) and platformd "+
+				"draws them; no other package re-declares the primitive.",
 				primitive, len(pkgs), pkgs)
 		}
 	}
@@ -182,33 +184,41 @@ func (s *slotStub) String() string {
 	return "<div data-slot='" + s.name + "'></div>"
 }
 
-// TestEverySlotIsRendered guards the third failure mode: a slot added to the
-// struct but never wired into Render(), which fails silently — the consumer
-// sets it and nothing appears. Every exported Component field on RightPanel
-// must show up in the rendered markup when populated.
-func TestEverySlotIsRendered(t *testing.T) {
-	rp := rightpanel.RightPanel{}
-	tp := reflect.TypeOf(rp)
-	pv := reflect.ValueOf(&rp).Elem()
+// TestEveryCardSlotIsDrawn guards the third failure mode: a slot added to the
+// cards but never drawn, which fails silently — the module sets it and nothing
+// appears. Main and every field of view.Aside must show up in what platformd
+// draws when populated.
+func TestEveryCardSlotIsDrawn(t *testing.T) {
+	var aside view.Aside
+	tp := reflect.TypeOf(aside)
+	av := reflect.ValueOf(&aside).Elem()
 	componentType := reflect.TypeOf((*dom.Component)(nil)).Elem()
 
-	markers := map[string]string{} // field name → marker it must leave behind
+	markers := map[string]string{"Main": "data-slot='Main'"} // field name → marker it must leave behind
 	for i := 0; i < tp.NumField(); i++ {
 		field := tp.Field(i)
 		if field.PkgPath != "" || !field.Type.AssignableTo(componentType) {
 			continue
 		}
-		stub := &slotStub{name: field.Name}
-		pv.Field(i).Set(reflect.ValueOf(stub))
+		av.Field(i).Set(reflect.ValueOf(&slotStub{name: field.Name}))
 		markers[field.Name] = "data-slot='" + field.Name + "'"
 	}
 
-	out := rp.Render().String()
+	screen := layout.NewUIModule("s", "S", svg.Icon("s"), layout.Cards{Main: &slotStub{name: "Main"}, Aside: aside})
+	p := &platformd.Platform{CanView: func(string) bool { return true }, AppName: "acme", DefaultID: "s",
+		Modules: []layout.UIModule{screen}}
+	p.Init(noCleanup{})
+	out := p.Render().String()
 	for name, marker := range markers {
 		if !strings.Contains(out, marker) {
-			t.Errorf("RightPanel.%s is declared but never rendered: a slot that "+
+			t.Errorf("card slot %s is declared but never drawn: a slot that "+
 				"cannot be seen is a silent failure (construction harness, principle 6).",
 				name)
 		}
 	}
 }
+
+// noCleanup is the drawing context of a page drawn once: nothing to clean up.
+type noCleanup struct{}
+
+func (noCleanup) OnCleanup(func()) {}

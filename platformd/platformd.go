@@ -1,7 +1,6 @@
 package platformd
 
 import (
-	"sync"
 
 	"webtyp.com/msgtype"
 
@@ -47,6 +46,7 @@ var (
 	clsBody             = NamePlatform.Class("body")
 	clsStage            = NamePlatform.Class("stage")
 	clsPanel            = NamePlatform.Class("panel")
+	clsScreen           = NamePlatform.Class("screen") // the frame of every screen: the same outline for all, always the panel's size
 	clsMenu             = NamePlatform.Class("menu")
 	clsNavbar           = NamePlatform.Class("navbar")
 	ClsNavItem          = NamePlatform.Class("nav-item") // one entry of the menu: what a story counts to see the menu
@@ -177,6 +177,7 @@ type Platform struct {
 
 	// internal state
 	active              *SignalString
+	deck                *layout.Deck // monta solo la pantalla activa y, durante la animación, la que sale
 	menuOpen            *SignalBool
 	brandOpen           *SignalBool // the header's app panel (mark → name and version)
 	expandedGroup       *SignalString
@@ -191,17 +192,16 @@ type Platform struct {
 	helpPanel           *SignalNodes
 	alertStrip          *SignalNodes
 
+	// rawNotifications and helpToastID need no lock: every reader and writer — the auto-dismiss and idle timers
+	// included (dom.AfterFunc) — runs on the interface's thread.
 	rawNotifications []notification
-	mu               sync.Mutex
 
 	// helpToastID is the notification that shows the active module's
-	// description (empty when it is not on screen). Guarded by mu.
+	// description (empty when it is not on screen).
 	helpToastID string
 
-	// lastScrollTop es el testigo de la última posición leída por onScroll. Los
-	// eventos de scroll llegan por el hilo de JS, igual que los click, así que no
-	// va bajo p.mu — ese mutex existe por time.AfterFunc, que descarta
-	// notificaciones desde otra goroutine.
+	// lastScrollTop is the last position onScroll read; scroll events arrive on the interface's thread like
+	// clicks.
 	lastScrollTop float64
 	scrollAnchor  float64
 }
@@ -248,6 +248,7 @@ type notification struct {
 // Init initializes the platform state and routing.
 func (p *Platform) Init(ctx Ctx) {
 	p.active = NewString("")
+	p.deck = layout.NewDeck(p.active)
 	p.menuOpen = NewBool(false)
 	p.brandOpen = NewBool(false)
 	p.expandedGroup = NewString("")
@@ -380,28 +381,19 @@ func (p *Platform) activeIcon() svg.Icon {
 	return iconMenu
 }
 
-// activity rearms the idle timer; called from every presence signal.
-//
-// idleTimer is guarded by p.mu: the AfterFunc callback below runs on its own
-// goroutine (the stdlib backend lane; WASM is single-threaded, but the type
-// is shared code) and writes idleTimer to nil concurrently with whatever
-// goroutine calls activity() next — exactly the race p.mu was already
-// documented, on lastScrollTop, as existing for.
+// activity rearms the idle timer; called from every presence signal. The timer runs on the interface's thread
+// (dom.AfterFunc), so it shares idleTimer with no lock; on the server, which has no live session, it never runs.
 func (p *Platform) activity() {
 	if p.IdleTimeout <= 0 {
 		return
 	}
-	p.mu.Lock()
 	if p.idleTimer != nil {
 		p.idleTimer.Stop()
 	}
-	p.idleTimer = time.AfterFunc(p.IdleTimeout*1000, func() {
-		p.mu.Lock()
+	p.idleTimer, _ = AfterFunc(p.IdleTimeout*1000, func() {
 		p.idleTimer = nil
-		p.mu.Unlock()
 		p.OnIdle()
 	})
-	p.mu.Unlock()
 }
 
 // activeLabel returns the display label of the currently active module.
@@ -707,15 +699,7 @@ func (p *Platform) Render() *Element {
 				if !p.isViewable(cID) {
 					continue
 				}
-				panel := Section().Set(clsPanel.AsAttr()).
-					Key(cID).
-					Attr("data-id", cID).
-					BindStateFunc(widget.Current, func() bool { return p.active.Get() == cID })
-
-				if v := child.View(); v != nil {
-					panel.Child(v)
-				}
-				stage.Child(panel)
+				stage.Child(p.screenPanel(cID, child.Cards()))
 			}
 			continue
 		}
@@ -724,15 +708,7 @@ func (p *Platform) Render() *Element {
 		if !p.isViewable(id) {
 			continue
 		}
-		panel := Section().Set(clsPanel.AsAttr()).
-			Key(id).
-			Attr("data-id", id).
-			BindStateFunc(widget.Current, func() bool { return p.active.Get() == id })
-
-		if v := m.View(); v != nil {
-			panel.Child(v)
-		}
-		stage.Child(panel)
+		stage.Child(p.screenPanel(id, m.Cards()))
 	}
 	body.Child(stage)
 
@@ -933,8 +909,6 @@ func (p *Platform) Render() *Element {
 // timer keeps running alongside. Pause-on-hover lets a long message hold the
 // screen; focusin/focusout mirror it for the keyboard, which reaches the ×.
 func (p *Platform) toastNodes(suffix string) []*Element {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 
 	nodes := make([]*Element, 0, len(p.rawNotifications))
 	for _, n := range p.rawNotifications {
@@ -987,7 +961,6 @@ func (p *Platform) Notify(t msgtype.Type, msg string, d Duration) {
 // one already on screen, when it is not stacked again). closable: see
 // notification.closable.
 func (p *Platform) notify(t msgtype.Type, msg string, d Duration, closable bool) string {
-	p.mu.Lock()
 	// An error whose length was left to the platform stays until dismissed
 	// (WCAG 2.2.1): a message that vanishes before it is read defeats the
 	// report. An explicit For(ms) is the caller's decision and is respected.
@@ -1008,10 +981,9 @@ func (p *Platform) notify(t msgtype.Type, msg string, d Duration, closable bool)
 			n.timer.Stop()
 			id := n.ID
 			n.expiryNs = time.NowNano() + time.Nano(ms)*nanosPerMilli
-			n.timer = time.AfterFunc(ms, func() { p.dismiss(id) })
+			n.timer, _ = AfterFunc(ms, func() { p.dismiss(id) })
 		}
 		id := n.ID
-		p.mu.Unlock()
 		return id
 	}
 	ms := 0
@@ -1026,10 +998,9 @@ func (p *Platform) notify(t msgtype.Type, msg string, d Duration, closable bool)
 	}
 	if ms > 0 {
 		n.expiryNs = time.NowNano() + time.Nano(ms)*nanosPerMilli
-		n.timer = time.AfterFunc(ms, func() { p.dismiss(n.ID) })
+		n.timer, _ = AfterFunc(ms, func() { p.dismiss(n.ID) })
 	}
 	p.rawNotifications = append(p.rawNotifications, n)
-	p.mu.Unlock()
 
 	p.notifications.Set(p.toastNodes(""))
 	p.notificationsMobile.Set(p.toastNodes("-m"))
@@ -1041,7 +1012,6 @@ func (p *Platform) notify(t msgtype.Type, msg string, d Duration, closable bool)
 // on the manual path so it cannot fire later against a removed notification
 // (the auto path's timer has already fired).
 func (p *Platform) dismiss(id string) {
-	p.mu.Lock()
 	for i, n := range p.rawNotifications {
 		if n.ID == id {
 			if n.timer != nil {
@@ -1049,13 +1019,11 @@ func (p *Platform) dismiss(id string) {
 				n.timer = nil
 			}
 			p.rawNotifications = append(p.rawNotifications[:i], p.rawNotifications[i+1:]...)
-			p.mu.Unlock()
 			p.notifications.Set(p.toastNodes(""))
 			p.notificationsMobile.Set(p.toastNodes("-m"))
 			return
 		}
 	}
-	p.mu.Unlock()
 }
 
 // pauseToast stops a notification's auto-dismiss timer, remembered so the
@@ -1063,7 +1031,6 @@ func (p *Platform) dismiss(id string) {
 // whatever remains of it. Hovering or focusing a toast is the user saying
 // "I'm still reading this" — the timer must not run through that.
 func (p *Platform) pauseToast(id string) {
-	p.mu.Lock()
 	for i := range p.rawNotifications {
 		n := &p.rawNotifications[i]
 		if n.ID != id {
@@ -1075,14 +1042,12 @@ func (p *Platform) pauseToast(id string) {
 		}
 		break
 	}
-	p.mu.Unlock()
 }
 
 // resumeToast re-arms the auto-dismiss timer for the time remaining on the
 // original deadline. A persistent notification (no deadline) or an already
 // dismissed one is a no-op.
 func (p *Platform) resumeToast(id string) {
-	p.mu.Lock()
 	for i := range p.rawNotifications {
 		n := &p.rawNotifications[i]
 		if n.ID != id {
@@ -1090,24 +1055,21 @@ func (p *Platform) resumeToast(id string) {
 		}
 		if n.expiryNs > 0 && n.timer == nil {
 			if remaining := n.expiryNs - time.NowNano(); remaining > 0 {
-				n.timer = time.AfterFunc(int(remaining/nanosPerMilli), func() { p.dismiss(n.ID) })
+				id := n.ID
+				n.timer, _ = AfterFunc(int(remaining/nanosPerMilli), func() { p.dismiss(id) })
 			}
 		}
 		break
 	}
-	p.mu.Unlock()
 }
 
 func (p *Platform) notificationCount() int {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	return len(p.rawNotifications)
 }
 
 // Activate programmatically switches to a module by ID
 // (also updates window.location.hash on wasm builds).
 func (p *Platform) clearErrors() {
-	p.mu.Lock()
 	kept := p.rawNotifications[:0]
 	changed := false
 	for _, n := range p.rawNotifications {
@@ -1122,7 +1084,6 @@ func (p *Platform) clearErrors() {
 		kept = append(kept, n)
 	}
 	p.rawNotifications = kept
-	p.mu.Unlock()
 	if changed {
 		p.notifications.Set(p.toastNodes(""))
 		p.notificationsMobile.Set(p.toastNodes("-m"))
@@ -1172,7 +1133,7 @@ func (p *Platform) Activate(moduleID string) {
 		return
 	}
 
-	p.active.Set(moduleID)
+	p.deck.Open(moduleID)
 	p.menuOpen.Set(false)
 
 	if targetModule != nil {
@@ -1303,19 +1264,15 @@ func (p *Platform) refreshHelp(m UIModule) {
 func (p *Platform) openHelp(text string, withSteps bool) {
 	p.helpOpen.Set(withSteps)
 	id := p.notify(msgtype.Info, text, Auto(), true)
-	p.mu.Lock()
 	p.helpToastID = id
-	p.mu.Unlock()
 }
 
 // closeHelp removes the help message, if it is on screen, and closes the steps
 // panel.
 func (p *Platform) closeHelp() {
 	p.helpOpen.Set(false)
-	p.mu.Lock()
 	id := p.helpToastID
 	p.helpToastID = ""
-	p.mu.Unlock()
 	if id != "" {
 		p.dismiss(id)
 	}
@@ -1324,8 +1281,6 @@ func (p *Platform) closeHelp() {
 // helpShown reports whether the help message is still on screen — a tap on the
 // message itself dismisses it without going through closeHelp.
 func (p *Platform) helpShown() bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	for _, n := range p.rawNotifications {
 		if n.ID == p.helpToastID {
 			return p.helpToastID != ""
@@ -1363,5 +1318,20 @@ func (p *Platform) refreshAlerts(m UIModule) {
 	p.alertStrip.Set(rows)
 }
 
-// nanosPerMilli converts the milliseconds of a toast's life (time.AfterFunc) to the nanoseconds of its deadline.
+// nanosPerMilli converts the milliseconds of a toast's life (dom.AfterFunc) to the nanoseconds of its deadline.
 const nanosPerMilli time.Nano = 1000000
+
+// screenPanel es la sección de una pantalla; su vista se monta solo mientras la pantalla está activa o saliendo
+// (layout.Deck).
+func (p *Platform) screenPanel(id string, cards layout.Cards) *Element {
+	panel := Section().Set(clsPanel.AsAttr()).
+		Key(id).
+		Attr("data-id", id).
+		BindStateFunc(widget.Current, func() bool { return p.active.Get() == id })
+	if cards.Main == nil {
+		return panel
+	}
+	return panel.Child(p.deck.Show(id, func() *Element {
+		return Div().Set(clsScreen.AsAttr()).Child(screenCards(cards))
+	}))
+}

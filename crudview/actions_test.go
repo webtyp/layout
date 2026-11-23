@@ -60,7 +60,7 @@ func TestActions_BandRendersLabelsInOrder(t *testing.T) {
 	fl.ActionList = []view.Action{{Operation: opOf("apply"), Label: "Apply"}, {Operation: opOf("resend"), Label: "Resend"}}
 	v, _ := newActionView(t, fl)
 
-	html := v.Render().String()
+	html := screenHTML(v)
 	for _, want := range []string{"name='cv-action-m.apply.create'", "name='cv-action-m.resend.create'", string(clsActions)} {
 		if !strings.Contains(html, want) {
 			t.Errorf("expected %q in markup", want)
@@ -77,7 +77,7 @@ func TestActions_BandRendersLabelsInOrder(t *testing.T) {
 
 func TestActions_NoBandWithoutActions(t *testing.T) {
 	v, _ := newActionView(t, fakeListBackend())
-	html := v.Render().String()
+	html := screenHTML(v)
 	if strings.Contains(html, actionNamePrefix) || strings.Contains(html, string(clsActions)) {
 		t.Errorf("a presenter without actions must render no actions band:\n%s", html)
 	}
@@ -175,7 +175,7 @@ func TestActions_ButtonNameIsTheOperationText(t *testing.T) {
 	fl.ActionList = []view.Action{{Operation: opOf("apply"), Label: "Apply"}}
 	v, _ := newActionView(t, fl)
 
-	if html := v.Render().String(); !strings.Contains(html, "name='cv-action-m.apply.create'") {
+	if html := screenHTML(v); !strings.Contains(html, "name='cv-action-m.apply.create'") {
 		t.Errorf("button not named by its operation text:\n%s", html)
 	}
 }

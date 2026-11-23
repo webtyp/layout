@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-	. "webtyp.com/dom"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -42,7 +41,7 @@ func TestRowClick_SurvivesReloadWithGrowth(t *testing.T) {
 	v.Init(&mockCtxWasm{})
 	v.SetID("cv-reload")
 	v.Reload(nil)
-	if err := Render("cv-reload-root", v); err != nil {
+	if err := renderScreen("cv-reload-root", v); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 

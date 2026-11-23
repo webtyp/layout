@@ -216,9 +216,9 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 		return layout.Describe(grp, s.Help), nil
 	}
 
-	if s.Component != nil {
+	if s.Main != nil {
 		*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})
-		m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), s.Component)
+		m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), layout.Cards{Main: s.Main, Aside: s.Aside, Focus: s.Focus})
 		return layout.Describe(m, s.Help), nil
 	}
 
@@ -259,7 +259,7 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 	}
 
 	*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})
-	m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), v, activate)
+	m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), v.Cards(), activate)
 	if desc := s.Presenter.Description(); desc != "" {
 		m = layout.Describe(m, desc)
 	}

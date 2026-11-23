@@ -4,15 +4,14 @@
 
     webtyp/layout/
     ├── app/            # Browser & Demo entry points; BuildMenu: []view.Screen → []layout.UIModule + CanView
-    ├── platformd/      # Shell: header, nav rail, hash routing, notifications
+    ├── platformd/      # Shell: header, nav rail, hash routing, notifications,
+    │                   # the one frame every screen sits in and its cards
     │   └── modules/    # Demo modules, one package each (devices, medicalhistory, about):
     │                   # view + data + icon, owned by the module, not the chassis
-    ├── rightpanel/     # THE module skeleton: frame, two columns, aside bands,
-    │                   # mobile master-detail strip. Owns every layout primitive.
     ├── crudview/       # CRUD controller: state machine + orchestration.
-    │                   # Renders NO frame — composes rightpanel.
+    │                   # Draws NO card — hands platformd its Cards().
     ├── chatview/       # Chat view: inbox, presence list, thread & compose bar.
-    │                   # Renders NO frame — composes rightpanel.
+    │                   # Draws NO card — hands platformd its Cards().
     ├── apiexplorer/    # API explorer: reads /_routes (router.RouteTable), one row per
     │                   # endpoint with access and roles, and a form to call it.
     ├── schemaview/     # the database diagram: reads /_schema (erd.Report)
@@ -31,13 +30,15 @@
 
 ## Who owns what
 
-The module frame has exactly one owner: `rightpanel`. It owns every layout
-primitive — the split, the two columns, the aside bands, the mobile
-master-detail strip — and every module in this repository composes it.
-`crudview` renders NO frame: it is a CRUD controller that builds a
-`rightpanel.RightPanel`, fills its slots (Title, Article, Aside, AsideControls,
-AsideFooter) and keeps only the state machine. `platformd` is the shell
-(routing, chrome) and is a third thing.
+The outline of every screen and its cards have exactly one owner: `platformd`. A module declares what goes in
+each card — `view.Screen{Main, Aside{Controls, List, Footer}, Focus}` — and `platformd` draws the frame
+(`pd__screen`: exactly the panel, never scrolls) and the cards inside it: one (`pd__cards`) or two side by side
+(`pd__cards-split`, a strip of one card at a time on a phone, `Focus` slides between them). Each card scrolls inside
+itself with `ScrollCue`, never the frame. No module draws a frame, a card or a scroll area: the content changes, the
+outline never does. `tests/screen_fits_test.go` proves it in headless Chrome with the real stylesheet.
+
+`crudview` draws NO card: it is a CRUD controller whose `Cards()` hands `platformd` the form (main card) and
+the scope/filter, list and actions (side card's bands), and keeps only the state machine. `chatview` does the same.
 
 `landing` sits outside that trio: it is not an application shell but a public
 site, so it owns page-level concerns the others never have — one document per
@@ -64,7 +65,7 @@ Three tests in `conformance_test.go` make the split un-reintroducible:
   `Split`/`MasterDetail` — a second skeleton is how the duplication started.
 - `TestNoLocallyDeclaredSeams` rejects a locally-declared `Filterable`-style
   interface that forks an upstream contract.
-- `TestEverySlotIsRendered` fails when a slot exists on `RightPanel` but is
+- `TestEveryCardSlotIsDrawn` fails when a card slot (Main, a `view.Aside` band) exists but is
   never wired into `Render()`.
 
 See [ARQ_REFACTOR.md](ARQ_REFACTOR.md) for why the two skeletons diverged and
@@ -115,9 +116,8 @@ selection and visibility are carried exclusively by reactive state attributes
 (`data-current`, `data-open`) tied to `widget.Current` and `widget.Open` states,
 completely eliminating legacy CSS class toggles.
 
-`Cover` fixes the shell to the viewport height, so the frame itself never
-scrolls; the active module panel carries `Scroll` and is the only element that
-does. Any part rendering a bare `<svg>` declares `IconBox` — without a box an
+`Cover` fixes the shell to the viewport height, so the shell itself never
+scrolls; inside the active screen's frame, `pd__screen-scroll` is the only element that does. Any part rendering a bare `<svg>` declares `IconBox` — without a box an
 svg falls back to 300×150 and breaks the layout. Both require `widget` v0.4.4 or
 later.
 
@@ -213,7 +213,7 @@ No `Update()` is called anywhere — all UI changes go through signal `Set`.
 The header is a three-slot frame: **brand** at the leading edge, **messages**
 centred (`CenterContent` on `msg-slot`), **user menu** at the trailing edge.
 Parts touching the application frame — header, nav, menu, msg, and the
-`rightpanel` root/header/title, the `crudview` root — are squared with
+the cards, the `crudview` root — are squared with
 `EdgeToEdge()`; interior elements keep their radius.
 
 - **`Platform.Brand`** (`Brand` interface: `BrandName()`, `BrandMark()`) fills the
@@ -235,7 +235,7 @@ Parts touching the application frame — header, nav, menu, msg, and the
   carries the page's single `<h1>`: the module name (for a module inside a group,
   the active child's label) in a large size beside the app's mark, centred and
   smaller on a phone. The mark opens a panel with the app's name and
-  `Platform.AppVersion`; the name is not drawn in the header. The header is the primary surface at every width; `rightpanel` draws no
+  `Platform.AppVersion`; the name is not drawn in the header. The header is the primary surface at every width; the cards draw no
   title band, so the article starts at the top of the frame. Inside the content only
   `<h2>` sections exist (`style.Heading()`).
 - **On a phone the hamburger renders the active module's icon** (`navIcon`) instead
@@ -361,7 +361,7 @@ As a policy established in this layer (C4), no public high-level API should be p
 
 ## Chat Layout (`chatview`)
 
-`chatview` arranges four chat components (`inboxlist`, `presencelist`, `bubblethread`, `composebar`) by composing `rightpanel.RightPanel`:
+`chatview` arranges four chat components (`inboxlist`, `presencelist`, `bubblethread`, `composebar`) in the cards platformd draws (`Cards()`):
 - **`Aside`**: a tab strip over a deck (local to `chatview`) holding two tabs ("Conversations" and "People").
 - **`Article`**: a header with the open room's title, `bubblethread.BubbleThread`, and `composebar.ComposeBar`.
 

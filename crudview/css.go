@@ -32,10 +32,10 @@ const formGap = style.Space3
 // RenderSheet returns the style Sheet containing the rules for crudview.
 func (v *CrudView) RenderSheet() *style.Sheet {
 	return style.For(v).
-		// crudview paints no frame: rightpanel owns the root, the columns and
+		// crudview paints no frame: platformd owns the frame, the cards and
 		// the mobile strip. What remains here are the widgets this controller
 		// puts INTO those slots.
-		// Fill: the fields are the article's whole content now — rp__article is
+		// Fill: the fields are the article's whole content now — platformd's card-main is
 		// a plain block (page surface, pad, scroll), not a flex column, so a
 		// content-height child would collapse to the form's natural height and
 		// leave the column floating at the top of the card.
@@ -144,8 +144,8 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		Part(widget.Part("action-edit-icon"),
 			style.IconBox(style.IconMd),
 		).
-		// On a phone the footer travels as ONE row: rightpanel already docks
-		// the aside-footer slot (see rightpanel/css.go), so docking a single
+		// On a phone the footer travels as ONE row: platformd already docks
+		// the aside-footer slot (see platformd/css.go), so docking a single
 		// button here as well would rip it out of the row and strand its
 		// siblings at full width. No per-button Docked, on any breakpoint:
 		// every footer button keeps the same Grow box it has on desktop.
@@ -183,13 +183,13 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// list no longer has to buy space for the ⋮ menu in the sliver
 		// MasterDetail(Most) leaves visible of it — the ⋮ is unreachable from
 		// the sliver now (see targetlist/css.go's PartList comment), so the
-		// indent budget is simply the form's: rightpanel 4 + cardInset 4 +
+		// indent budget is simply the form's: the card 4 + cardInset 4 +
 		// targetlist's own 8 = 16px on both columns. The old flush was a
 		// deliberate mobile exception to cardInset's promise; it is retired
 		// with the premise that justified it.
 		//
 		// FloatingChrome(EdgeBottom, IconMd, Space4): the footer row floats over
-		// content this Part contains — rightpanel docks the aside-footer slot
+		// content this Part contains — platformd docks the aside-footer band
 		// to THIS panel's corner. The icons (IconMd, matching every footer
 		// icon's own size) plus the docked gap, doubled,
 		// is the footprint the scroller must clear. This Part is not itself what scrolls — targetlist's
@@ -222,8 +222,8 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 			style.As(style.Danger),
 		).
 		// The delete-confirmation modal's holder must not cost the frame a flex
-		// share: as a plain in-flow child of rightpanel's Split it would take a
-		// third of the width (the skeleton's `.rp > *` grow beats this sheet's
+		// share: as a plain in-flow child of platformd's card split it would take a
+		// third of the width (the split's `.pd__cards-split > *` grow beats this sheet's
 		// KeepSize across sheets). Pinning it fixed to the viewport corner takes
 		// it out of the flow entirely; it is 0x0 while the modal is closed, and
 		// the modal's own Backdrop(Viewport) covers the screen when it opens.

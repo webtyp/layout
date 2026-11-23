@@ -20,14 +20,14 @@ func TestCrudView_Render_Basic(t *testing.T) {
 	}
 	v.Init(&mockCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 
 	if !Contains(html, "The Form") {
 		t.Error("expected form")
 	}
-	// No presenter → no source → rightpanel omits the aside band entirely.
-	if Contains(html, "rp__aside") {
-		t.Error("did not expect aside without source")
+	// No presenter → no source → no side card at all.
+	if v.Cards().HasAside() {
+		t.Error("did not expect a side card without source")
 	}
 }
 
@@ -41,13 +41,10 @@ func TestCrudView_Render_WithSource(t *testing.T) {
 	}
 	v.Init(&mockCtx{})
 
-	html := v.Render().String()
+	html := screenHTML(v)
 
-	if !Contains(html, "class='rp'") {
-		t.Error("expected the rightpanel skeleton")
-	}
-	if !Contains(html, "rp__aside") {
-		t.Error("expected the aside band with a source")
+	if !v.Cards().HasAside() {
+		t.Error("expected a side card with a source")
 	}
 	if !Contains(html, "name='cv-crudtoggle'") {
 		t.Error("expected the single crud toggle button (+/↺)")
@@ -63,9 +60,9 @@ func TestCrudView_Render_WithSource(t *testing.T) {
 	if Contains(html, "name='cv-back'") {
 		t.Error("did not expect a back-to-list button")
 	}
-	// The aside element is present.
-	if !Contains(html, "class='rp__aside'") {
-		t.Error("expected the aside element to be present")
+	// The list and the footer are bands of the side card.
+	if !Contains(html, markList) || !Contains(html, markFooter) {
+		t.Error("expected the list and footer bands of the side card")
 	}
 }
 

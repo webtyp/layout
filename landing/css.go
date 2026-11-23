@@ -34,6 +34,7 @@ func (p *Page) RenderSheet() *style.Sheet {
 			style.Stack(style.Space4),
 			style.Pad(style.Space6),
 			style.Anchor(),
+			style.SkipOffscreen(),
 		).
 		Part(partFooter,
 			style.Stack(style.Space2),

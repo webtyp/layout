@@ -8,7 +8,7 @@ require (
 	webtyp.com/crud v0.0.19
 	webtyp.com/css v0.4.31
 	webtyp.com/ddl v0.0.59
-	webtyp.com/dom v0.13.32
+	webtyp.com/dom v0.13.34
 	webtyp.com/erd v0.0.14
 	webtyp.com/fetch v0.1.30
 	webtyp.com/fmt v1.0.3
@@ -23,8 +23,8 @@ require (
 	webtyp.com/svg v0.3.43
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.94
-	webtyp.com/widget v0.6.51
+	webtyp.com/view v0.6.95
+	webtyp.com/widget v0.6.52
 )
 
 require (
