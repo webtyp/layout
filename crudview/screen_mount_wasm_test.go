@@ -17,7 +17,7 @@ type screenUnderTest struct {
 func (s *screenUnderTest) Render() *Element {
 	c := s.v.Cards()
 	root := Div().Child(s.v)
-	for _, band := range []Component{c.Aside.Controls, c.Aside.List, c.Aside.Footer} {
+	for _, band := range []Component{c.SecondaryCard.Controls, c.SecondaryCard.List, c.SecondaryCard.Footer} {
 		if band != nil {
 			root.Child(band)
 		}

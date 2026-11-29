@@ -90,3 +90,19 @@ func TestFilterOnAnEmptyControllerIsANoop(t *testing.T) {
 		t.Error("filtering an empty controller must change nothing")
 	}
 }
+
+func TestReloadKeepsANewRecordDraft(t *testing.T) {
+	// A reload that is not a scope change (the first load landing after a fast «+», or a live update from another
+	// session) must not throw away the record being typed: only a filter changes the scope.
+	v := newTestCrudView(t)
+	v.newAction()
+	if !v.composing.Get() {
+		t.Fatal("precondition: «+» starts a draft")
+	}
+
+	v.Reload(nil)
+
+	if !v.composing.Get() {
+		t.Error("a reload of the same scope must keep the new-record draft")
+	}
+}

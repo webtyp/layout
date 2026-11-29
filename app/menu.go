@@ -4,6 +4,7 @@ import (
 	"webtyp.com/crud"
 	"webtyp.com/ddl"
 	"webtyp.com/erd"
+	"webtyp.com/events"
 	"webtyp.com/fmt"
 	"webtyp.com/icons/terminal"
 	"webtyp.com/input"
@@ -136,6 +137,10 @@ func sourceFor(leaves []leafView, modelName string) (view.Presenter, bool) {
 // signed-in user holds a permission (in an app: func(r model.Resource) bool { return profile.Can(r, model.Read) }).
 // tools configures the «Developer tools» group, added last; the group appears only with at least one tool.
 func BuildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.Resource) bool, tools Tools) (Menu, error) {
+	return buildMenu(screens, ids, allows, tools, nil)
+}
+
+func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.Resource) bool, tools Tools, notices events.Subscriber) (Menu, error) {
 	for _, s := range screens {
 		if err := s.Validate(); err != nil {
 			return Menu{}, err
@@ -146,7 +151,7 @@ func BuildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	leaves := make([]leafView, 0)
 	mods := make([]layout.UIModule, 0, len(screens))
 	for _, s := range screens {
-		m, err := buildScreen(s, ids, &perms, &leaves)
+		m, err := buildScreen(s, ids, &perms, &leaves, notices)
 		if err != nil {
 			return Menu{}, err
 		}
@@ -202,11 +207,11 @@ func BuildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	}, nil
 }
 
-func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leaves *[]leafView) (layout.UIModule, error) {
+func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leaves *[]leafView, notices events.Subscriber) (layout.UIModule, error) {
 	if len(s.Children) > 0 {
 		children := make([]layout.UIModule, 0, len(s.Children))
 		for _, c := range s.Children {
-			ch, err := buildScreen(c, ids, perms, leaves)
+			ch, err := buildScreen(c, ids, perms, leaves, notices)
 			if err != nil {
 				return nil, err
 			}
@@ -216,9 +221,9 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 		return layout.Describe(grp, s.Help), nil
 	}
 
-	if s.Main != nil {
+	if s.PrimaryCard != nil {
 		*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})
-		m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), layout.Cards{Main: s.Main, Aside: s.Aside, Focus: s.Focus})
+		m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), layout.Cards{PrimaryCard: s.PrimaryCard, SecondaryCard: s.SecondaryCard, Focus: s.Focus})
 		return layout.Describe(m, s.Help), nil
 	}
 
@@ -238,7 +243,9 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 		}
 	}
 
+	activated := false
 	activate := func() {
+		activated = true
 		for _, f := range s.Presenter.Record().Schema() {
 			src := f.Options
 			if src == nil {
@@ -256,6 +263,15 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 			}
 		}
 		v.Activate()
+	}
+	if notices != nil {
+		if topic := crud.EntityChangedTopic(s.Presenter.Record().ModelName()); topic != "" {
+			notices.Subscribe(topic, func(events.Event) {
+				if activated {
+					v.Reload(nil)
+				}
+			})
+		}
 	}
 
 	*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})

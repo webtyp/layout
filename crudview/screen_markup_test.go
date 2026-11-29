@@ -17,7 +17,7 @@ func screenHTML(v *CrudView) string {
 	for _, band := range []struct {
 		mark string
 		part Component
-	}{{markControls, c.Aside.Controls}, {markList, c.Aside.List}, {markFooter, c.Aside.Footer}} {
+	}{{markControls, c.SecondaryCard.Controls}, {markList, c.SecondaryCard.List}, {markFooter, c.SecondaryCard.Footer}} {
 		if band.part == nil {
 			continue
 		}

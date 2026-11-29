@@ -80,7 +80,7 @@ func TestShow_DrawsTheSessionItIsGiven(t *testing.T) {
 		User: view.User{ID: "u1", Name: "Ana", Grants: []model.Grant{{Resource: "demo", Actions: model.Read}}},
 		Zone: zone,
 		Screens: []view.Screen{{
-			ID: "inventory", Label: "Inventario", Icon: "inventory", Help: "Shows the inventory.", Permission: "demo", Main: &screenBody{},
+			ID: "inventory", Label: "Inventario", Icon: "inventory", Help: "Shows the inventory.", Permission: "demo", PrimaryCard: &screenBody{},
 		}},
 		Log: func(...any) {},
 	}

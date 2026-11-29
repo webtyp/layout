@@ -17,12 +17,23 @@ import (
 	"webtyp.com/svg"
 )
 
-// twoCardsModule is a screen with both cards: main, and a side card with controls, list and footer.
-type twoCardsModule struct{ mockModule }
+// twoCardsModule is a screen with both cards: primary, and a secondary card with controls, list and footer.
+type twoCardsModule struct {
+	mockModule
+	startPrimary bool
+}
 
 func (m *twoCardsModule) Cards() layout.Cards {
-	return layout.Cards{Main: html.Div().Text("main"),
-		Aside: view.Aside{Controls: html.Div().Text("controls"), List: html.Div().Text("list"), Footer: html.Div().Text("footer")}}
+	var focus *view.CardFocus
+	if m.startPrimary {
+		focus = view.NewCardFocus()
+		focus.ShowPrimary()
+	}
+	return layout.Cards{
+		PrimaryCard:   html.Div().Text("main"),
+		SecondaryCard: view.SecondaryCard{Controls: html.Div().Text("controls"), List: html.Div().Text("list"), Footer: html.Div().Text("footer")},
+		Focus:         focus,
+	}
 }
 
 // testIdentity is the smallest thing that satisfies the Identity contract.
@@ -515,10 +526,19 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 		CanView:   func(string) bool { return true },
 		AppName:   "Test App",
 		DefaultID: "two",
-		Modules:   []UIModule{&twoCardsModule{mockModule{id: "two", label: "Two", icon: svg.Icon("file")}}},
+		Modules:   []UIModule{&twoCardsModule{mockModule: mockModule{id: "two", label: "Two", icon: svg.Icon("file")}}},
 	}
 	pTwoCards.Init(NilCtx())
 	allHTML += pTwoCards.Render().String()
+
+	pTwoPrimary := &Platform{
+		CanView:   func(string) bool { return true },
+		AppName:   "Test App",
+		DefaultID: "two-primary",
+		Modules:   []UIModule{&twoCardsModule{mockModule: mockModule{id: "two-primary", label: "TwoP", icon: svg.Icon("file")}, startPrimary: true}},
+	}
+	pTwoPrimary.Init(NilCtx())
+	allHTML += pTwoPrimary.Render().String()
 
 	// Extract classes from HTML
 	extractClasses := func(html string) map[string]bool {

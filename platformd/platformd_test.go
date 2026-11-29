@@ -25,7 +25,7 @@ type mockModule struct {
 func (m *mockModule) ModelName() string   { return m.id }
 func (m *mockModule) Label() string       { return m.label }
 func (m *mockModule) Icon() svg.Icon      { return m.icon }
-func (m *mockModule) Cards() layout.Cards { return layout.Cards{Main: m.view} }
+func (m *mockModule) Cards() layout.Cards { return layout.Cards{PrimaryCard: m.view} }
 func (m *mockModule) Activate()           {}
 
 type alertedModule struct {
@@ -182,7 +182,7 @@ func TestPlatform_Activate(t *testing.T) {
 }
 
 func TestPlatform_NewUIModule(t *testing.T) {
-	m := NewUIModule("test", "Label", svg.Icon("icon"), layout.Cards{Main: Div()})
+	m := NewUIModule("test", "Label", svg.Icon("icon"), layout.Cards{PrimaryCard: Div()})
 	if m.ModelName() != "test" {
 		t.Errorf("expected test, got %s", m.ModelName())
 	}
@@ -192,7 +192,7 @@ func TestPlatform_NewUIModule(t *testing.T) {
 	if m.Icon() != svg.Icon("icon") {
 		t.Errorf("expected icon, got %s", m.Icon())
 	}
-	if m.Cards().Main == nil {
+	if m.Cards().PrimaryCard == nil {
 		t.Error("expected the main card to be non-nil")
 	}
 }
@@ -504,6 +504,33 @@ func TestPlatform_Badged(t *testing.T) {
 	}
 	if !contains(html, "7") {
 		t.Errorf("expected HTML to contain badge count '7', got: %s", html)
+	}
+}
+
+func TestPlatform_GroupModuleBadged(t *testing.T) {
+	childA := &badgedModule{
+		mockModule: mockModule{id: "child_a", label: "Child A"},
+		badge:      &countbadge.CountBadge{Count: NewString("3"), Visible: NewBool(true)},
+	}
+	childB := &badgedModule{
+		mockModule: mockModule{id: "child_b", label: "Child B"},
+		badge:      &countbadge.CountBadge{Count: NewString("4"), Visible: NewBool(true)},
+	}
+	grp := layout.NewGroupUIModule("grp_alerts", "Alerts Group", "", []UIModule{childA, childB})
+
+	p := &Platform{
+		CanView: func(string) bool { return true },
+		Modules: []UIModule{grp},
+	}
+	p.Init(NilCtx())
+
+	html := p.Render().String()
+	// Both parent group link (sum=7) and child links (3, 4) must render countbadge__badge.
+	if !contains(html, ">7<") {
+		t.Errorf("expected parent group link to render summed badge '7', got: %s", html)
+	}
+	if !contains(html, ">3<") || !contains(html, ">4<") {
+		t.Errorf("expected child links to render their own badges '3' and '4', got: %s", html)
 	}
 }
 
@@ -1228,9 +1255,9 @@ func TestPlatform_NilCanViewShowsNothing(t *testing.T) {
 	}
 }
 
-// Only the module's help carries the ×: a short message like "Saved" closes
-// on its own or on a tap, and a box beside one line of text looks wrong.
-func TestPlatform_OnlyHelpMessageIsClosable(t *testing.T) {
+// Every toast carries a visible × close affordance (UI_CONSISTENCY D24), while
+// keeping tap-anywhere dismissal and persistent errors.
+func TestPlatform_EveryToastShowsCloseAffordance(t *testing.T) {
 	p := &Platform{
 		CanView: func(string) bool { return true },
 
@@ -1240,8 +1267,8 @@ func TestPlatform_OnlyHelpMessageIsClosable(t *testing.T) {
 	p.Activate("a")
 
 	p.Notify(msgtype.Success, "Saved", Persistent())
-	if Contains(p.Render().String(), "pd__msg-close") {
-		t.Errorf("A plain message must not draw the ×")
+	if !Contains(p.Render().String(), "pd__msg-close") {
+		t.Errorf("Every toast must draw the × close affordance")
 	}
 
 	p.openHelp("Keeps the clinic's supplies", false)

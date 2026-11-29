@@ -209,7 +209,7 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// transicionar, de ahí que el movimiento venga de un transform.
 		//
 		// Esto NO es un scroller, y esa es la razón de ser del cambio: cuando lo era,
-		// el scroll-snap horizontal de cada módulo (the cards strip, MasterDetail on a phone)
+		// el scroll-snap horizontal de cada módulo (the cards strip, TwoCardStrip on a phone)
 		// encadenaba con este al llegar a su extremo y un gesto dentro del contenido
 		// arrastraba la aplicación al módulo siguiente. Un solo eje horizontal
 		// desplazable por página.
@@ -248,6 +248,10 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.Fill(),
 		).
 		Part(widget.Part("cards-split"),
+			style.Split(style.SplitTwoThirds, screenFrameGutter),
+			style.Fill(),
+		).
+		Part(widget.Part("cards-split-primary"),
 			style.Split(style.SplitTwoThirds, screenFrameGutter),
 			style.Fill(),
 		).
@@ -292,7 +296,8 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// On a phone: no frame gutter, the two cards become a strip of one card at a time (the side card on
 		// arrival; Focus slides to the other), the footer floats one step off the card's corner.
 		On(css.Mobile, widget.Part("screen"), style.Pad(style.SpaceNone)).
-		On(css.Mobile, widget.Part("cards-split"), style.MasterDetail(style.Full)).
+		On(css.Mobile, widget.Part("cards-split"), style.TwoCardStrip(style.Full)).
+		On(css.Mobile, widget.Part("cards-split-primary"), style.TwoCardStripPrimary(style.Full)).
 		On(css.Mobile, widget.Part("card-aside"), style.Pad(style.Space3)).
 		On(css.Mobile, widget.Part("aside-footer"), style.Docked(style.Parent, style.EdgeBottom, style.SideEnd, style.Space3)).
 		On(css.Tablet, widget.Part("card-main"), style.As(style.Panel)).
@@ -672,8 +677,15 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// Exact 24px square (IconMd = 1.5em): perfectly fits inside the 48px
 		// App Bar with 12px vertical clearance matching the brand mark.
 		OnlyOn(css.Mobile, widget.Part("hamburger"),
+			style.Anchor(),
 			style.Row(style.SpaceNone),
 			style.As(style.Bare),
+			style.IconBox(style.IconMd),
+			style.CenterContent(),
+			style.KeepSize(),
+		).
+		OnlyOn(css.Mobile, widget.Part("hamburger-icon"),
+			style.Row(style.SpaceNone),
 			style.IconBox(style.IconMd),
 			style.CenterContent(),
 			style.KeepSize(),
@@ -772,6 +784,11 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.IconBox(style.IconMd),
 			style.KeepSize(),
 		).
+		Part(widget.Part("help-slot"),
+			style.Row(style.Space1),
+			style.OneLine(),
+			style.KeepSize(),
+		).
 		Part(widget.Part("help-btn"),
 			style.Row(style.SpaceNone),
 			style.CenterContent(),
@@ -780,6 +797,10 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.IconBox(style.IconMd),
 			style.FontWeight(style.WeightBold),
 			style.KeepSize(),
+		).
+		On(css.Mobile, widget.Part("help-btn"),
+			style.IconBox(style.IconLg),
+			style.Pad(style.Space2),
 		).
 		Part(widget.Part("help-panel"),
 			style.Stack(style.Space1),

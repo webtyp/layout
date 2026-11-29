@@ -290,9 +290,9 @@ func (v *ChatView) Render() *Element {
 // side card. The side card is built by Render, which the chassis runs first.
 //
 //	c := chat.Cards()
-//	view.Screen{…, Main: c.Main, Aside: c.Aside}
+//	view.Screen{…, PrimaryCard: c.PrimaryCard, SecondaryCard: c.SecondaryCard}
 func (v *ChatView) Cards() layout.Cards {
-	return layout.Cards{Main: v, Aside: view.Aside{List: layout.BuildWhenDrawn(func() Component { return v.aside })}}
+	return layout.Cards{PrimaryCard: v, SecondaryCard: view.SecondaryCard{List: layout.BuildWhenDrawn(func() Component { return v.aside })}}
 }
 
 // renderAside is the list column: a two-tab strip over a deck whose panels stay

@@ -26,7 +26,7 @@ func TestCrudView_Render_Basic(t *testing.T) {
 		t.Error("expected form")
 	}
 	// No presenter → no source → no side card at all.
-	if v.Cards().HasAside() {
+	if v.Cards().HasSecondary() {
 		t.Error("did not expect a side card without source")
 	}
 }
@@ -43,7 +43,7 @@ func TestCrudView_Render_WithSource(t *testing.T) {
 
 	html := screenHTML(v)
 
-	if !v.Cards().HasAside() {
+	if !v.Cards().HasSecondary() {
 		t.Error("expected a side card with a source")
 	}
 	if !Contains(html, "name='cv-crudtoggle'") {

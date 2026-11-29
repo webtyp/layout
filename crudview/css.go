@@ -181,7 +181,7 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// cardInset even on mobile: fields and list keep the same pad between
 		// the panel border and the content on every breakpoint, because the
 		// list no longer has to buy space for the ⋮ menu in the sliver
-		// MasterDetail(Most) leaves visible of it — the ⋮ is unreachable from
+		// TwoCardStrip(Most) leaves visible of it — the ⋮ is unreachable from
 		// the sliver now (see targetlist/css.go's PartList comment), so the
 		// indent budget is simply the form's: the card 4 + cardInset 4 +
 		// targetlist's own 8 = 16px on both columns. The old flush was a

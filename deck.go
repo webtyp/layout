@@ -50,8 +50,8 @@ func (d *Deck) Open(id string) {
 	if prev == id {
 		return
 	}
-	d.current.Set(id)
 	if prev == "" || d.leaveMs == 0 {
+		d.current.Set(id)
 		return
 	}
 	if d.timer != nil {
@@ -64,8 +64,12 @@ func (d *Deck) Open(id string) {
 	})
 	if !willRun { // no live interface (the server draws one page): no animation to wait for
 		d.leaving.Set("")
+		d.current.Set(id)
 		return
 	}
+	// Mark prev as leaving BEFORE switching current so prev's shown signal stays true (never flickers true->false->true
+	// and never re-mounts prev for its leave animation).
 	d.leaving.Set(prev)
 	d.timer = timer
+	d.current.Set(id)
 }

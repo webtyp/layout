@@ -44,9 +44,9 @@ func (m fitsModule) Label() string     { return m.id }
 func (m fitsModule) Icon() svg.Icon    { return svg.Icon(m.id) }
 func (m fitsModule) Activate()         {}
 func (m fitsModule) Cards() layout.Cards {
-	c := layout.Cards{Main: html.Div().Class(m.id).Child(html.Div().Text(m.id))}
+	c := layout.Cards{PrimaryCard: html.Div().Class(m.id).Child(html.Div().Text(m.id))}
 	if m.id == twoCardsTallList {
-		c.Aside = view.Aside{
+		c.SecondaryCard = view.SecondaryCard{
 			Controls: html.Div().Text("search"),
 			List:     html.Div().Class(m.id + "-list").Child(html.Div().Text("rows")),
 			Footer:   html.Div().Text("actions"),

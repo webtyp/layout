@@ -54,6 +54,7 @@ var (
 	clsLinkText         = NamePlatform.Class("link-text")
 	ClsNavIcon          = NamePlatform.Class("nav-icon")
 	clsHamburger        = NamePlatform.Class("hamburger")
+	clsHamburgerIcon    = NamePlatform.Class("hamburger-icon")
 	clsNavOverlay       = NamePlatform.Class("nav-overlay")
 	clsMsgStack         = NamePlatform.Class("msg-stack")
 	clsMsgSlotMobile    = NamePlatform.Class("msg-slot-mobile")
@@ -65,6 +66,7 @@ var (
 	clsNavParent        = NamePlatform.Class("nav-parent")
 	clsNavGroupIcon     = NamePlatform.Class("nav-group-icon")
 	clsNavActiveIcon    = NamePlatform.Class("nav-active-icon")
+	clsHelpSlot         = NamePlatform.Class("help-slot")
 	clsHelpBtn          = NamePlatform.Class("help-btn")
 	clsHelpIcon         = NamePlatform.Class("help-icon")
 	clsHelpPanel        = NamePlatform.Class("help-panel")
@@ -634,7 +636,7 @@ func (p *Platform) Render() *Element {
 	// The module's help (i) sits left of the user menu on a desktop and left of
 	// the menu button on a phone, where the right group is hidden. It is not in
 	// the title: the title keeps only the module's name.
-	header.Child(Span().BindChildren(p.helpSlot))
+	header.Child(Div().Set(clsHelpSlot.AsAttr()).BindChildren(p.helpSlot))
 
 	right := Div().Set(clsHeaderRight.AsAttr()).
 		OnClick(func(e Event) { e.StopPropagation() })
@@ -649,8 +651,11 @@ func (p *Platform) Render() *Element {
 
 	hamburger := Button().Set(clsHamburger.AsAttr()).
 		Attr("aria-label", "Menu").
-		BindChildren(p.navIcon).
-		ID("pd-hamburger-btn")
+		ID("pd-hamburger-btn").
+		Child(Span().Set(clsHamburgerIcon.AsAttr()).BindChildren(p.navIcon))
+	if badge := layout.SumBadges(p.Modules); badge != nil {
+		hamburger.Child(badge.Render())
+	}
 	header.Child(hamburger)
 
 	root.Child(header)
@@ -754,6 +759,11 @@ func (p *Platform) Render() *Element {
 				parentLink.Child(icon.Render(string(clsNavGroupIcon)))
 			}
 			parentLink.Child(Span().Set(clsLinkText.AsAttr()).Text(gm.Label()))
+			if b, ok := m.(Badged); ok {
+				if badge := b.Badge(); badge != nil {
+					parentLink.Child(badge.Render())
+				}
+			}
 			parentLink.Child(iconChevronDown.Render(string(clsChevron)))
 
 			// submenuRef: the group usually sits at the bottom of a rail taller than
@@ -922,16 +932,14 @@ func (p *Platform) toastNodes(suffix string) []*Element {
 		toast := Div().Set(clsMsg.AsAttr()).
 			Key(id+suffix).
 			Attr("role", role).
-			Child(Span().Text(n.Msg))
-		if n.closable {
-			toast.Child(Button().Set(clsMsgClose.AsAttr()).
+			Child(Span().Text(n.Msg)).
+			Child(Button().Set(clsMsgClose.AsAttr()).
 				Attr("aria-label", lang.Translate(textMsgClose).String()).
 				Text("×").
 				OnClick(func(e Event) {
 					e.StopPropagation()
 					p.dismiss(id)
 				}))
-		}
 		nodes = append(nodes, toast.
 			OnClick(func(e Event) {
 				e.StopPropagation()
@@ -1328,7 +1336,7 @@ func (p *Platform) screenPanel(id string, cards layout.Cards) *Element {
 		Key(id).
 		Attr("data-id", id).
 		BindStateFunc(widget.Current, func() bool { return p.active.Get() == id })
-	if cards.Main == nil {
+	if cards.PrimaryCard == nil {
 		return panel
 	}
 	return panel.Child(p.deck.Show(id, func() *Element {

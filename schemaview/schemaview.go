@@ -56,7 +56,7 @@ func New(src *Source) (*View, error) {
 func (v *View) ModelName() string       { return string(erd.ResourceSchema) }
 func (v *View) Label() string           { return lang.Translate("Database").String() }
 func (v *View) Icon() svg.Icon          { return database.Ref }
-func (v *View) Cards() layout.Cards     { return layout.Cards{Main: v} }
+func (v *View) Cards() layout.Cards     { return layout.Cards{PrimaryCard: v} }
 func (v *View) WidgetName() widget.Name { return NameSchemaView }
 func (v *View) WidgetKind() widget.Kind { return widget.Region }
 

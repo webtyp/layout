@@ -318,3 +318,140 @@ func TestRecordIdentity_EditedValueShowsInItsRow(t *testing.T) {
 		t.Fatalf("row after edit = %+v, want one row labelled \"Alpha Edited\"", items)
 	}
 }
+
+// updatingBackend is memoryBackend plus view.Updater: the presenter can both create and update.
+type updatingBackend struct {
+	*memoryBackend
+	updatedIDs    []string
+	updatedFields [][]string
+}
+
+func (b *updatingBackend) Update(ids []string, rec model.Model, fields []string, done func(error)) {
+	b.updatedIDs = append(b.updatedIDs, ids...)
+	b.updatedFields = append(b.updatedFields, fields)
+	done(nil)
+}
+
+// A person fills a new record field by field: the record is created at the first valid commit, and what is typed
+// after that updates THAT record. Resetting the form after the create lost every later field (P13).
+func TestRecordIdentity_CreateThenKeepFillingUpdatesTheCreated(t *testing.T) {
+	backend := &updatingBackend{memoryBackend: &memoryBackend{}}
+	p := view.New(backend, &Device{})
+	v, err := New(Config{ParentID: "identity", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "Created")
+	v.form.SetValues("ip", "10.0.0.9")
+	v.autoSaveAction()
+	if len(backend.saved) != 1 {
+		t.Fatalf("expected the create, got %d saves", len(backend.saved))
+	}
+	createdID := backend.saved[0].Id
+
+	v.form.SetValues("ip", "10.0.0.10")
+	v.autoSaveAction()
+
+	if len(backend.saved) != 1 {
+		t.Fatalf("a later field must not create a second record, got %d saves", len(backend.saved))
+	}
+	if len(backend.updatedIDs) != 1 || backend.updatedIDs[0] != createdID {
+		t.Fatalf("a later field must update the created record %q, got updates %v", createdID, backend.updatedIDs)
+	}
+	if v.selected.Get() != createdID || v.composing.Get() {
+		t.Errorf("after the create the form edits the created record: selected %q composing %v", v.selected.Get(), v.composing.Get())
+	}
+}
+
+// asyncCreateBackend holds the first Save in flight until release() is called, simulating a network round-trip.
+type asyncCreateBackend struct {
+	updatingBackend
+	pending func(error)
+}
+
+func (b *asyncCreateBackend) Save(recs []model.Model, done func(error)) {
+	b.saveCalls++
+	for _, m := range recs {
+		d := m.(*Device)
+		if d.Id == "" {
+			d.Id = "srv-1"
+		}
+		b.saved = append(b.saved, *d)
+	}
+	b.pending = done
+}
+
+func TestRecordIdentity_FastSecondFieldWaitsForInFlightCreate(t *testing.T) {
+	// Typing field 2 while field 1's create is still in flight must NOT fire a second create (409 duplicate):
+	// once the create returns with its id, the queued field updates THAT record.
+	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
+	p := view.New(backend, &Device{})
+	v, err := New(Config{ParentID: "async-create", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "Monday")
+	v.form.SetValues("ip", "10.0.0.1")
+	v.autoSaveAction() // fires async Save #1
+	if backend.saveCalls != 1 || backend.pending == nil {
+		t.Fatalf("expected 1 in-flight Save, got %d", backend.saveCalls)
+	}
+
+	// Second field commits before Save #1 answers.
+	v.form.SetValues("ip", "10.0.0.2")
+	v.autoSaveAction()
+	if backend.saveCalls != 1 {
+		t.Fatalf("must not fire a second create while the first is in flight, got %d saves", backend.saveCalls)
+	}
+
+	// Save #1 finishes: the queued commit must now fire an Update for the created record.
+	createdID := backend.saved[0].Id
+	backend.pending(nil)
+	if backend.saveCalls != 1 {
+		t.Fatalf("after create finishes, queued edit must update, not create again: saves=%d", backend.saveCalls)
+	}
+	if len(backend.updatedIDs) != 1 || backend.updatedIDs[0] != createdID {
+		t.Fatalf("expected 1 update for %q, got %v", createdID, backend.updatedIDs)
+	}
+}
+
+func TestRecordIdentity_CreateSecondRecordClearsPreviousRecord(t *testing.T) {
+	// Creating record 1 fills Presenter.Record() with server-assigned values; closing and creating record 2 must
+	// zero the shared record before SyncValues so stale fields (like ServerOnly id/updated_at) never leak.
+	backend := &updatingBackend{memoryBackend: &memoryBackend{}}
+	p := view.New(backend, &Device{})
+	v, err := New(Config{ParentID: "second-create", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "First")
+	v.form.SetValues("ip", "10.0.0.1")
+	v.autoSaveAction()
+	firstID := backend.saved[0].Id
+
+	// Close the first record and create a second one.
+	v.undoAction()
+	v.newAction()
+	v.form.SetValues("name", "Second")
+	v.form.SetValues("ip", "10.0.0.2")
+	v.autoSaveAction()
+
+	if len(backend.saved) != 2 {
+		t.Fatalf("expected 2 creates, got %d", len(backend.saved))
+	}
+	if backend.saved[1].Id == firstID {
+		t.Fatalf("second create leaked first record's id %q", firstID)
+	}
+}

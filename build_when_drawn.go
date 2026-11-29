@@ -6,7 +6,7 @@ import "webtyp.com/dom"
 // chassis draws the card. A controller that builds its side card's bands in its own Render (crudview, chatview) hands
 // them over this way — the main card is drawn first, so its Render has run when build is called.
 //
-//	view.Aside{List: layout.BuildWhenDrawn(func() dom.Component { return v.list })}
+//	view.SecondaryCard{List: layout.BuildWhenDrawn(func() dom.Component { return v.list })}
 func BuildWhenDrawn(build func() dom.Component) dom.Component { return &builtWhenDrawn{build: build} }
 
 type builtWhenDrawn struct {

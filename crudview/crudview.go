@@ -193,6 +193,8 @@ type CrudView struct {
 	deleteID               *SignalString // record pending confirmation (⋮ → Eliminar)
 	deleteLabel            *SignalString // its label, for the confirmation message
 	composing              *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
+	saving                 bool          // a create or single-record update is in flight
+	saveQueued             bool          // another field committed while saving: run autoSaveAction again on finish
 	mode                   *SignalString // single source of truth for mode (crudMode)
 	// hasChecked and hasEdits are what the commit buttons READ. The count
 	// itself has no display here — listselect.Header's "k / N" strip is the
@@ -603,7 +605,7 @@ func (v *CrudView) selectAction(it model.Item) {
 		_ = v.form.LoadValues(rec) // nil record → LoadValues resets; not an error
 	}
 	if it.ID != "" {
-		v.cardFocus().ShowMain()
+		v.cardFocus().ShowPrimary()
 	}
 	if v.OnSelect != nil {
 		v.OnSelect(it)
@@ -629,15 +631,15 @@ func (v *CrudView) newAction() {
 		v.form.Focus()
 	}
 	v.composing.Set(true)
-	// Focus before ShowMain, both synchronous, is deliberate: iOS Safari only
+	// Focus before ShowPrimary, both synchronous, is deliberate: iOS Safari only
 	// opens the keyboard for a focus() that happens inside the call stack of
 	// the user gesture, so deferring it by any amount (tried at several
 	// delays) moves DOM focus but leaves the keyboard shut. Order matters too
 	// — Focus must not be the last scroll-affecting thing to run, which is why
-	// ShowMain follows it and dom's Focus suppresses the browser's own
+	// ShowPrimary follows it and dom's Focus suppresses the browser's own
 	// focus-scroll (see elementWasm.Focus): otherwise the two scrolls race and
 	// the strip lands between snap points.
-	v.cardFocus().ShowMain()
+	v.cardFocus().ShowPrimary()
 	if v.OnNew != nil {
 		v.OnNew()
 	}
@@ -698,13 +700,46 @@ func (v *CrudView) clearSelection() {
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.composing.Set(false)
+	v.saveQueued = false
 	if v.Presenter != nil {
 		v.Presenter.Deselect()
 	}
 	if v.form != nil {
 		v.form.Reset() // also clears the tracked FocusedFieldID()
 	}
-	v.cardFocus().ShowAside()
+	v.cardFocus().ShowSecondary()
+}
+
+func zeroRecord(rec model.Model) {
+	if rec == nil {
+		return
+	}
+	for _, ptr := range rec.Pointers() {
+		switch p := ptr.(type) {
+		case *string:
+			*p = ""
+		case *int64:
+			*p = 0
+		case *int:
+			*p = 0
+		case *bool:
+			*p = false
+		case *float64:
+			*p = 0
+		case *float32:
+			*p = 0
+		case *[]string:
+			*p = nil
+		case *[]int:
+			*p = nil
+		case *[]int64:
+			*p = nil
+		case *[]float64:
+			*p = nil
+		case *[]byte:
+			*p = nil
+		}
+	}
 }
 
 // toggleAction: the single crud button's click handler. "↺"→undo whenever
@@ -732,8 +767,9 @@ func (v *CrudView) toggleAction() {
 //
 // The outcome is asynchronous: validation and sync errors are reported through
 // OnSaved immediately, while a transport error arrives when the saver's done
-// callback runs. Only a successful save marks the form pristine, resets a
-// new-record draft and reloads the list.
+// callback runs. Only a successful save marks the form pristine and turns a
+// new-record draft into the edit of the record it created (when the presenter
+// can update; otherwise the form starts a fresh record).
 func (v *CrudView) saveAction(saver view.Saver) {
 	if !v.form.IsDirty() {
 		return
@@ -745,24 +781,48 @@ func (v *CrudView) saveAction(saver view.Saver) {
 		}
 		return
 	}
+	if v.composing.Get() {
+		// Clear stale ServerOnly fields (id, updated_at, revision) left in the shared record from a prior create/edit.
+		zeroRecord(record)
+	}
 	if err := v.form.SyncValues(record); err != nil {
 		v.reportSave(err)
 		return
 	}
+	v.saving = true
 	saver.Save([]model.Model{record}, func(err error) {
+		v.saving = false
+		queued := v.saveQueued
+		v.saveQueued = false
 		if err != nil {
 			v.reportSave(err)
+			if queued {
+				v.autoSaveAction()
+			}
 			return
 		}
-		v.form.MarkPristine() // a later untouched commit isn't dirty again
+		if !queued {
+			v.form.MarkPristine() // a later untouched commit isn't dirty again
+		}
 		if v.composing.Get() {
 			v.composing.Set(false)
-			v.selected.Set("")
-			v.canDelete.Set(false)
-			v.Presenter.Deselect()
-			v.form.Reset()
+			// The record now exists (Save filled its id): what the person types next updates IT. Without an
+			// Updater there is no way to change it, so the form starts a fresh record as before.
+			_, canUpdate := v.Presenter.(view.Updater)
+			if id := record.Item().ID; canUpdate && id != "" {
+				v.selected.Set(id)
+				v.canDelete.Set(true)
+			} else {
+				v.selected.Set("")
+				v.canDelete.Set(false)
+				v.Presenter.Deselect()
+				v.form.Reset()
+			}
 		}
 		v.reportSave(nil)
+		if queued {
+			v.autoSaveAction()
+		}
 	})
 }
 
@@ -786,14 +846,26 @@ func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 		v.reportSave(err)
 		return
 	}
+	v.saving = true
 	updater.Update([]string{id}, record, dirty, func(err error) {
+		v.saving = false
+		queued := v.saveQueued
+		v.saveQueued = false
 		if err != nil {
 			v.reportSave(err)
+			if queued {
+				v.autoSaveAction()
+			}
 			return
 		}
-		v.form.MarkPristine()
+		if !queued {
+			v.form.MarkPristine()
+		}
 		v.Presenter.Reload(func(error) {})
 		v.reportSave(nil)
+		if queued {
+			v.autoSaveAction()
+		}
 	})
 }
 
@@ -854,6 +926,19 @@ func (v *CrudView) autoSaveAction() {
 	if v.form == nil {
 		return
 	}
+	if err := v.form.Validate(); err != nil {
+		if v.notifier != nil {
+			v.notifyError(lang.Text("save"), err)
+		}
+		if v.OnSaved != nil {
+			v.OnSaved(err)
+		}
+		return
+	}
+	if v.saving {
+		v.saveQueued = true
+		return
+	}
 	if id := v.selected.Get(); id != "" && !v.composing.Get() {
 		if updater, ok := v.Presenter.(view.Updater); ok {
 			v.updateOneAction(updater, id)
@@ -911,6 +996,7 @@ func itemMatches(it model.Item, needle string) bool {
 func (v *CrudView) filter() {
 	if !v.isSearchFirst() && !v.Presenter.HasMore() && v.itemsLoaded != nil && v.itemsLoaded.Get() {
 		v.paint()
+		v.dropDraftOfOldScope()
 		return
 	}
 	v.Presenter.Search(v.search.Get(), func(err error) {
@@ -922,7 +1008,16 @@ func (v *CrudView) filter() {
 			return
 		}
 		v.paint()
+		v.dropDraftOfOldScope()
 	})
+}
+
+// dropDraftOfOldScope drops a new-record draft when the scope changed (a filter): it belongs to the scope that just
+// left. A plain repaint (a reload, a live update from another session) keeps it: the person is still typing it.
+func (v *CrudView) dropDraftOfOldScope() {
+	if v.selected.Get() == "" && v.composing.Get() {
+		v.clearSelection()
+	}
 }
 
 // paint repopulates the list from the presenter and keeps the invariants filter() kept before.
@@ -1064,12 +1159,13 @@ func (v *CrudView) bulkEditAction() {
 // that no longer shows it. That is a data-corruption path, not a cosmetic one.
 //
 // Unconditional, with no config flag to turn it off: a form holding a record
-// outside the visible list is an illegal state, not a preference. A composing
-// draft goes too — it belongs to the scope that just left.
+// outside the visible list is an illegal state, not a preference. A new-record
+// draft is not orphaned by a repaint: only a scope change drops it
+// (dropDraftOfOldScope, from filter).
 func (v *CrudView) dropSelectionOutOfScope() {
 	id := v.selected.Get()
-	if id == "" && !v.composing.Get() {
-		return // nothing loaded; nothing to orphan
+	if id == "" {
+		return // nothing loaded, or a new-record draft: nothing to orphan
 	}
 	if id != "" && v.list != nil {
 		for _, it := range v.list.Items() {
@@ -1331,22 +1427,22 @@ func (v *CrudView) Render() *Element {
 //
 //	layout.NewUIModule(id, label, icon, v.Cards(), activate)
 func (v *CrudView) Cards() layout.Cards {
-	c := layout.Cards{Main: v, Focus: v.cardFocus()}
+	c := layout.Cards{PrimaryCard: v, Focus: v.cardFocus()}
 	if v.Presenter == nil {
 		return c
 	}
-	c.Aside = view.Aside{
+	c.SecondaryCard = view.SecondaryCard{
 		List:   layout.BuildWhenDrawn(func() Component { return v.asideList }),
 		Footer: layout.BuildWhenDrawn(func() Component { return v.asideFooter }),
 	}
 	if v.hasControls() {
-		c.Aside.Controls = layout.BuildWhenDrawn(func() Component { return v.asideControls })
+		c.SecondaryCard.Controls = layout.BuildWhenDrawn(func() Component { return v.asideControls })
 	}
 	return c
 }
 
-// cardFocus is the one focus the chassis connects (through Cards) and the controller moves (ShowMain when a
-// record opens, ShowAside when it closes); created on first use, so both always share it.
+// cardFocus is the one focus the chassis connects (through Cards) and the controller moves (ShowPrimary when a
+// record opens, ShowSecondary when it closes); created on first use, so both always share it.
 func (v *CrudView) cardFocus() *view.CardFocus {
 	if v.focus == nil {
 		v.focus = view.NewCardFocus()

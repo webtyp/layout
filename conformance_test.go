@@ -100,7 +100,7 @@ func appendOnce(slice []string, s string) []string {
 // A second package emitting one is a second skeleton, which is how the first
 // duplication started and how the next one would.
 func TestOnlyOneOwnerOfTheGrid(t *testing.T) {
-	// Split and MasterDetail arrange a module's panels. Grid and Stack are NOT
+	// Split and TwoCardStrip arrange a module's panels. Grid and Stack are NOT
 	// listed: they are ordinary rhythm inside any widget and banning them would
 	// be noise.
 	owners := map[string][]string{} // primitive → packages that emit it
@@ -113,7 +113,7 @@ func TestOnlyOneOwnerOfTheGrid(t *testing.T) {
 				return true
 			}
 			switch sel.Sel.Name {
-			case "Split", "MasterDetail":
+			case "Split", "TwoCardStrip":
 				owners[sel.Sel.Name] = appendOnce(owners[sel.Sel.Name], pkg)
 			}
 			return true
@@ -123,7 +123,7 @@ func TestOnlyOneOwnerOfTheGrid(t *testing.T) {
 	for primitive, pkgs := range owners {
 		if len(pkgs) > 1 {
 			t.Errorf("%s is emitted by %d packages (%v); the module frame has ONE owner.\n"+
-				"A screen declares its cards (view.Screen Main/Aside, layout.Cards) and platformd "+
+				"A screen declares its cards (view.Screen PrimaryCard/SecondaryCard, layout.Cards) and platformd "+
 				"draws them; no other package re-declares the primitive.",
 				primitive, len(pkgs), pkgs)
 		}
@@ -186,15 +186,15 @@ func (s *slotStub) String() string {
 
 // TestEveryCardSlotIsDrawn guards the third failure mode: a slot added to the
 // cards but never drawn, which fails silently — the module sets it and nothing
-// appears. Main and every field of view.Aside must show up in what platformd
+// appears. PrimaryCard and every field of view.SecondaryCard must show up in what platformd
 // draws when populated.
 func TestEveryCardSlotIsDrawn(t *testing.T) {
-	var aside view.Aside
-	tp := reflect.TypeOf(aside)
-	av := reflect.ValueOf(&aside).Elem()
+	var secondary view.SecondaryCard
+	tp := reflect.TypeOf(secondary)
+	av := reflect.ValueOf(&secondary).Elem()
 	componentType := reflect.TypeOf((*dom.Component)(nil)).Elem()
 
-	markers := map[string]string{"Main": "data-slot='Main'"} // field name → marker it must leave behind
+	markers := map[string]string{"PrimaryCard": "data-slot='PrimaryCard'"} // field name → marker it must leave behind
 	for i := 0; i < tp.NumField(); i++ {
 		field := tp.Field(i)
 		if field.PkgPath != "" || !field.Type.AssignableTo(componentType) {
@@ -204,7 +204,7 @@ func TestEveryCardSlotIsDrawn(t *testing.T) {
 		markers[field.Name] = "data-slot='" + field.Name + "'"
 	}
 
-	screen := layout.NewUIModule("s", "S", svg.Icon("s"), layout.Cards{Main: &slotStub{name: "Main"}, Aside: aside})
+	screen := layout.NewUIModule("s", "S", svg.Icon("s"), layout.Cards{PrimaryCard: &slotStub{name: "PrimaryCard"}, SecondaryCard: secondary})
 	p := &platformd.Platform{CanView: func(string) bool { return true }, AppName: "acme", DefaultID: "s",
 		Modules: []layout.UIModule{screen}}
 	p.Init(noCleanup{})

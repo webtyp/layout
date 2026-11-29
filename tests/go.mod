@@ -5,23 +5,23 @@ go 1.26.8
 replace webtyp.com/layout => ../
 
 require (
-	webtyp.com/components v0.8.79
-	webtyp.com/crud v0.0.19
+	webtyp.com/components v0.8.81
+	webtyp.com/crud v0.0.20
 	webtyp.com/css v0.4.34
 	webtyp.com/ddl v0.0.59
 	webtyp.com/devbrowser v0.6.26
 	webtyp.com/dom v0.13.34
 	webtyp.com/erd v0.0.49
-	webtyp.com/fmt v1.0.3
+	webtyp.com/fmt v1.0.4
 	webtyp.com/html v0.0.34
 	webtyp.com/input v0.2.8
 	webtyp.com/lang v0.1.22
-	webtyp.com/layout v0.3.139
+	webtyp.com/layout v0.3.140
 	webtyp.com/model v0.2.27
-	webtyp.com/router v0.5.9
+	webtyp.com/router v0.5.10
 	webtyp.com/svg v0.3.43
 	webtyp.com/time v0.6.7
-	webtyp.com/view v0.6.95
+	webtyp.com/view v0.6.97
 )
 
 require (
@@ -43,5 +43,9 @@ require (
 	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/storage v0.2.8 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
-	webtyp.com/widget v0.6.52 // indirect
+	webtyp.com/widget v0.6.54 // indirect
 )
+
+replace webtyp.com/crud => ../../crud
+
+replace webtyp.com/view => ../../view

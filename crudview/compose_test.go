@@ -49,11 +49,11 @@ func TestCrudView_GivesItsCardsToTheChassis(t *testing.T) {
 	v.Init(&fakeCtx{})
 
 	c := v.Cards()
-	if c.Main != v {
+	if c.PrimaryCard != v {
 		t.Error("the main card must be the controller itself (its form)")
 	}
-	if c.Aside.Controls == nil || c.Aside.List == nil || c.Aside.Footer == nil {
-		t.Errorf("expected the three bands of the side card, got %+v", c.Aside)
+	if c.SecondaryCard.Controls == nil || c.SecondaryCard.List == nil || c.SecondaryCard.Footer == nil {
+		t.Errorf("expected the three bands of the side card, got %+v", c.SecondaryCard)
 	}
 	if c.Focus == nil {
 		t.Error("expected the focus a phone follows")

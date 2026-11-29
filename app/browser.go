@@ -87,11 +87,12 @@ func buildSession(s view.Session, tools Tools) *session {
 		panic(err) // NewUnixID never fails in the browser
 	}
 	user := s.User
-	menu, err := BuildMenu(
+	menu, err := buildMenu(
 		s.Screens,
 		ids,
 		func(r model.Resource) bool { return user.Can(r, model.Read) },
 		tools,
+		s.Notices,
 	)
 	if err != nil {
 		panic(err)

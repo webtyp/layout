@@ -156,12 +156,12 @@ func TestBuildMenu_DescriptionFromPresenter(t *testing.T) {
 func TestBuildMenu_CardScreenVisibleByPermission(t *testing.T) {
 	screens := []view.Screen{
 		{
-			ID:         "booking",
-			Label:      "Book",
-			Icon:       "laptop",
-			Permission: "book",
-			Main:       html.Div(),
-			Help:       "Book.",
+			ID:          "booking",
+			Label:       "Book",
+			Icon:        "laptop",
+			Permission:  "book",
+			PrimaryCard: html.Div(),
+			Help:        "Book.",
 		},
 	}
 	ids := testIDGen{}
@@ -171,8 +171,8 @@ func TestBuildMenu_CardScreenVisibleByPermission(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if m.Modules[0].Cards().Main != screens[0].Main {
-		t.Error("expected the main card to be the screen's Main")
+	if m.Modules[0].Cards().PrimaryCard != screens[0].PrimaryCard {
+		t.Error("expected the primary card to be the screen's PrimaryCard")
 	}
 
 	if !m.CanView("booking") {
@@ -252,35 +252,42 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 }
 
 var specialtyDef = model.Definition{Name: "specialty", Fields: model.Fields{{Name: "id", Type: input.Text(), DB: &model.FieldDB{PK: true}}, {Name: "name", Type: input.Text(), NotNull: true, Item: model.ItemLabel}}}
+
 type testSpecialty struct {
 	Id, Name string
 }
-func (d *testSpecialty) ModelName() string     { return "specialty" }
-func (d *testSpecialty) Schema() []model.Field { return specialtyDef.Fields }
-func (d *testSpecialty) Pointers() []any       { return []any{&d.Id, &d.Name} }
-func (d *testSpecialty) IsNil() bool           { return d == nil }
+
+func (d *testSpecialty) ModelName() string                { return "specialty" }
+func (d *testSpecialty) Schema() []model.Field            { return specialtyDef.Fields }
+func (d *testSpecialty) Pointers() []any                  { return []any{&d.Id, &d.Name} }
+func (d *testSpecialty) IsNil() bool                      { return d == nil }
 func (d *testSpecialty) EncodeFields(w model.FieldWriter) {}
 func (d *testSpecialty) DecodeFields(r model.FieldReader) {}
-func (d *testSpecialty) Item() model.Item      { return model.Item{ID: d.Id, Label: d.Name} }
+func (d *testSpecialty) Item() model.Item                 { return model.Item{ID: d.Id, Label: d.Name} }
 
 var serviceDef = model.Definition{Name: "service", Fields: model.Fields{{Name: "id", Type: input.Text(), DB: &model.FieldDB{PK: true}}, {Name: "specialty_id", Type: input.Select(), Ref: &specialtyDef}}}
+
 type testService struct {
 	Id, SpecialtyId string
 }
-func (d *testService) ModelName() string     { return "service" }
-func (d *testService) Schema() []model.Field { return serviceDef.Fields }
-func (d *testService) Pointers() []any       { return []any{&d.Id, &d.SpecialtyId} }
-func (d *testService) IsNil() bool           { return d == nil }
+
+func (d *testService) ModelName() string                { return "service" }
+func (d *testService) Schema() []model.Field            { return serviceDef.Fields }
+func (d *testService) Pointers() []any                  { return []any{&d.Id, &d.SpecialtyId} }
+func (d *testService) IsNil() bool                      { return d == nil }
 func (d *testService) EncodeFields(w model.FieldWriter) {}
 func (d *testService) DecodeFields(r model.FieldReader) {}
-func (d *testService) Item() model.Item      { return model.Item{ID: d.Id} }
+func (d *testService) Item() model.Item                 { return model.Item{ID: d.Id} }
 
 type localSavingLister struct {
 	records *view.Records
 }
+
 func (l *localSavingLister) Records() *view.Records { return l.records }
-func (l *localSavingLister) Page() view.Page { return view.Page{First: view.All} }
-func (l *localSavingLister) List(_ crud.ReadArgs, done func([]view.Record, error)) { done([]view.Record{}, nil) }
+func (l *localSavingLister) Page() view.Page        { return view.Page{First: view.All} }
+func (l *localSavingLister) List(_ crud.ReadArgs, done func([]view.Record, error)) {
+	done([]view.Record{}, nil)
+}
 func (l *localSavingLister) Save(recs []model.Model, done func(error)) {
 	for _, rec := range recs {
 		if r, ok := rec.(view.Record); ok {
@@ -306,22 +313,24 @@ func TestBuildMenu_SelectFollowsSource(t *testing.T) {
 	app.BuildMenu(screens, testIDGen{}, func(r model.Resource) bool { return true }, app.Tools{})
 
 	// simulate a name change
-	specPres.(view.Saver).Save([]model.Model{&testSpecialty{Id: "s1", Name: "Surgeon"}}, func(error){})
-    // In actual implementation, we are just making sure we don't crash and that it follows.
-    // CrudView is unexported but we can test it at the integration level in crudview tests.
+	specPres.(view.Saver).Save([]model.Model{&testSpecialty{Id: "s1", Name: "Surgeon"}}, func(error) {})
+	// In actual implementation, we are just making sure we don't crash and that it follows.
+	// CrudView is unexported but we can test it at the integration level in crudview tests.
 }
 
 type testServiceMissing struct {
 	Id, MissingId string
 }
+
 var serviceDefMissing = model.Definition{Name: "service", Fields: model.Fields{{Name: "id", Type: input.Text(), DB: &model.FieldDB{PK: true}}, {Name: "missing_id", Type: input.Select(), Ref: &model.Definition{Name: "missing"}}}}
-func (d *testServiceMissing) ModelName() string     { return "service" }
-func (d *testServiceMissing) Schema() []model.Field { return serviceDefMissing.Fields }
-func (d *testServiceMissing) Pointers() []any       { return []any{&d.Id, &d.MissingId} }
-func (d *testServiceMissing) IsNil() bool           { return d == nil }
+
+func (d *testServiceMissing) ModelName() string                { return "service" }
+func (d *testServiceMissing) Schema() []model.Field            { return serviceDefMissing.Fields }
+func (d *testServiceMissing) Pointers() []any                  { return []any{&d.Id, &d.MissingId} }
+func (d *testServiceMissing) IsNil() bool                      { return d == nil }
 func (d *testServiceMissing) EncodeFields(w model.FieldWriter) {}
 func (d *testServiceMissing) DecodeFields(r model.FieldReader) {}
-func (d *testServiceMissing) Item() model.Item      { return model.Item{ID: d.Id} }
+func (d *testServiceMissing) Item() model.Item                 { return model.Item{ID: d.Id} }
 
 func TestBuildMenu_SelectWithoutSourceFails(t *testing.T) {
 	screens := []view.Screen{
@@ -333,7 +342,6 @@ func TestBuildMenu_SelectWithoutSourceFails(t *testing.T) {
 		t.Fatalf("expected error containing 'a field takes its options from a model no screen lists', got %v", err)
 	}
 }
-
 
 func TestBuildMenu_NoTools_NoGroup(t *testing.T) {
 	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{})
