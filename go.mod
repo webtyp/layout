@@ -20,7 +20,7 @@ require (
 	webtyp.com/lang v0.1.22
 	webtyp.com/model v0.2.27
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/rpc v0.2.21
+	webtyp.com/rpc v0.2.31
 	webtyp.com/svg v0.3.43
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
