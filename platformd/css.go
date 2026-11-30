@@ -677,18 +677,22 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// Exact 24px square (IconMd = 1.5em): perfectly fits inside the 48px
 		// App Bar with 12px vertical clearance matching the brand mark.
 		OnlyOn(css.Mobile, widget.Part("hamburger"),
-			style.Anchor(),
 			style.Row(style.SpaceNone),
 			style.As(style.Bare),
 			style.IconBox(style.IconMd),
 			style.CenterContent(),
 			style.KeepSize(),
 		).
-		OnlyOn(css.Mobile, widget.Part("hamburger-icon"),
+		OnlyOn(css.Mobile, widget.Part("hamburger-badge"),
 			style.Row(style.SpaceNone),
-			style.IconBox(style.IconMd),
+			style.As(style.Danger),
+			style.Round(style.RadiusFull),
+			style.FontSize(style.TextXs),
+			style.FontWeight(style.WeightBold),
+			style.PadInline(style.Space1),
 			style.CenterContent(),
 			style.KeepSize(),
+			style.RevealedBy(widget.Open),
 		).
 		On(css.Mobile, widget.Part("nav-icon"),
 			style.IconBox(style.IconMd),

@@ -5,11 +5,27 @@ import (
 	"webtyp.com/fetch"
 	"webtyp.com/json"
 	"webtyp.com/lang"
+	"webtyp.com/layout"
 
 	. "webtyp.com/fmt"
 )
 
 const errNoSource = "schemaview: no source: use FromServer or FromReport"
+
+// helpScreen is what «Developer tools» says of the diagram.
+const helpScreen lang.Text = "Every table of this app, its references and the model errors to fix."
+
+// Screen is the diagram as a screen of «Developer tools», shown to whoever may read the app's schema.
+// Example: app.Tools{Screens: []layout.DevScreen{schemaview.Screen(schemaview.FromServer())}}
+func Screen(src *Source) layout.DevScreen {
+	return layout.DevScreen{Permission: erd.ResourceSchema, Build: func() (layout.UIModule, error) {
+		v, err := New(src)
+		if err != nil {
+			return nil, err
+		}
+		return layout.Describe(v, helpScreen), nil
+	}}
+}
 
 // Source says where the diagram comes from. Build it with FromServer or FromReport.
 type Source struct {
@@ -17,7 +33,7 @@ type Source struct {
 }
 
 // FromServer reads the diagram the app's server serves at erd.SchemaPath.
-// Example: app.Tools{Database: schemaview.FromServer()}
+// Example: schemaview.Screen(schemaview.FromServer())
 func FromServer() *Source { return &Source{load: fetchReport(erd.SchemaPath)} }
 
 // FromReport shows a diagram built in process (a module's demo).

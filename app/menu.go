@@ -20,11 +20,6 @@ import (
 	"webtyp.com/view"
 )
 
-var (
-	helpAPIExplorer = lang.Text("Every operation of this app: who may call it, and a form to try it.")
-	helpSchemaView  = lang.Text("Every table of this app, its references and the model errors to fix.")
-)
-
 // idDevTools is the menu id of the «Developer tools» group. A group has no permission of its own.
 const idDevTools = "devtools"
 
@@ -33,14 +28,13 @@ const (
 	helpDevTools  lang.Text = "Tools to inspect how this app is built."
 )
 
-// Tools are the developer screens under «Developer tools». A nil field leaves
-// that screen out; Tools{} leaves the whole group out — an app with no API and
-// no database shows no developer tools.
-// Example (an app with a server): app.Tools{API: apiexplorer.FromServer(), Database: schemaview.FromServer()}
+// Tools are the developer screens under «Developer tools», handed in already chosen: layout/app names no tool, so an
+// app built without them (devtools without -tags dev hands Tools{}) never carries their code. Tools{} leaves the
+// whole group out.
+// Example (an app with a server): app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}}
 type Tools struct {
-	API      *apiexplorer.Config
-	Database *schemaview.Source
-	ViewAs   *ViewAsConfig
+	Screens []layout.DevScreen
+	ViewAs  *ViewAsConfig
 }
 
 // LocalTools builds the tools of a page with no server — a module's demo — with
@@ -55,14 +49,14 @@ func LocalTools(modules []crud.Module, steps ...ddl.Step) (Tools, error) {
 		if err != nil {
 			return Tools{}, err
 		}
-		t.API = apiexplorer.FromTable(router.Table(routes, nil))
+		t.Screens = append(t.Screens, apiexplorer.Screen(apiexplorer.FromTable(router.Table(routes, nil))))
 	}
 	if len(steps) > 0 {
 		d, err := erd.ReadSteps(steps...)
 		if err != nil {
 			return Tools{}, err
 		}
-		t.Database = schemaview.FromReport(d.Report())
+		t.Screens = append(t.Screens, schemaview.Screen(schemaview.FromReport(d.Report())))
 	}
 	return t, nil
 }
@@ -163,21 +157,13 @@ func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	}
 
 	var devs []layout.UIModule
-	if tools.API != nil {
-		explorer, err := apiexplorer.New(tools.API)
+	for _, d := range tools.Screens {
+		m, err := d.Build()
 		if err != nil {
 			return Menu{}, err
 		}
-		devs = append(devs, layout.Describe(explorer, helpAPIExplorer))
-		perms = append(perms, screenPerm{id: explorer.ModelName(), permission: router.ResourceIntrospection})
-	}
-	if tools.Database != nil {
-		schema, err := schemaview.New(tools.Database)
-		if err != nil {
-			return Menu{}, err
-		}
-		devs = append(devs, layout.Describe(schema, helpSchemaView))
-		perms = append(perms, screenPerm{id: schema.ModelName(), permission: erd.ResourceSchema})
+		devs = append(devs, m)
+		perms = append(perms, screenPerm{id: m.ModelName(), permission: d.Permission})
 	}
 	if tools.ViewAs != nil && (len(tools.ViewAs.Uses) > 0 || len(tools.ViewAs.Roles) > 0) {
 		va := newViewAsModule(tools.ViewAs)

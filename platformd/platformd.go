@@ -54,7 +54,7 @@ var (
 	clsLinkText         = NamePlatform.Class("link-text")
 	ClsNavIcon          = NamePlatform.Class("nav-icon")
 	clsHamburger        = NamePlatform.Class("hamburger")
-	clsHamburgerIcon    = NamePlatform.Class("hamburger-icon")
+	clsHamburgerBadge   = NamePlatform.Class("hamburger-badge")
 	clsNavOverlay       = NamePlatform.Class("nav-overlay")
 	clsMsgStack         = NamePlatform.Class("msg-stack")
 	clsMsgSlotMobile    = NamePlatform.Class("msg-slot-mobile")
@@ -649,13 +649,16 @@ func (p *Platform) Render() *Element {
 
 	header.Child(right)
 
+	mobileBadge := Span().Set(clsHamburgerBadge.AsAttr())
+	if badge := layout.SumBadges(p.Modules); badge != nil {
+		mobileBadge.BindText(badge.Count).
+			BindStateFunc(widget.Open, func() bool { return badge.Visible.Get() })
+	}
+	header.Child(mobileBadge)
 	hamburger := Button().Set(clsHamburger.AsAttr()).
 		Attr("aria-label", "Menu").
-		ID("pd-hamburger-btn").
-		Child(Span().Set(clsHamburgerIcon.AsAttr()).BindChildren(p.navIcon))
-	if badge := layout.SumBadges(p.Modules); badge != nil {
-		hamburger.Child(badge.Render())
-	}
+		BindChildren(p.navIcon).
+		ID("pd-hamburger-btn")
 	header.Child(hamburger)
 
 	root.Child(header)

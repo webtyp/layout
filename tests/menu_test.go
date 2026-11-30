@@ -201,7 +201,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 	ids := testIDGen{}
 
 	allows := func(r model.Resource) bool { return string(r) == string(router.ResourceIntrospection) }
-	m, err := app.BuildMenu(screens, ids, allows, app.Tools{API: apiexplorer.FromServer(), Database: schemaview.FromServer()})
+	m, err := app.BuildMenu(screens, ids, allows, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 
 	// with allows true only for erd.ResourceSchema:
 	allowsSchema := func(r model.Resource) bool { return r == erd.ResourceSchema }
-	mSchema, err := app.BuildMenu(screens, ids, allowsSchema, app.Tools{API: apiexplorer.FromServer(), Database: schemaview.FromServer()})
+	mSchema, err := app.BuildMenu(screens, ids, allowsSchema, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 	}
 
 	allowsFalse := func(r model.Resource) bool { return false }
-	m2, _ := app.BuildMenu(screens, ids, allowsFalse, app.Tools{API: apiexplorer.FromServer(), Database: schemaview.FromServer()})
+	m2, _ := app.BuildMenu(screens, ids, allowsFalse, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if m2.CanView(string(router.ResourceIntrospection)) {
 		t.Error("expected CanView for api explorer to be false when allows returns false")
 	}
@@ -356,7 +356,7 @@ func TestBuildMenu_NoTools_NoGroup(t *testing.T) {
 }
 
 func TestBuildMenu_OnlyAPI(t *testing.T) {
-	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{API: apiexplorer.FromServer()})
+	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +370,7 @@ func TestBuildMenu_OnlyAPI(t *testing.T) {
 }
 
 func TestBuildMenu_OnlyDatabase(t *testing.T) {
-	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{Database: schemaview.FromServer()})
+	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{Screens: []layout.DevScreen{schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,16 +412,16 @@ func TestLocalTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tools.API == nil || tools.Database == nil {
-		t.Error("expected API and Database to be not nil")
+	if len(tools.Screens) != 2 || tools.Screens[0].Permission != router.ResourceIntrospection || tools.Screens[1].Permission != erd.ResourceSchema {
+		t.Errorf("LocalTools gave %d screens, want the explorer (%s) then the diagram (%s)", len(tools.Screens), router.ResourceIntrospection, erd.ResourceSchema)
 	}
 
 	toolsNone, err := app.LocalTools(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if toolsNone.API != nil || toolsNone.Database != nil {
-		t.Error("expected API and Database to be nil")
+	if len(toolsNone.Screens) != 0 {
+		t.Errorf("LocalTools(nil) gave %d screens, want none", len(toolsNone.Screens))
 	}
 
 	boomStep := ddl.Step{
@@ -450,7 +450,7 @@ func TestLocalTools_CrudModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tools.API == nil || tools.Database == nil {
-		t.Error("expected API and Database to be not nil")
+	if len(tools.Screens) != 2 || tools.Screens[0].Permission != router.ResourceIntrospection || tools.Screens[1].Permission != erd.ResourceSchema {
+		t.Errorf("LocalTools gave %d screens, want the explorer (%s) then the diagram (%s)", len(tools.Screens), router.ResourceIntrospection, erd.ResourceSchema)
 	}
 }

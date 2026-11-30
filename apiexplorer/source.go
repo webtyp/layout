@@ -4,12 +4,28 @@ import (
 	"webtyp.com/fetch"
 	"webtyp.com/json"
 	"webtyp.com/lang"
+	"webtyp.com/layout"
 	"webtyp.com/router"
 
 	. "webtyp.com/fmt"
 )
 
 const errNoSource = "apiexplorer: no source: use FromServer or FromTable"
+
+// helpScreen is what «Developer tools» says of the explorer.
+const helpScreen lang.Text = "Every operation of this app: who may call it, and a form to try it."
+
+// Screen is the explorer as a screen of «Developer tools», shown to whoever may read the app's introspection.
+// Example: app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer())}}
+func Screen(cfg *Config) layout.DevScreen {
+	return layout.DevScreen{Permission: router.ResourceIntrospection, Build: func() (layout.UIModule, error) {
+		e, err := New(cfg)
+		if err != nil {
+			return nil, err
+		}
+		return layout.Describe(e, helpScreen), nil
+	}}
+}
 
 // Config says where the explorer reads its route table and whether a route can
 // be tried. Build it with FromServer or FromTable.
@@ -20,7 +36,7 @@ type Config struct {
 
 // FromServer reads the table the app's server serves at router.IntrospectionPath;
 // each route can be tried against that server.
-// Example: app.Tools{API: apiexplorer.FromServer()}
+// Example: apiexplorer.Screen(apiexplorer.FromServer())
 func FromServer() *Config {
 	return &Config{load: fetchRoutes(router.IntrospectionPath), canTry: true}
 }
