@@ -6,7 +6,7 @@ replace webtyp.com/layout => ../
 
 require (
 	webtyp.com/components v0.8.81
-	webtyp.com/crud v0.0.21
+	webtyp.com/crud v0.0.22
 	webtyp.com/css v0.4.35
 	webtyp.com/ddl v0.0.59
 	webtyp.com/devbrowser v0.6.30
