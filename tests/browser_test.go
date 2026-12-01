@@ -90,6 +90,13 @@ func TestShow_DrawsTheSessionItIsGiven(t *testing.T) {
 	if !strings.Contains(text, "Inventario") {
 		t.Errorf("the screen the session gave is not in the menu; text = %q", text)
 	}
+	img := js.Global().Get("document").Call("querySelector", "header img.pd__brand-mark")
+	if img.IsNull() || img.IsUndefined() {
+		t.Fatalf("header must render the app logo (<img class=\"pd__brand-mark\">), got fallback glyph instead")
+	}
+	if src := img.Call("getAttribute", "src").String(); src != "/icon-192.png" {
+		t.Errorf("brand mark src = %q, want %q", src, "/icon-192.png")
+	}
 }
 
 // Nobody signed in: the layout draws the entry screens the Session brings (one per sign-in mode open at this

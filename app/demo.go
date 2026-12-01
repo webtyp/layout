@@ -42,7 +42,7 @@ func Demo(build func() (view.Demo, error)) {
 		menu, err = BuildMenu(screens, ids, func(model.Resource) bool { return true }, tools)
 		if err == nil {
 			p := &platformd.Platform{
-				AppName: d.Label + " — demo",
+				Brand:   appBrand{name: d.Label + " — demo"},
 				Modules: menu.Modules,
 				CanView: menu.CanView,
 				User:    demoUser{id: d.ActingAs},

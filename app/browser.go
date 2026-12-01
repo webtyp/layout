@@ -74,6 +74,12 @@ func (s *session) Render() *Element {
 	return Div().Class("spa-root").Child(s.platform.Render())
 }
 
+// appBrand is the app's name and logo as the chassis' header and drawer read them.
+type appBrand struct{ name string }
+
+func (b appBrand) BrandName() string { return b.name }
+func (b appBrand) BrandMark() string { return logoPath }
+
 // userIdentity is the signed-in user as the chassis' user menu reads it.
 type userIdentity struct{ user view.User }
 
@@ -107,7 +113,7 @@ func buildSession(s view.Session, tools Tools) *session {
 		}
 	}
 	p := &platformd.Platform{
-		AppName: s.Name,
+		Brand:   appBrand{name: s.Name},
 		Modules: menu.Modules,
 		User:    userIdentity{user: user},
 		UserActions: func() Component {
