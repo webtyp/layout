@@ -5,8 +5,8 @@ go 1.26.8
 require (
 	webtyp.com/calendar v0.1.0
 	webtyp.com/components v0.8.81
-	webtyp.com/crud v0.0.20
-	webtyp.com/css v0.4.31
+	webtyp.com/crud v0.0.21
+	webtyp.com/css v0.4.35
 	webtyp.com/ddl v0.0.59
 	webtyp.com/dom v0.13.34
 	webtyp.com/erd v0.0.14
@@ -24,8 +24,8 @@ require (
 	webtyp.com/svg v0.3.43
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.97
-	webtyp.com/widget v0.6.54
+	webtyp.com/view v0.6.99
+	webtyp.com/widget v0.6.56
 )
 
 require (
@@ -46,7 +46,7 @@ require (
 	webtyp.com/color v0.1.2 // indirect
 	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/font v0.0.5 // indirect
-	webtyp.com/icons v0.0.42
+	webtyp.com/icons v0.0.46
 	webtyp.com/js v0.1.8 // indirect
 	webtyp.com/json v0.5.40
 	webtyp.com/router v0.5.11

@@ -370,8 +370,16 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		Part(widget.Part("drawer-panel"),
 			style.Stack(style.Space1),
 			style.Pad(style.Space1),
+			style.As(style.Primary),
+			style.GradientAngle("315deg"),
 			style.Fill(),
 			style.Scroll(),
+		).
+		On(css.Tablet, widget.Part("drawer-panel"),
+			style.ExpandOnHover(widget.Part("menu"), style.SideEnd, style.RailNarrow, style.ColumnMedium, style.MotionBase),
+		).
+		On(css.Desktop, widget.Part("drawer-panel"),
+			style.ExpandOnHover(widget.Part("menu"), style.SideEnd, style.RailNarrow, style.ColumnMedium, style.MotionBase),
 		).
 		// Space1 gap between items (was SpaceNone): on desktop the items read as
 		// a spaced list of rounded chips. Mobile restores SpaceNone (below) so
@@ -392,35 +400,31 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.KeepSize(),
 			style.SkipOffscreen(),
 		).
+		When(widget.Open, widget.Part("nav-item"),
+			style.As(style.PrimaryInset),
+			style.Round(style.RadiusSm),
+		).
+		On(css.Mobile, widget.Part("nav-item"),
+			style.Round(style.RadiusNone),
+		).
 		Part(widget.Part("submenu"),
 			style.Stack(style.Space1),
 			style.Pad(style.Space1),
-			style.Round(style.RadiusSm),
-			style.As(style.Secondary),
-			style.Fill(),
-			style.Hide(),
-		).
-		OnlyOn(css.Mobile, widget.Part("submenu"),
-			style.Stack(style.SpaceNone),
-			style.Pad(style.SpaceNone),
-			style.Round(style.RadiusNone),
-			style.As(style.Secondary),
 			style.RevealedBy(widget.Open),
 		).
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("submenu"),
-			style.Stack(style.Space1),
-			style.Pad(style.Space1),
-			style.Round(style.RadiusSm),
-			style.As(style.Secondary),
-			style.Fill(),
+		On(css.Mobile, widget.Part("submenu"),
+			style.Stack(style.SpaceNone),
+			style.Pad(style.SpaceNone),
 			style.RevealedBy(widget.Open),
 		).
 		Part(widget.Part("nav-parent"),
 			style.Anchor(),
-			style.Row(style.Space1),
+			style.Row(style.Space3),
+			style.OneLine(),
+			style.HideOverflow(),
 			style.Pad(style.Space2),
 			style.Width(style.Full),
-			style.CenterContent(),
+			style.StartContent(),
 			style.Round(style.RadiusSm),
 			style.Animate(style.MotionFast),
 		).
@@ -441,17 +445,19 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		Cue(widget.Focus, widget.Part("nav-parent"),
 			style.As(style.AccentHover),
 		).
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("nav-parent"),
-			style.Row(style.Space2),
-			style.Pad(style.Space2),
-			style.StartContent(),
-			style.As(style.Primary),
-		).
 		WhenWithin(widget.Open, widget.Part("menu"), widget.Part("nav-parent"),
 			style.As(style.Primary),
 		).
 		Part(widget.Part("nav-group-icon"),
 			style.IconBox(style.IconLg),
+			style.KeepSize(),
+		).
+		// Parent badge only shows while the group is collapsed; once open, the
+		// child items display their own badges so the count is never doubled.
+		Part(widget.Part("nav-parent-badge"),
+			style.Row(style.SpaceNone),
+			style.KeepSize(),
+			style.RevealedBy(widget.Open),
 		).
 		On(css.Mobile, widget.Part("nav-group-icon"),
 			style.IconBox(style.IconMd),
@@ -466,11 +472,12 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		).
 		Part(widget.Part("subnav-link"),
 			style.Anchor(),
-			style.Row(style.Space1),
+			style.Row(style.Space3),
+			style.OneLine(),
+			style.HideOverflow(),
 			style.Pad(style.Space2),
-			style.PadInline(style.Space2),
 			style.Width(style.Full),
-			style.CenterContent(),
+			style.StartContent(),
 			style.Round(style.RadiusSm),
 			style.FontSize(style.TextSm),
 			style.Animate(style.MotionFast),
@@ -495,16 +502,17 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		).
 		Part(widget.Part("subnav-icon"),
 			style.IconBox(style.IconMd),
+			style.KeepSize(),
 		).
-		Part(widget.Part("chevron"),
+		Within(widget.Part("nav-parent"), widget.Part("chevron"),
+			style.Docked(style.Parent, style.EdgeBottom, style.SideEnd, style.SpaceNone),
+			style.Row(style.SpaceNone),
+			style.FontSize(style.TextXs),
 			style.IconBox(style.IconSm),
-			style.PushEnd(),
+			style.KeepSize(),
 			style.Rotate(style.TurnNone),
 			style.Animate(style.MotionFast),
-			style.Hide(),
 		).
-		OnlyOn(css.Mobile, widget.Part("chevron"), style.Row(style.SpaceNone)).
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("chevron"), style.Row(style.SpaceNone)).
 		WhenWithin(widget.Open, widget.Part("nav-parent"), widget.Part("chevron"), style.Rotate(style.TurnHalf)).
 		// An available route paints NOTHING of its own: transparent box, white
 
@@ -523,29 +531,20 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		// radius (below): there the rows are flush with a DividerBelow seam.
 		Part(widget.Part("nav-link"),
 			style.Anchor(),
-			style.Row(style.Space1),
+			style.Row(style.Space3),
+			style.OneLine(),
+			style.HideOverflow(),
 			style.Pad(style.Space2),
 			style.Width(style.Full),
-			style.CenterContent(),
+			style.StartContent(),
 			style.Round(style.RadiusSm),
 			style.Animate(style.MotionFast),
 		).
 		// A bare <svg> with no box falls back to 300x150 and wrecks the rail.
 		Part(widget.Part("nav-icon"),
 			style.IconBox(style.IconLg),
+			style.KeepSize(),
 		).
-		// The rail is icon-only: at RailNarrow a label does not fit, and forcing
-		// it in is what widened the rail past its token. The mobile drawer is
-		// two thirds of the viewport, so there the label rides along.
-		// Row() is not decoration here: OnlyOn hides the part outside the device
-		// and only a flow puts a display back on it inside, so a rule carrying
-		// nothing but FontSize would stay hidden everywhere.
-		// Left-aligned on a phone too: the drawer shows icon and label together,
-		// which is the same row the expanded rail draws, so it aligns the same
-		// way. Centring is only right for a lone icon.
-		// DividerBelow: on a phone the drawer rows are flush (navbar is
-		// Stack(SpaceNone)), so a hairline under each item is what separates
-		// them — a cleaner, more finished read than a plain colour block.
 		On(css.Mobile, widget.Part("nav-link"),
 			style.Row(style.Space2),
 			style.Pad(style.Space2),
@@ -553,9 +552,11 @@ func (p *Platform) RenderSheet() *style.Sheet {
 			style.Round(style.RadiusNone),
 			style.DividerBelow(),
 		).
-		OnlyOn(css.Mobile, widget.Part("link-text"),
+		Part(widget.Part("link-text"),
 			style.Row(style.SpaceNone),
+			style.OneLine(),
 			style.FontSize(style.TextBase),
+			style.KeepSize(),
 		).
 		// The active route reads as "current", the same vocabulary the rail and
 		// crudview's list rows share. It is a STATE, never a class.
@@ -597,45 +598,32 @@ func (p *Platform) RenderSheet() *style.Sheet {
 		Cue(widget.Focus, widget.Part("nav-link"),
 			style.As(style.AccentHover),
 		).
-		// Hovering the rail floats the drawer-panel out over the content at label
-		// width. The panel leaves the flow, so the rail's box — already pinned
-		// to the Sidebar's rail token by Grow's min-width:0 — cannot change, and
-		// nothing beside it moves.
-		// CueWithinHover, not CueWithin: the rule lives inside
-		// `@media (hover: hover)`. A touch tap fires :hover but never the
-		// fine-pointer capability, so the floating panel cannot activate on a
-		// phone and cannot duplicate inside the Drawer — no JS involved.
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("drawer-panel"),
-			style.Docked(style.Parent, style.EdgeTop, style.SideEnd, style.SpaceNone),
-			style.Width(style.Content),
-			style.As(style.Primary),
-			style.Raise(style.Floating),
-			style.Pad(style.Space1),
-			// RadiusSm, matching the nav items inside it — the float and its
-			// chips share one corner radius instead of a RadiusMd shell around
-			// RadiusSm children.
-			style.Round(style.RadiusSm),
-			style.Stack(style.Space1),
-		).
-		// The labels only exist while the rail is expanded — or on a phone,
-		// where the drawer is two thirds of the viewport and has room for them.
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("link-text"),
+		// Desktop rail footer: pins the pushpin toggle to the bottom-start
+		// corner outside the scrollable navbar so it never scrolls out of view.
+		Part(widget.Part("rail-footer"),
 			style.Row(style.SpaceNone),
-			style.FontSize(style.TextBase),
-		).
-		// Left-aligned once expanded: centred is right for a lone icon in a
-		// narrow rail, wrong for an icon-and-label row where the labels have to
-		// start on the same line as each other.
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("nav-link"),
-			style.Row(style.Space2),
-			style.Pad(style.Space2),
 			style.StartContent(),
+			style.KeepSize(),
 		).
-		CueWithinHover(widget.Hover, widget.Part("menu"), widget.Part("subnav-link"),
-			style.Row(style.Space2),
-			style.Pad(style.Space2),
-			style.PadInline(style.Space3),
-			style.StartContent(),
+		On(css.Mobile, widget.Part("rail-footer"),
+			style.Hide(),
+		).
+		Part(widget.Part("nav-pin"),
+			style.Row(style.SpaceNone),
+			style.CenterContent(),
+			style.Pad(style.Space1),
+			style.Round(style.RadiusSm),
+			style.As(style.Bare),
+			style.Interactive(style.Bare),
+			style.KeepSize(),
+			style.Animate(style.MotionFast),
+		).
+		When(widget.Current, widget.Part("nav-pin"),
+			style.As(style.AccentInverse),
+		).
+		Part(widget.Part("nav-pin-icon"),
+			style.IconBox(style.IconSm),
+			style.KeepSize(),
 		).
 
 		// ── mobile-only chrome ────────────────────────────────────────────────

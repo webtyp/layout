@@ -4,6 +4,7 @@ package platformd
 
 import (
 	"webtyp.com/icons/circleinfo"
+	"webtyp.com/icons/pushpin"
 	"webtyp.com/svg/sprite"
 )
 
@@ -30,6 +31,8 @@ func (p *Platform) IconSvg() *sprite.Sprite {
 		sprite.Define(iconChevronDown, "0 0 16 16", sprite.Path("M1.5 4.5l6.5 7 6.5-7H1.5z")),
 		// The module's help (i): the same information glyph the form fields use.
 		circleinfo.Def(),
+		// Desktop rail pin toggle: locks the rail collapsed so hover does not expand it.
+		pushpin.Def(),
 	)
 }
 

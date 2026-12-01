@@ -873,7 +873,7 @@ func (v *CrudView) notifyError(action lang.Text, err error) {
 	if v.notifier == nil {
 		return
 	}
-	v.notifier.Notify(msgtype.Error, lang.Translate("Could not", action).String()+": "+err.Error(), view.Auto())
+	v.notifier.Notify(msgtype.Error, lang.Translate("Could not", action).String()+": "+view.ErrorMessage(err), view.Auto())
 }
 
 // reportSave funnels every save outcome through one place: a non-nil err is

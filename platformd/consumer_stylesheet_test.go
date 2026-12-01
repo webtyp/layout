@@ -202,21 +202,27 @@ func TestDrawerPanelFloatIsFinePointerScoped(t *testing.T) {
 		CanView: func(string) bool { return true },
 	}).RenderCSS().String()
 
-	mediaIdx := strings.Index(cssStr, "@media (hover: hover)")
+	mediaIdx := strings.Index(cssStr, "@media (min-width: 1024px) and (hover: hover)")
 	if mediaIdx < 0 {
-		t.Fatalf("expected the fine-pointer gate, got:\n%s", cssStr)
+		t.Fatalf("expected the desktop fine-pointer gate, got:\n%s", cssStr)
 	}
 
-	block := ruleBlock(cssStr[mediaIdx:], ".pd__menu:hover .pd__drawer-panel")
-	if block == "" {
-		t.Fatalf("expected the floating drawer-panel rule inside the hover media query, got:\n%s", cssStr[mediaIdx:])
-	}
-	if !Contains(block, "position: absolute;") || !Contains(block, "box-shadow:") {
-		t.Errorf("expected the float (Docked + Raise) inside the gate, block:\n%s", block)
+	const hoverSel = `.pd__menu:not([data-locked="true"]):hover .pd__drawer-panel`
+	restBlock := ruleBlock(cssStr[mediaIdx:], ".pd__drawer-panel")
+	if !Contains(restBlock, "position: absolute;") || !Contains(restBlock, "max-width: var(--rail-narrow,") {
+		t.Errorf("expected resting clamped rail inside desktop fine-pointer gate, block:\n%s", restBlock)
 	}
 
-	if b := ruleBlock(cssStr[:mediaIdx], ".pd__menu:hover .pd__drawer-panel"); b != "" {
-		t.Errorf("the float must not escape into the plain states layer, block:\n%s", b)
+	hoverBlock := ruleBlock(cssStr[mediaIdx:], hoverSel)
+	if hoverBlock == "" {
+		t.Fatalf("expected the expanding drawer-panel rule inside the desktop fine-pointer gate, got:\n%s", cssStr[mediaIdx:])
+	}
+	if !Contains(hoverBlock, "box-shadow:") || !Contains(hoverBlock, "var(--duration-intent,") {
+		t.Errorf("expected elevation and intent delay inside hover expansion, block:\n%s", hoverBlock)
+	}
+
+	if b := ruleBlock(cssStr[:mediaIdx], hoverSel); b != "" && !Contains(cssStr[:mediaIdx], "@media (min-width: 640px) and (max-width: 1023.98px) and (hover: hover)") {
+		t.Errorf("the hover expansion must not escape into the plain states layer, block:\n%s", b)
 	}
 }
 
@@ -420,6 +426,7 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 			},
 			NewGroupUIModule("group1", "Group 1", svg.Icon("folder"), []UIModule{
 				&mockModule{id: "sub1", label: "Sub 1", icon: svg.Icon("file")},
+				&mockModule{id: "sub2", label: "Sub 2", icon: svg.Icon("file")},
 			}),
 		},
 	}

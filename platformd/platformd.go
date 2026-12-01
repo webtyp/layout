@@ -7,6 +7,7 @@ import (
 	"webtyp.com/components/themetoggle"
 	"webtyp.com/components/usermenu"
 	"webtyp.com/icons/circleinfo"
+	"webtyp.com/icons/pushpin"
 	"webtyp.com/lang"
 	"webtyp.com/layout"
 	"webtyp.com/svg"
@@ -65,6 +66,7 @@ var (
 	clsChevron          = NamePlatform.Class("chevron")
 	clsNavParent        = NamePlatform.Class("nav-parent")
 	clsNavGroupIcon     = NamePlatform.Class("nav-group-icon")
+	clsNavParentBadge   = NamePlatform.Class("nav-parent-badge")
 	clsNavActiveIcon    = NamePlatform.Class("nav-active-icon")
 	clsHelpSlot         = NamePlatform.Class("help-slot")
 	clsHelpBtn          = NamePlatform.Class("help-btn")
@@ -79,6 +81,9 @@ var (
 	clsAlertRow         = NamePlatform.Class("alert-row")
 	clsAlertSubject     = NamePlatform.Class("alert-subject")
 	clsAlertAction      = NamePlatform.Class("alert-action")
+	clsRailFooter       = NamePlatform.Class("rail-footer")
+	clsNavPin           = NamePlatform.Class("nav-pin")
+	clsNavPinIcon       = NamePlatform.Class("nav-pin-icon")
 )
 
 const (
@@ -88,7 +93,11 @@ const (
 	textGettingStarted = "Getting started"
 	textAlertView      = "View"
 	textAlertSeen      = "Mark as seen"
+	textNavPin         = "Pin menu"
+	textNavUnpin       = "Unpin menu"
 )
+
+const navLockedStorageKey = "pd-nav-locked"
 
 const (
 	IconUser        = svg.Icon("pd-user")
@@ -181,6 +190,7 @@ type Platform struct {
 	active              *SignalString
 	deck                *layout.Deck // monta solo la pantalla activa y, durante la animación, la que sale
 	menuOpen            *SignalBool
+	navLocked           *SignalBool
 	brandOpen           *SignalBool // the header's app panel (mark → name and version)
 	expandedGroup       *SignalString
 	notifications       *SignalNodes // desktop toasts (header msg-slot)
@@ -252,6 +262,13 @@ func (p *Platform) Init(ctx Ctx) {
 	p.active = NewString("")
 	p.deck = layout.NewDeck(p.active)
 	p.menuOpen = NewBool(false)
+	navLocked := false
+	if LocalStorageAvailable() {
+		if val, _ := LocalStorageGet(navLockedStorageKey); val == "1" {
+			navLocked = true
+		}
+	}
+	p.navLocked = NewBool(navLocked)
 	p.brandOpen = NewBool(false)
 	p.expandedGroup = NewString("")
 	p.notifications = NewNodes()
@@ -722,7 +739,8 @@ func (p *Platform) Render() *Element {
 
 	// ── navigation menu (rail) ───────────────────────────────────────────────
 	nav := Nav().Set(clsMenu.AsAttr()).
-		BindStateFunc(widget.Open, func() bool { return p.menuOpen.Get() })
+		BindStateFunc(widget.Open, func() bool { return p.menuOpen.Get() }).
+		BindStateFunc(widget.Locked, func() bool { return p.navLocked.Get() })
 	navbar := Ul().Set(clsNavbar.AsAttr())
 
 	for _, m := range p.Modules {
@@ -734,98 +752,120 @@ func (p *Platform) Render() *Element {
 
 		if gm, ok := m.(GroupModule); ok {
 			children := gm.Children()
-			navItem := Li().Set(ClsNavItem.AsAttr())
-
-			parentLink := A("#"+id).Set(clsNavParent.AsAttr()).
-				Attr("data-id", id).
-				BindStateFunc(widget.Open, func() bool {
-					return p.expandedGroup.Get() == id
-				}).
-				BindStateFunc(widget.Current, func() bool {
-					activeID := p.active.Get()
-					for _, ch := range children {
-						if ch.ModelName() == activeID {
-							return true
-						}
-					}
-					return false
-				})
-
-			slotNodes := p.getGroupIconSlot(id)
-			if slotNodes == nil {
-				slotNodes = NewNodes()
-			}
-			activeIconSlot := Span().Set(clsNavActiveIcon.AsAttr()).BindChildren(slotNodes)
-			parentLink.Child(activeIconSlot)
-
-			if icon := gm.Icon(); icon != "" {
-				parentLink.Child(icon.Render(string(clsNavGroupIcon)))
-			}
-			parentLink.Child(Span().Set(clsLinkText.AsAttr()).Text(gm.Label()))
-			if b, ok := m.(Badged); ok {
-				if badge := b.Badge(); badge != nil {
-					parentLink.Child(badge.Render())
-				}
-			}
-			parentLink.Child(iconChevronDown.Render(string(clsChevron)))
-
-			// submenuRef: the group usually sits at the bottom of a rail taller than
-			// the viewport, so opening it reveals its rows below the fold; the click
-			// scrolls them into view (see the OnClick below).
-			var submenuRef interface{ Ref() (Reference, bool) }
-
-			parentLink.OnClick(func(Event) {
-				if p.expandedGroup.Get() == id {
-					p.expandedGroup.Set("")
-				} else {
-					p.expandedGroup.Set(id)
-					if ref, ok := submenuRef.Ref(); ok {
-						ref.ScrollIntoView()
-					}
-					for _, ch := range children {
-						if p.isViewable(ch.ModelName()) {
-							p.Activate(ch.ModelName())
-							break
-						}
-					}
-				}
-			})
-
-			navItem.Child(parentLink)
-
-			submenu := Ul().Set(clsSubmenu.AsAttr()).
-				BindStateFunc(widget.Open, func() bool {
-					return p.expandedGroup.Get() == id
-				})
-			submenuRef = submenu
-
+			viewable := make([]UIModule, 0, len(children))
 			for _, ch := range children {
-				ch := ch
-				chID := ch.ModelName()
-				if !p.isViewable(chID) {
-					continue
+				if p.isViewable(ch.ModelName()) {
+					viewable = append(viewable, ch)
 				}
+			}
+			if len(viewable) == 0 {
+				continue
+			}
+			// A group with a single viewable screen adds an unnecessary click:
+			// promote that screen to a direct top-level nav item.
+			if len(viewable) == 1 {
+				m = viewable[0]
+				id = m.ModelName()
+			} else {
+				navItem := Li().Set(ClsNavItem.AsAttr()).
+					BindStateFunc(widget.Open, func() bool {
+						return p.expandedGroup.Get() == id
+					})
 
-				chLink := A("#"+chID).Set(clsSubnavLink.AsAttr()).
-					Attr("data-id", chID).
-					BindStateFunc(widget.Current, func() bool { return p.active.Get() == chID })
+				parentLink := A("#"+id).Set(clsNavParent.AsAttr()).
+					Attr("data-id", id).
+					BindStateFunc(widget.Open, func() bool {
+						return p.expandedGroup.Get() == id
+					}).
+					BindStateFunc(widget.Current, func() bool {
+						// Read both signals unconditionally so reactive tracking subscribes to both.
+						activeID := p.active.Get()
+						if p.expandedGroup.Get() == id {
+							return false
+						}
+						for _, ch := range viewable {
+							if ch.ModelName() == activeID {
+								return true
+							}
+						}
+						return false
+					})
 
-				if icon := ch.Icon(); icon != "" {
-					chLink.Child(icon.Render(string(clsSubnavIcon)))
+				slotNodes := p.getGroupIconSlot(id)
+				if slotNodes == nil {
+					slotNodes = NewNodes()
 				}
-				chLink.Child(Span().Set(clsLinkText.AsAttr()).Text(ch.Label()))
-				if b, ok := ch.(Badged); ok {
+				activeIconSlot := Span().Set(clsNavActiveIcon.AsAttr()).BindChildren(slotNodes)
+				parentLink.Child(activeIconSlot)
+
+				if icon := gm.Icon(); icon != "" {
+					parentLink.Child(icon.Render(string(clsNavGroupIcon)))
+				}
+				parentLink.Child(Span().Set(clsLinkText.AsAttr()).Text(gm.Label()))
+				hasBadge := false
+				badgeSlot := Span().Set(clsNavParentBadge.AsAttr())
+				if b, ok := m.(Badged); ok {
 					if badge := b.Badge(); badge != nil {
-						chLink.Child(badge.Render())
+						hasBadge = true
+						badgeSlot.Child(badge.Render())
 					}
 				}
+				badgeSlot.BindStateFunc(widget.Open, func() bool {
+					return hasBadge && p.expandedGroup.Get() != id
+				})
+				parentLink.Child(badgeSlot)
+				parentLink.Child(iconChevronDown.Render(string(clsChevron)))
 
-				submenu.Child(Li().Set(clsSubnavItem.AsAttr()).Child(chLink))
+				// submenuRef: the group usually sits at the bottom of a rail taller than
+				// the viewport, so opening it reveals its rows below the fold; the click
+				// scrolls them into view (see the OnClick below).
+				var submenuRef interface{ Ref() (Reference, bool) }
+
+				parentLink.OnClick(func(Event) {
+					if p.expandedGroup.Get() == id {
+						p.expandedGroup.Set("")
+					} else {
+						p.expandedGroup.Set(id)
+						if ref, ok := submenuRef.Ref(); ok {
+							ref.ScrollIntoView()
+						}
+						p.Activate(viewable[0].ModelName())
+					}
+				})
+
+				navItem.Child(parentLink)
+
+				submenu := Ul().Set(clsSubmenu.AsAttr()).
+					BindStateFunc(widget.Open, func() bool {
+						return p.expandedGroup.Get() == id
+					})
+				submenuRef = submenu
+
+				for _, ch := range viewable {
+					ch := ch
+					chID := ch.ModelName()
+
+					chLink := A("#"+chID).Set(clsSubnavLink.AsAttr()).
+						Attr("data-id", chID).
+						BindStateFunc(widget.Current, func() bool { return p.active.Get() == chID })
+
+					if icon := ch.Icon(); icon != "" {
+						chLink.Child(icon.Render(string(clsSubnavIcon)))
+					}
+					chLink.Child(Span().Set(clsLinkText.AsAttr()).Text(ch.Label()))
+					if b, ok := ch.(Badged); ok {
+						if badge := b.Badge(); badge != nil {
+							chLink.Child(badge.Render())
+						}
+					}
+
+					submenu.Child(Li().Set(clsSubnavItem.AsAttr()).Child(chLink))
+				}
+
+				navItem.Child(submenu)
+				navbar.Child(navItem)
+				continue
 			}
-
-			navItem.Child(submenu)
-			navbar.Child(navItem)
-			continue
 		}
 
 		link := A("#"+id).Set(clsNavLink.AsAttr()).
@@ -873,6 +913,35 @@ func (p *Platform) Render() *Element {
 	}
 
 	drawerPanel.Child(navbar)
+
+	pinBtn := Button().Set(clsNavPin.AsAttr()).
+		Attr("type", "button").
+		BindAttrFunc("aria-label", func() string {
+			if p.navLocked.Get() {
+				return lang.Translate(textNavUnpin).String()
+			}
+			return lang.Translate(textNavPin).String()
+		}).
+		BindAttrFunc("title", func() string {
+			if p.navLocked.Get() {
+				return lang.Translate(textNavUnpin).String()
+			}
+			return lang.Translate(textNavPin).String()
+		}).
+		BindStateFunc(widget.Current, func() bool { return p.navLocked.Get() }).
+		OnClick(func(Event) {
+			next := !p.navLocked.Get()
+			p.navLocked.Set(next)
+			if LocalStorageAvailable() {
+				if next {
+					_ = LocalStorageSet(navLockedStorageKey, "1")
+				} else {
+					_ = LocalStorageSet(navLockedStorageKey, "0")
+				}
+			}
+		}).
+		Child(pushpin.Ref.Render(string(clsNavPinIcon)))
+	drawerPanel.Child(Div().Set(clsRailFooter.AsAttr()).Child(pinBtn))
 
 	// The identity block trails the nav, not leads it: on open, what to DO
 	// matters more than who is signed in. It is a second menu instance, for

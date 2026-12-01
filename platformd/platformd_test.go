@@ -675,10 +675,55 @@ func TestPlatform_GroupModuleAccordion(t *testing.T) {
 		t.Errorf("expected parentLink to contain active child icon #aid, got:\n%s", html2)
 	}
 
-	// Verify CSS stylesheet rules
+	// Verify CSS stylesheet rules: active submenu is revealed at rest (not gated on hover)
 	cssStr := p.RenderCSS().String()
-	if !contains(cssStr, `.pd__menu:hover .pd__submenu[data-open="true"]`) {
-		t.Errorf("expected CSS to contain hover reveal rule for submenu, got:\n%s", cssStr)
+	if !contains(cssStr, `.pd__submenu[data-open="true"]`) {
+		t.Errorf("expected CSS to reveal open submenu at rest, got:\n%s", cssStr)
+	}
+	if contains(cssStr, `.pd__menu:hover .pd__submenu[data-open="true"]`) {
+		t.Errorf("submenu must not be gated on :hover (causes vertical jump on desktop)")
+	}
+}
+
+func TestPlatform_DesktopNavPinLocksMenu(t *testing.T) {
+	p := &Platform{
+		CanView: func(string) bool { return true },
+		Modules: []UIModule{
+			&mockModule{id: "mod1", label: "Module 1", icon: svg.Icon("home")},
+		},
+	}
+	p.Init(NilCtx())
+
+	html := p.Render().String()
+	if !contains(html, "class='pd__nav-pin'") || !contains(html, "#pushpin") {
+		t.Fatalf("expected pushpin button in desktop rail footer, got:\n%s", html)
+	}
+	if p.navLocked.Get() {
+		t.Fatal("navLocked must default to false")
+	}
+
+	p.navLocked.Set(true)
+	lockedHTML := p.Render().String()
+	if !contains(lockedHTML, "data-locked='true'") {
+		t.Errorf("expected pd__menu to carry data-locked='true' when pinned, got:\n%s", lockedHTML)
+	}
+}
+
+func TestPlatform_SingleChildGroupPromotesToDirectLink(t *testing.T) {
+	ch := &mockModule{id: "only-child", label: "Only Child", icon: svg.Icon("doc")}
+	grp := NewGroupUIModule("solo-group", "Solo Group", svg.Icon("folder"), []UIModule{ch})
+	p := &Platform{
+		CanView: func(string) bool { return true },
+		Modules: []UIModule{grp},
+	}
+	p.Init(NilCtx())
+
+	html := p.Render().String()
+	if contains(html, "pd__nav-parent") || contains(html, "pd__submenu") {
+		t.Errorf("single-child group must promote to direct nav-link without group chrome, got:\n%s", html)
+	}
+	if !contains(html, "class='pd__nav-link'") || !contains(html, "data-id='only-child'") {
+		t.Errorf("expected promoted child as direct nav-link, got:\n%s", html)
 	}
 }
 
