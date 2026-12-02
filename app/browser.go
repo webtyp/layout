@@ -130,8 +130,9 @@ func buildSession(s view.Session, tools Tools) *session {
 					}
 				})
 		},
-		CanView:     menu.CanView,
-		IdleTimeout: idle,
+		CanView:       menu.CanView,
+		OnScreenShown: tellScreenWatchers(s.Screens, tools.ScreenWatchers),
+		IdleTimeout:   idle,
 		OnIdle: func() {
 			if signOut != nil {
 				signOut()

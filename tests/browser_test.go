@@ -129,3 +129,39 @@ func TestShow_ServerDownSaysSo(t *testing.T) {
 		t.Errorf("a server that did not answer must not show the entry screens; text = %q", text)
 	}
 }
+
+// shownScreens remembers each screen the chassis said the person opened.
+type shownScreens struct{ ids, permissions []string }
+
+func (w *shownScreens) ScreenShown(s view.Screen) {
+	w.ids = append(w.ids, s.ID)
+	w.permissions = append(w.permissions, string(s.Permission))
+}
+
+// The chassis tells the app's ScreenWatchers each screen the person opens, with the screen the app declared.
+func TestShow_TellsScreenWatchersTheScreenShown(t *testing.T) {
+	freshAppRoot(t)
+	zone, err := wtime.LoadZone("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	watcher := &shownScreens{}
+	s := view.Session{
+		Name: "acme",
+		User: view.User{ID: "u1", Name: "Ana", Grants: []model.Grant{{Resource: "demo", Actions: model.Read}}},
+		Zone: zone,
+		Screens: []view.Screen{{
+			ID: "inventory", Label: "Inventario", Icon: "inventory", Help: "Shows the inventory.", Permission: "demo", PrimaryCard: &screenBody{},
+		}},
+		Log: func(...any) {},
+	}
+	go layoutapp.New(layoutapp.Tools{ScreenWatchers: []view.ScreenWatcher{watcher}}).Show(s)
+	waitForText(t, "Inventario")
+	deadline := time.Now().Add(3 * time.Second)
+	for len(watcher.ids) == 0 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if len(watcher.ids) == 0 || watcher.ids[0] != "inventory" || watcher.permissions[0] != "demo" {
+		t.Fatalf("the watcher must hear the inventory screen with its permission, got %v %v", watcher.ids, watcher.permissions)
+	}
+}

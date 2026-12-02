@@ -190,6 +190,10 @@ type Platform struct {
 	// the logout route and reload.
 	OnIdle func()
 
+	// OnScreenShown is told the ModelName() of each screen the person opens, after it is shown. Optional: layout/app
+	// passes it to the app's view.ScreenWatchers (an AI assistant, webtyp.com/webmcp).
+	OnScreenShown func(id string)
+
 	// internal state
 	active              *SignalString
 	deck                *layout.Deck // monta solo la pantalla activa y, durante la animación, la que sale
@@ -1232,6 +1236,9 @@ func (p *Platform) Activate(moduleID string) {
 		targetModule.Activate()
 		p.refreshHelp(targetModule)
 		p.refreshAlerts(targetModule)
+		if p.OnScreenShown != nil {
+			p.OnScreenShown(moduleID)
+		}
 	} else {
 		p.closeHelp()
 		p.helpSlot.Set(nil)

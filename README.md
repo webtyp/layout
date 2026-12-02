@@ -77,6 +77,8 @@ it publicly in production — see `apiexplorer/README.md`. In the menu it lives 
 
 An app with a server hands its tools already built: `app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}}` (that is what `devtools.Menu()` returns with `-tags dev`). `layout/app` names no tool, so an app built without them never carries their code to the browser. A demo uses `app.LocalTools([]crud.Module{mod}, ddl.Step{Name: "shop", Run: migrate.Migrate})` to build them from in-process data. Passing no tools (`app.Tools{}`) leaves the whole group out.
 
+`app.Tools{ScreenWatchers: []view.ScreenWatcher{…}}` tells each watcher the screen the person opens (`view.Screen`, or only its ID for a developer screen): an AI assistant puts it in its context, `webtyp.com/webmcp` registers that screen's agent tools. The chassis calls `platformd.Platform.OnScreenShown`; nothing else knows who listens.
+
 ### schemaview
 
 A screen that displays the app's database diagram (`GET /_schema`) and the list of model errors, each jumping to its table. It requires permission `db_schema:read` and is never public — served by `webtyp.com/appkit` when the app passes `Migrations`. In the menu it lives as the second child of the «Developer tools» group.

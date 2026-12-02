@@ -36,6 +36,8 @@ type Tools struct {
 	Screens   []layout.DevScreen
 	ViewAs    *ViewAsConfig
 	Assistant layout.Assistant // optional in-browser AI assistant handed in already built (D5, rule 9)
+	// ScreenWatchers are told each screen the person opens (an AI assistant, webtyp.com/webmcp). Optional.
+	ScreenWatchers []view.ScreenWatcher
 }
 
 // LocalTools builds the tools of a page with no server — a module's demo — with
