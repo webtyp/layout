@@ -5,7 +5,7 @@ go 1.26.8
 replace webtyp.com/layout => ../
 
 require (
-	webtyp.com/components v0.8.83
+	webtyp.com/components v0.8.84
 	webtyp.com/crud v0.0.22
 	webtyp.com/css v0.4.36
 	webtyp.com/ddl v0.0.59
@@ -16,7 +16,7 @@ require (
 	webtyp.com/html v0.0.34
 	webtyp.com/input v0.2.8
 	webtyp.com/lang v0.1.22
-	webtyp.com/layout v0.3.146
+	webtyp.com/layout v0.3.147
 	webtyp.com/model v0.2.27
 	webtyp.com/router v0.5.11
 	webtyp.com/svg v0.3.43
@@ -43,5 +43,5 @@ require (
 	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/storage v0.2.8 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
-	webtyp.com/widget v0.6.56 // indirect
+	webtyp.com/widget v0.6.57 // indirect
 )

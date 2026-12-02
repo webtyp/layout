@@ -33,8 +33,9 @@ const (
 // whole group out.
 // Example (an app with a server): app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}}
 type Tools struct {
-	Screens []layout.DevScreen
-	ViewAs  *ViewAsConfig
+	Screens   []layout.DevScreen
+	ViewAs    *ViewAsConfig
+	Assistant layout.Assistant // optional in-browser AI assistant handed in already built (D5, rule 9)
 }
 
 // LocalTools builds the tools of a page with no server — a module's demo — with
@@ -64,8 +65,9 @@ func LocalTools(modules []crud.Module, steps ...ddl.Step) (Tools, error) {
 // Menu is what layout/app hands to any layout chassis (such as platformd or a custom layout):
 // the modules and the visibility rule.
 type Menu struct {
-	Modules []layout.UIModule
-	CanView func(id string) bool
+	Modules    []layout.UIModule
+	CanView    func(id string) bool
+	OpenRecord func(entity, recordID string)
 }
 
 type screenPerm struct {
@@ -187,9 +189,19 @@ func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 		return false
 	}
 
+	openRecord := func(entity, recordID string) {
+		for _, l := range leaves {
+			if l.view != nil && l.pres.Record().ModelName() == entity {
+				l.view.SelectID(recordID)
+				return
+			}
+		}
+	}
+
 	return Menu{
-		Modules: mods,
-		CanView: canView,
+		Modules:    mods,
+		CanView:    canView,
+		OpenRecord: openRecord,
 	}, nil
 }
 
@@ -254,7 +266,7 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 		if topic := crud.EntityChangedTopic(s.Presenter.Record().ModelName()); topic != "" {
 			notices.Subscribe(topic, func(events.Event) {
 				if activated {
-					v.Reload(nil)
+					v.ReloadExternal(nil)
 				}
 			})
 		}

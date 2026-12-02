@@ -4,7 +4,7 @@ go 1.26.8
 
 require (
 	webtyp.com/calendar v0.1.0
-	webtyp.com/components v0.8.83
+	webtyp.com/components v0.8.84
 	webtyp.com/crud v0.0.21
 	webtyp.com/css v0.4.36
 	webtyp.com/ddl v0.0.59
@@ -25,7 +25,7 @@ require (
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
 	webtyp.com/view v0.6.99
-	webtyp.com/widget v0.6.56
+	webtyp.com/widget v0.6.57
 )
 
 require (

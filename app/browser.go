@@ -112,10 +112,15 @@ func buildSession(s view.Session, tools Tools) *session {
 			idle = defaultIdleSeconds
 		}
 	}
+	if tools.Assistant != nil && menu.OpenRecord != nil {
+		tools.Assistant.BindOpenRecord(menu.OpenRecord)
+	}
+
 	p := &platformd.Platform{
-		Brand:   appBrand{name: s.Name},
-		Modules: menu.Modules,
-		User:    userIdentity{user: user},
+		Brand:     appBrand{name: s.Name},
+		Modules:   menu.Modules,
+		User:      userIdentity{user: user},
+		Assistant: tools.Assistant,
 		UserActions: func() Component {
 			return Button().Text(lang.Translate(textLogOut).String()).
 				Class(string(usermenu.NameUserMenu.Class(usermenu.PartAction))).

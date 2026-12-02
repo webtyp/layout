@@ -161,6 +161,10 @@ type Platform struct {
 	// Optional. A factory, like UserActions.
 	Status func() Component
 
+	// Assistant — optional in-browser AI assistant handed in already built (D5, api-harness rule 9).
+	// Trigger renders immediately to the left of "(i)" in the header; Panel renders beside the stage.
+	Assistant layout.Assistant
+
 	// Modules registered in order — appearance order in the nav rail.
 	Modules []UIModule
 
@@ -650,6 +654,11 @@ func (p *Platform) Render() *Element {
 		Child(Div().Set(clsMsgTrack.AsAttr()).BindChildren(p.notifications))
 	header.Child(msgSlot)
 
+	// Optional AI assistant trigger ("✦ AI"), immediately to the left of "(i)" (D5).
+	if p.Assistant != nil {
+		header.Child(p.Assistant.Trigger())
+	}
+
 	// The module's help (i) sits left of the user menu on a desktop and left of
 	// the menu button on a phone, where the right group is hidden. It is not in
 	// the title: the title keeps only the module's name.
@@ -736,6 +745,9 @@ func (p *Platform) Render() *Element {
 		stage.Child(p.screenPanel(id, m.Cards()))
 	}
 	body.Child(stage)
+	if p.Assistant != nil {
+		body.Child(p.Assistant.Panel())
+	}
 
 	// ── navigation menu (rail) ───────────────────────────────────────────────
 	nav := Nav().Set(clsMenu.AsAttr()).

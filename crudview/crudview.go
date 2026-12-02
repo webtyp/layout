@@ -588,6 +588,59 @@ func (v *CrudView) Reload(done func(error)) {
 	})
 }
 
+// changeMarker is the optional capability a ListView may implement to highlight externally
+// changed rows for 1.5 s (D14).
+type changeMarker interface {
+	MarkChanged(id string)
+}
+
+// ReloadExternal reloads the list after a change made outside this person's form save
+// (another session or the AI assistant, D14) and highlights every newly added or modified row.
+func (v *CrudView) ReloadExternal(done func(error)) {
+	var prev []model.Item
+	if v.Presenter != nil {
+		orig := v.Presenter.Items()
+		prev = make([]model.Item, len(orig))
+		copy(prev, orig)
+	}
+	v.Reload(func(err error) {
+		if err == nil && v.Presenter != nil && v.list != nil {
+			if marker, ok := v.list.(changeMarker); ok {
+				for _, cur := range v.Presenter.Items() {
+					if itemChanged(prev, cur) {
+						marker.MarkChanged(cur.ID)
+					}
+				}
+			}
+		}
+		if done != nil {
+			done(err)
+		}
+	})
+}
+
+func itemChanged(prev []model.Item, cur model.Item) bool {
+	for _, old := range prev {
+		if old.ID == cur.ID {
+			return old.Label != cur.Label || old.Description != cur.Description || old.Tone != cur.Tone
+		}
+	}
+	return true // newly created record
+}
+
+// SelectID opens the record matching id in the form (used by the D14 result card's "View" button).
+func (v *CrudView) SelectID(id string) {
+	if v.Presenter == nil || id == "" {
+		return
+	}
+	for _, it := range v.Presenter.Items() {
+		if it.ID == id {
+			v.selectAction(it)
+			return
+		}
+	}
+}
+
 // selectAction: card click / driver Select. Selecting an existing row loads it
 // into the form — immediately editable, because the form lock is gone: there
 // is no Save button, every field commit persists on its own (autoSaveAction),
