@@ -1,15 +1,16 @@
 package platformd
 
 import (
-
 	"webtyp.com/msgtype"
 
+	"webtyp.com/components/languagepicker"
 	"webtyp.com/components/themetoggle"
 	"webtyp.com/components/usermenu"
 	"webtyp.com/icons/circleinfo"
 	"webtyp.com/icons/pushpin"
 	"webtyp.com/lang"
 	"webtyp.com/layout"
+	"webtyp.com/preferences"
 	"webtyp.com/svg"
 	"webtyp.com/widget"
 
@@ -97,7 +98,12 @@ const (
 	textNavUnpin       = "Unpin menu"
 )
 
-const navLockedStorageKey = "pd-nav-locked"
+// menuPinned keeps the menu pinned open on this screen; welcomeSeen, per screen, that the person already
+// dismissed its getting-started steps (webtyp/preferences).
+var (
+	menuPinned  = preferences.OfThisDevice("menu-pinned")
+	welcomeSeen = preferences.OfThePerson("welcome-seen")
+)
 
 const (
 	IconUser        = svg.Icon("pd-user")
@@ -270,13 +276,8 @@ func (p *Platform) Init(ctx Ctx) {
 	p.active = NewString("")
 	p.deck = layout.NewDeck(p.active)
 	p.menuOpen = NewBool(false)
-	navLocked := false
-	if LocalStorageAvailable() {
-		if val, _ := LocalStorageGet(navLockedStorageKey); val == "1" {
-			navLocked = true
-		}
-	}
-	p.navLocked = NewBool(navLocked)
+	pinned, _ := menuPinned.Get()
+	p.navLocked = NewBool(pinned == "1")
 	p.brandOpen = NewBool(false)
 	p.expandedGroup = NewString("")
 	p.notifications = NewNodes()
@@ -596,9 +597,10 @@ func (p *Platform) userMenu() Component {
 		Avatar:   p.User.UserAvatar(),
 		Roles:    p.User.UserRoles(),
 		Fallback: IconUser,
-		// The theme is the shell's, not the app's: every platform gets the
-		// same control in the same place, and no app has to wire one.
-		Preferences: &themetoggle.ThemeToggle{},
+		// Theme and language are the shell's, not the app's: every platform
+		// gets the same controls in the same place, and no app wires one. The
+		// language picker hides itself when the page offers one language.
+		Preferences: []Component{&themetoggle.ThemeToggle{}, &languagepicker.LanguagePicker{}},
 		Actions:     actions,
 	}
 }
@@ -948,12 +950,14 @@ func (p *Platform) Render() *Element {
 		OnClick(func(Event) {
 			next := !p.navLocked.Get()
 			p.navLocked.Set(next)
-			if LocalStorageAvailable() {
-				if next {
-					_ = LocalStorageSet(navLockedStorageKey, "1")
-				} else {
-					_ = LocalStorageSet(navLockedStorageKey, "0")
-				}
+			var err error
+			if next {
+				err = menuPinned.Set("1")
+			} else {
+				err = menuPinned.Forget()
+			}
+			if err != nil {
+				Log(err)
 			}
 		}).
 		Child(pushpin.Ref.Render(string(clsNavPinIcon)))
@@ -1299,13 +1303,10 @@ func (p *Platform) refreshHelp(m UIModule) {
 
 	text := lang.Translate(d.Description()).String()
 	hasSteps := len(d.Steps()) > 0
-	key := "pd-welcome-" + m.ModelName()
-	firstVisit := false
-	if hasSteps && LocalStorageAvailable() {
-		if val, _ := LocalStorageGet(key); val == "" {
-			firstVisit = true
-		}
-	}
+	seen := welcomeSeen.For(m.ModelName())
+	_, alreadySeen := seen.Get()
+	// Only a browser keeps what was seen: a page drawn on the server never opens the steps by itself.
+	firstVisit := hasSteps && !alreadySeen && LocalStorageAvailable()
 	p.closeHelp()
 	if firstVisit {
 		p.openHelp(text, hasSteps)
@@ -1344,8 +1345,8 @@ func (p *Platform) refreshHelp(m UIModule) {
 			Text(lang.Translate(textWelcomeDismiss).String()).
 			OnClick(func(e Event) {
 				e.StopPropagation()
-				if LocalStorageAvailable() {
-					_ = LocalStorageSet(key, "seen")
+				if err := seen.Set("1"); err != nil {
+					Log(err)
 				}
 				p.closeHelp()
 			})
