@@ -5,18 +5,18 @@ go 1.26.8
 replace webtyp.com/layout => ../
 
 require (
-	webtyp.com/components v0.8.81
+	webtyp.com/components v0.8.83
 	webtyp.com/crud v0.0.22
-	webtyp.com/css v0.4.35
+	webtyp.com/css v0.4.36
 	webtyp.com/ddl v0.0.59
 	webtyp.com/devbrowser v0.6.30
 	webtyp.com/dom v0.13.34
 	webtyp.com/erd v0.0.49
-	webtyp.com/fmt v1.0.4
+	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.34
 	webtyp.com/input v0.2.8
 	webtyp.com/lang v0.1.22
-	webtyp.com/layout v0.3.145
+	webtyp.com/layout v0.3.146
 	webtyp.com/model v0.2.27
 	webtyp.com/router v0.5.11
 	webtyp.com/svg v0.3.43
