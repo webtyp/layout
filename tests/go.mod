@@ -9,7 +9,7 @@ require (
 	webtyp.com/crud v0.0.22
 	webtyp.com/css v0.4.36
 	webtyp.com/ddl v0.0.59
-	webtyp.com/devbrowser v0.6.30
+	webtyp.com/devbrowser v0.6.32
 	webtyp.com/dom v0.13.34
 	webtyp.com/erd v0.0.49
 	webtyp.com/fmt v1.0.5
