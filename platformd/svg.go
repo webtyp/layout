@@ -3,8 +3,8 @@
 package platformd
 
 import (
-	"webtyp.com/icons/circleinfo"
-	"webtyp.com/icons/pushpin"
+	circleinfo "webtyp.com/icons/circleinfo/buildassets"
+	pushpin "webtyp.com/icons/pushpin/buildassets"
 	"webtyp.com/svg/sprite"
 )
 

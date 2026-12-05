@@ -4,22 +4,22 @@ package schemaview
 
 import (
 	"webtyp.com/css"
-	"webtyp.com/widget/style"
+	"webtyp.com/widgetstyle"
 )
 
-func (v *View) RenderSheet() *style.Sheet {
-	return style.For(v).
-		Root(style.Fill(), style.Stack(style.Space3), style.Pad(style.Space3)).
-		Part("header", style.Stack(style.Space2), style.KeepSize()).
-		Part("error", style.As(style.Danger)).
-		Part("body", style.Sidebar(style.SideEnd, style.RailWide, style.Space3), style.Fill()).
-		Part("findings", style.Stack(style.Space2), style.Scroll()).
-		Part("summary", style.FontWeight(style.WeightBold), style.KeepSize()).
-		Part("finding", style.Stack(style.Space1), style.Pad(style.Space2), style.As(style.Panel), style.Round(style.RadiusMd), style.Interactive(style.Panel), style.KeepSize()).
-		Part("finding-error", style.As(style.DangerWash)).
-		Part("finding-where", style.FontWeight(style.WeightBold)).
-		Part("finding-why", style.FontSize(style.TextSm), style.As(style.Subtle)).
-		Part("canvas", style.Scroll())
+func (v *View) RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(v).
+		Root(widgetstyle.Fill(), widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Pad(widgetstyle.Space3)).
+		Part("header", widgetstyle.Stack(widgetstyle.Space2), widgetstyle.KeepSize()).
+		Part("error", widgetstyle.As(widgetstyle.Danger)).
+		Part("body", widgetstyle.Sidebar(widgetstyle.SideEnd, widgetstyle.RailWide, widgetstyle.Space3), widgetstyle.Fill()).
+		Part("findings", widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll()).
+		Part("summary", widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize()).
+		Part("finding", widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.As(widgetstyle.Panel), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.KeepSize()).
+		Part("finding-error", widgetstyle.As(widgetstyle.DangerWash)).
+		Part("finding-where", widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part("finding-why", widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.As(widgetstyle.Subtle)).
+		Part("canvas", widgetstyle.Scroll())
 }
 
 func (v *View) RenderCSS() *css.Stylesheet { return v.RenderSheet().Stylesheet() }

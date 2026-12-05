@@ -2,33 +2,34 @@ module webtyp.com/layout/tests
 
 go 1.27.4
 
-replace webtyp.com/layout => ../
+replace webtyp.com/layout => ..
 
 require (
-	webtyp.com/components v0.8.85
+	webtyp.com/components v0.8.86
 	webtyp.com/crud v0.0.22
-	webtyp.com/css v0.4.37
+	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.59
 	webtyp.com/devbrowser v0.6.32
-	webtyp.com/dom v0.13.34
-	webtyp.com/erd v0.0.49
+	webtyp.com/dom v0.13.35
+	webtyp.com/erd v0.0.60
 	webtyp.com/fmt v1.0.5
-	webtyp.com/html v0.0.34
+	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.8
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.150
+	webtyp.com/layout v0.3.151
 	webtyp.com/model v0.2.29
 	webtyp.com/router v0.5.14
-	webtyp.com/svg v0.3.43
-	webtyp.com/time v0.6.7
+	webtyp.com/svg v0.3.45
+	webtyp.com/time v0.6.8
 	webtyp.com/view v0.6.101
 )
 
 require (
+	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.2 // indirect
 	webtyp.com/country v0.0.2 // indirect
-	webtyp.com/definitioncheck v0.0.3 // indirect
+	webtyp.com/definitioncheck v0.0.10 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.15 // indirect
 	webtyp.com/fetch v0.1.34 // indirect
@@ -36,8 +37,8 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.1 // indirect
 	webtyp.com/font v0.0.5 // indirect
-	webtyp.com/form v0.4.73 // indirect
-	webtyp.com/icons v0.0.46 // indirect
+	webtyp.com/form v0.4.85 // indirect
+	webtyp.com/icons v0.0.47 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/preferences v0.0.2 // indirect
@@ -45,5 +46,36 @@ require (
 	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/storage v0.2.8 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
-	webtyp.com/widget v0.6.58 // indirect
+	webtyp.com/widget v0.6.59 // indirect
+	webtyp.com/widgetstyle v0.0.2 // indirect
 )
+
+replace webtyp.com/dom => ../../dom
+
+replace webtyp.com/image => ../../image
+
+replace webtyp.com/media => ../../media
+
+replace webtyp.com/js => ../../js
+
+replace webtyp.com/print => ../../print
+
+replace webtyp.com/icons => ../../icons
+
+replace webtyp.com/components => ../../components
+
+replace webtyp.com/widgetstyle => ../../widgetstyle
+
+replace webtyp.com/widget => ../../widget
+
+replace webtyp.com/css => ../../css
+
+replace webtyp.com/buildassets => ../../buildassets
+
+replace webtyp.com/svg => ../../svg
+
+replace webtyp.com/erd => ../../erd
+
+replace webtyp.com/form => ../../form
+
+replace webtyp.com/html => ../../html

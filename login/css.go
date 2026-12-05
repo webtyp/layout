@@ -4,73 +4,73 @@ package login
 
 import (
 	"webtyp.com/css"
-	"webtyp.com/widget/style"
+	"webtyp.com/widgetstyle"
 )
 
 // RenderCSS defines the login screen's visual contract using the style DSL.
 func (l *Login) RenderCSS() *css.Stylesheet {
-	return style.For(l).
+	return widgetstyle.For(l).
 		// Calm neutral surface backdrop (Panel): in ui-consistency Primary is
 		// reserved for the brand mark and the primary action button ("Entrar"),
 		// never a full-viewport saturated gradient behind the form.
 		Root(
-			style.Cover(),
-			style.CenterContent(),
-			style.As(style.Panel),
-			style.Pad(style.Space4),
-			style.Backdrop(style.Viewport),
+			widgetstyle.Cover(),
+			widgetstyle.CenterContent(),
+			widgetstyle.As(widgetstyle.Panel),
+			widgetstyle.Pad(widgetstyle.Space4),
+			widgetstyle.Backdrop(widgetstyle.Viewport),
 		).
 		// Elevated white card (Field = ColorBackground + ColorOnSurface +
 		// 1px ColorOutline) over the Panel backdrop, with Popover shadow and
 		// generous Space8 inset so the credentials form reads as a clean,
 		// focused card.
 		Part(PartCard,
-			style.Stack(style.Space6),
-			style.Width(style.Compact),
-			style.As(style.Field),
-			style.Round(style.RadiusLg),
-			style.Raise(style.Popover),
-			style.Pad(style.Space8),
+			widgetstyle.Stack(widgetstyle.Space6),
+			widgetstyle.Width(widgetstyle.Compact),
+			widgetstyle.As(widgetstyle.Field),
+			widgetstyle.Round(widgetstyle.RadiusLg),
+			widgetstyle.Raise(widgetstyle.Popover),
+			widgetstyle.Pad(widgetstyle.Space8),
 		).
 		Part(PartHeader,
-			style.Stack(style.Space2),
-			style.CenterContent(),
+			widgetstyle.Stack(widgetstyle.Space2),
+			widgetstyle.CenterContent(),
 		).
 		// PartMark is the <img> element itself. KeepSize() prevents flexbox from
 		// shrinking the image along the column's main axis (which previously
 		// cropped the top and bottom of the crest when MediaBox emitted
 		// display:flex + overflow:hidden directly on the <img>).
 		Part(PartMark,
-			style.Width(style.Third),
-			style.KeepSize(),
+			widgetstyle.Width(widgetstyle.Third),
+			widgetstyle.KeepSize(),
 		).
 		Part(PartTitle,
-			style.FontSize(style.TextXl),
-			style.FontWeight(style.WeightBold),
+			widgetstyle.FontSize(widgetstyle.TextXl),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
 		).
 		Part(PartSubtitle,
-			style.FontSize(style.TextSm),
-			style.As(style.Subtle),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+			widgetstyle.As(widgetstyle.Subtle),
 		).
 		// DangerWash, no Danger: un error de login es una nota dentro de la
 		// tarjeta, no un bloque de alarma que compita con el formulario que
 		// la persona tiene que volver a usar.
 		Part(PartMessage,
-			style.As(style.DangerWash),
-			style.Pad(style.Space3),
-			style.Round(style.RadiusMd),
-			style.FontSize(style.TextSm),
+			widgetstyle.As(widgetstyle.DangerWash),
+			widgetstyle.Pad(widgetstyle.Space3),
+			widgetstyle.Round(widgetstyle.RadiusMd),
+			widgetstyle.FontSize(widgetstyle.TextSm),
 		).
 		// Secondary sign-in modes inside the same card: a top hairline separates
 		// each additional mode from the primary form above it.
 		Part(PartEntry,
-			style.Stack(style.Space4),
-			style.PadEdge(style.EdgeTop, style.Space4),
+			widgetstyle.Stack(widgetstyle.Space4),
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.Space4),
 		).
 		Part(PartDivider,
-			style.FontSize(style.TextSm),
-			style.As(style.Subtle),
-			style.CenterContent(),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+			widgetstyle.As(widgetstyle.Subtle),
+			widgetstyle.CenterContent(),
 		).
 		Stylesheet()
 }

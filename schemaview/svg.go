@@ -3,7 +3,7 @@
 package schemaview
 
 import (
-	"webtyp.com/icons/database"
+	database "webtyp.com/icons/database/buildassets"
 	"webtyp.com/svg/sprite"
 )
 

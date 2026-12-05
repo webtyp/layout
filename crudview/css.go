@@ -5,7 +5,7 @@ package crudview
 import (
 	"webtyp.com/css"
 	"webtyp.com/widget"
-	"webtyp.com/widget/style"
+	"webtyp.com/widgetstyle"
 )
 
 // cardInset is the gap between a card's own border and its content, on the
@@ -13,25 +13,25 @@ import (
 // fields card takes a larger BLOCK inset (formGap) because the form inside it
 // carries legend chips that seat half a chip-height above each input — the
 // list has no such overhang, so its block inset stays cardInset too.
-const cardInset = style.Space1
+const cardInset = widgetstyle.Space1
 
 // contentInset is the distance from a card's border to its content, the same on
 // the form and on the list. The list reaches it in two steps (cardInset on the
 // card + targetlist's own list pad, one Space1 each); the form has no inner
 // step, so it takes the sum in one. Declaring it here is what keeps the inputs
 // and the rows the same distance from their panel edge.
-const contentInset = style.Space2
+const contentInset = widgetstyle.Space2
 
 // formGap is the one spacing value inside the fields card: the block inset from
 // the card border, AND the gap between consecutive fields (fieldset puts it on
 // the <form> container). Every visible gap in the form — card edge to first
 // chip, card edge to the sides and bottom of the inputs, one field to the next
 // — lands on this value.
-const formGap = style.Space3
+const formGap = widgetstyle.Space3
 
 // RenderSheet returns the style Sheet containing the rules for crudview.
-func (v *CrudView) RenderSheet() *style.Sheet {
-	return style.For(v).
+func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(v).
 		// crudview paints no frame: platformd owns the frame, the cards and
 		// the mobile strip. What remains here are the widgets this controller
 		// puts INTO those slots.
@@ -40,33 +40,33 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// content-height child would collapse to the form's natural height and
 		// leave the column floating at the top of the card.
 		Part(widget.Part("fields"),
-			style.As(style.Inset),
-			style.Pad(formGap),
-			style.PadInline(contentInset),
-			style.Scroll(),
-			style.Round(style.RadiusMd),
-			style.Fill(),
+			widgetstyle.As(widgetstyle.Inset),
+			widgetstyle.Pad(formGap),
+			widgetstyle.PadInline(contentInset),
+			widgetstyle.Scroll(),
+			widgetstyle.Round(widgetstyle.RadiusMd),
+			widgetstyle.Fill(),
 		).
 		Part(widget.Part("list"),
-			style.As(style.Inset),
-			style.Pad(cardInset),
-			style.Stack(style.Space1),
-			style.HideOverflow(),
-			style.Round(style.RadiusMd),
-			style.Fill(),
+			widgetstyle.As(widgetstyle.Inset),
+			widgetstyle.Pad(cardInset),
+			widgetstyle.Stack(widgetstyle.Space1),
+			widgetstyle.HideOverflow(),
+			widgetstyle.Round(widgetstyle.RadiusMd),
+			widgetstyle.Fill(),
 		).
 		Part(widget.Part("more-btn"),
-			style.Button(style.Secondary),
-			style.Width(style.Full),
-			style.KeepSize(),
-			style.Row(style.SpaceNone),
-			style.CenterContent(),
-			style.RevealedBy(widget.Open),
+			widgetstyle.Button(widgetstyle.Secondary),
+			widgetstyle.Width(widgetstyle.Full),
+			widgetstyle.KeepSize(),
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.CenterContent(),
+			widgetstyle.RevealedBy(widget.Open),
 		).
 		Part(widget.Part("no-more-text"),
-			style.Pad(style.Space1),
-			style.CenterContent(),
-			style.RevealedBy(widget.Open),
+			widgetstyle.Pad(widgetstyle.Space1),
+			widgetstyle.CenterContent(),
+			widgetstyle.RevealedBy(widget.Open),
 		). // The footer is a Row of equal buttons: delete leads, add follows
 		// (see Render). Every button answers to --control-height — the same
 		// token the search bar measures by — so the two ends of the column
@@ -83,9 +83,9 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// noticing. Grow() stays: it is this footer's own decision that the bar
 		// fills the row, not part of what a button is.
 		Part(widget.Part("action"),
-			style.Button(style.Primary),
-			style.Grow(),
-			style.CenterContent(),
+			widgetstyle.Button(widgetstyle.Primary),
+			widgetstyle.Grow(),
+			widgetstyle.CenterContent(),
 		).
 		// Same box as action, same surface: delete reads as the footer's
 		// leading button, not as an alarm. No MediaBox: a square chip next
@@ -103,25 +103,25 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// (action, above, needs no flow: it is never display:none, so its
 		// CenterContent flex always stands.)
 		Part(widget.Part("action-delete"),
-			style.Button(style.Primary),
-			style.Grow(),
-			style.Row(style.SpaceNone),
-			style.CenterContent(),
-			style.Anchor(),
-			style.RevealedBy(widget.Open),
+			widgetstyle.Button(widgetstyle.Primary),
+			widgetstyle.Grow(),
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.CenterContent(),
+			widgetstyle.Anchor(),
+			widgetstyle.RevealedBy(widget.Open),
 		).
 		Part(widget.Part("action-edit"),
-			style.Button(style.Primary),
-			style.Grow(),
-			style.Row(style.SpaceNone),
-			style.CenterContent(),
-			style.Anchor(),
-			style.RevealedBy(widget.Open),
+			widgetstyle.Button(widgetstyle.Primary),
+			widgetstyle.Grow(),
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.CenterContent(),
+			widgetstyle.Anchor(),
+			widgetstyle.RevealedBy(widget.Open),
 		).
 		Part(widget.Part("footer"),
-			style.Row(style.Space1),
-			style.Fill(),
-			style.Width(style.Full),
+			widgetstyle.Row(widgetstyle.Space1),
+			widgetstyle.Fill(),
+			widgetstyle.Width(widgetstyle.Full),
 		).
 		// No As(): action-new is the icon INSIDE the Primary "action" button, not
 		// a surface of its own. As(Primary) gave it a second Primary box —
@@ -129,20 +129,20 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// slice — a visible square over the button. It inherits the button's
 		// white currentColor, exactly like action-cancel below.
 		Part(widget.Part("action-new"),
-			style.IconBox(style.IconMd),
+			widgetstyle.IconBox(widgetstyle.IconMd),
 		).
 		Part(widget.Part("action-cancel"),
-			style.RevealedBy(widget.Open),
-			style.IconBox(style.IconMd),
+			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.IconBox(widgetstyle.IconMd),
 		).
 		// Boxed like action-new/cancel above: a bare <svg> paints at its
 		// intrinsic size and dwarfs the button. Same token, so all three
 		// footer glyphs measure equal on every breakpoint.
 		Part(widget.Part("action-delete-icon"),
-			style.IconBox(style.IconMd),
+			widgetstyle.IconBox(widgetstyle.IconMd),
 		).
 		Part(widget.Part("action-edit-icon"),
-			style.IconBox(style.IconMd),
+			widgetstyle.IconBox(widgetstyle.IconMd),
 		).
 		// On a phone the footer travels as ONE row: platformd already docks
 		// the aside-footer slot (see platformd/css.go), so docking a single
@@ -161,9 +161,9 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// owns the 50 instead. Desktop keeps the Grow bars (static parent,
 		// height already 50 via ControlBox). border-box keeps Pad inside
 		// the 50; the Md glyphs ride 30px inside on the buttons' 20px type.
-		On(css.Mobile, widget.Part("action"), style.FontSize(style.TextLg), style.IconBox(style.IconLg)).
-		On(css.Mobile, widget.Part("action-delete"), style.FontSize(style.TextLg), style.IconBox(style.IconLg)).
-		On(css.Mobile, widget.Part("action-edit"), style.FontSize(style.TextLg), style.IconBox(style.IconLg)).
+		On(css.Mobile, widget.Part("action"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
+		On(css.Mobile, widget.Part("action-delete"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
+		On(css.Mobile, widget.Part("action-edit"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
 		// Bare, not Inset, on a phone: the grey card + border of fields/list
 		// adds nothing over the panel's own page surface, and the list is
 		// where the user first wants whitespace to breathe. Bare strips
@@ -173,10 +173,10 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// The rows (targetlist, white Page) and the inputs (fieldset, framed
 		// Panel) each declare their own surfaces, so nothing loses contrast.
 		On(css.Mobile, widget.Part("fields"),
-			style.As(style.Bare),
+			widgetstyle.As(widgetstyle.Bare),
 		).
 		On(css.Mobile, widget.Part("list"),
-			style.As(style.Bare),
+			widgetstyle.As(widgetstyle.Bare),
 		).
 		// cardInset even on mobile: fields and list keep the same pad between
 		// the panel border and the content on every breakpoint, because the
@@ -200,15 +200,15 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// match; nothing enforces the two staying in sync beyond that they are
 		// three lines apart.
 		On(css.Mobile, widget.Part("list"),
-			style.Pad(cardInset),
-			style.FloatingChrome(style.EdgeBottom, style.IconMd, style.Space4),
+			widgetstyle.Pad(cardInset),
+			widgetstyle.FloatingChrome(widgetstyle.EdgeBottom, widgetstyle.IconMd, widgetstyle.Space4),
 		).
 		// Amber while open, matching the selection language the list already
 		// uses: the button IS what is currently "selected" in the sense that
 		// its own panel is the one on screen. Cancelling (closing) drops it
 		// back to Primary blue, since at that point nothing is active anymore.
 		When(widget.Open, widget.Part("action"),
-			style.As(style.AccentInverse),
+			widgetstyle.As(widgetstyle.AccentInverse),
 		).
 		// Red while deleting, matching the rows it will act on: the rule
 		// selects Within the footer's Open state, which holds exactly in
@@ -219,7 +219,7 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// itself a destructive surface, so it carries the white glyph
 		// (--color-on-danger) instead of the wash's dark text.
 		WhenWithin(widget.Open, widget.Part("footer"), widget.Part("action-delete"),
-			style.As(style.Danger),
+			widgetstyle.As(widgetstyle.Danger),
 		).
 		// The delete-confirmation modal's holder must not cost the frame a flex
 		// share: as a plain in-flow child of platformd's card split it would take a
@@ -228,15 +228,15 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// it out of the flow entirely; it is 0x0 while the modal is closed, and
 		// the modal's own Backdrop(Viewport) covers the screen when it opens.
 		Part(widget.Part("delconfirm-mount"),
-			style.Docked(style.Viewport, style.EdgeTop, style.SideStart, style.SpaceNone),
+			widgetstyle.Docked(widgetstyle.Viewport, widgetstyle.EdgeTop, widgetstyle.SideStart, widgetstyle.SpaceNone),
 		).
 		// Space2: the same step modaldialog's panel puts between its header and
 		// its body, so title→question and question→buttons read as one rhythm.
 		Part(widget.Part("delconfirm-body"),
-			style.Stack(style.Space2),
+			widgetstyle.Stack(widgetstyle.Space2),
 		).
 		Part(widget.Part("delconfirm-actions"),
-			style.Row(style.Space1),
+			widgetstyle.Row(widgetstyle.Space1),
 		).
 		// Button(), not a hand-composed As+Round+Pad: these two were the last
 		// place in this sheet that spelled a button out by hand, and they drifted
@@ -248,28 +248,28 @@ func (v *CrudView) RenderSheet() *style.Sheet {
 		// which is what a button wants. Danger keeps the destructive colour and
 		// now gets the press/focus treatment derived from it instead of none.
 		Part(widget.Part("delconfirm-btn"),
-			style.Button(style.Secondary),
+			widgetstyle.Button(widgetstyle.Secondary),
 		).
 		Part(widget.Part("delconfirm-btn-danger"),
-			style.Button(style.Danger),
+			widgetstyle.Button(widgetstyle.Danger),
 		).
 		// Filter above, actions below, inside the aside's controls band (which
 		// keeps its size — so the list below keeps its Fill).
 		Part(widget.Part("control-stack"),
-			style.Stack(style.Space1),
+			widgetstyle.Stack(widgetstyle.Space1),
 		).
 		// One text button per view.Action. Row already wraps when the buttons do
 		// not fit (there is no separate Wrap option).
 		Part(widget.Part("action-bar"),
-			style.Row(style.Space1),
+			widgetstyle.Row(widgetstyle.Space1),
 		).
 		// The same Secondary button the confirmation dialogs use: an action is a
 		// command, not the footer's Primary create/delete bar.
 		Part(widget.Part("action-bar-btn"),
-			style.Button(style.Secondary),
+			widgetstyle.Button(widgetstyle.Secondary),
 		).
 		When(widget.Open, widget.Part("action-new"),
-			style.RevealedBy(widget.Open),
+			widgetstyle.RevealedBy(widget.Open),
 		)
 }
 

@@ -3,10 +3,10 @@
 package crudview
 
 import (
-	"webtyp.com/icons/pencil"
-	"webtyp.com/icons/plus"
-	"webtyp.com/icons/trash"
-	"webtyp.com/icons/undo"
+	pencil "webtyp.com/icons/pencil/buildassets"
+	plus "webtyp.com/icons/plus/buildassets"
+	trash "webtyp.com/icons/trash/buildassets"
+	undo "webtyp.com/icons/undo/buildassets"
 	"webtyp.com/svg/sprite"
 )
 

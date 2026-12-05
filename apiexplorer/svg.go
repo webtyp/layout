@@ -3,8 +3,8 @@
 package apiexplorer
 
 import (
-	"webtyp.com/icons/code"
-	"webtyp.com/icons/terminal"
+	code "webtyp.com/icons/code/buildassets"
+	terminal "webtyp.com/icons/terminal/buildassets"
 	"webtyp.com/svg/sprite"
 )
 

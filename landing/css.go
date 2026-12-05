@@ -4,20 +4,20 @@ package landing
 
 import (
 	"webtyp.com/css"
-	"webtyp.com/widget/style"
+	"webtyp.com/widgetstyle"
 )
 
 // RenderSheet returns the style Sheet containing the rules for landing.
-func (p *Page) RenderSheet() *style.Sheet {
-	return style.For(p).
+func (p *Page) RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(p).
 		Root(
-			style.Stack(style.SpaceNone),
-			style.Fill(),
-			style.As(style.Secondary),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.Fill(),
+			widgetstyle.As(widgetstyle.Secondary),
 		).
 		Part(partHeader,
-			style.Stack(style.SpaceNone),
-			style.KeepSize(),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.KeepSize(),
 		).
 		// The band: one padded, stacked strip per section. Everything below it
 		// arranges content inside that strip and never re-pads it.
@@ -31,56 +31,56 @@ func (p *Page) RenderSheet() *style.Sheet {
 		// composing arbitrary parts into a section, so it owns establishing
 		// that positioning context; the embedded component can't know it.
 		Part(partSection,
-			style.Stack(style.Space4),
-			style.Pad(style.Space6),
-			style.Anchor(),
-			style.SkipOffscreen(),
+			widgetstyle.Stack(widgetstyle.Space4),
+			widgetstyle.Pad(widgetstyle.Space6),
+			widgetstyle.Anchor(),
+			widgetstyle.SkipOffscreen(),
 		).
 		Part(partFooter,
-			style.Stack(style.Space2),
-			style.Pad(style.Space6),
-			style.As(style.Primary),
+			widgetstyle.Stack(widgetstyle.Space2),
+			widgetstyle.Pad(widgetstyle.Space6),
+			widgetstyle.As(widgetstyle.Primary),
 		).
 		// Two children (text + image): two columns at most.
 		Part(partSplit,
-			style.Grid(2, style.ColumnMedium, style.Space4),
+			widgetstyle.Grid(2, widgetstyle.ColumnMedium, widgetstyle.Space4),
 		).
 		Part(partCards,
-			style.Stack(style.Space4),
+			widgetstyle.Stack(widgetstyle.Space4),
 		).
 		Part(partForm,
-			style.Stack(style.Space4),
+			widgetstyle.Stack(widgetstyle.Space4),
 		).
 		Part(partHours,
-			style.Stack(style.Space4),
+			widgetstyle.Stack(widgetstyle.Space4),
 		).
 		Part(partMap,
-			style.Stack(style.Space4),
+			widgetstyle.Stack(widgetstyle.Space4),
 		).
 		Part(partTitle,
-			style.FontSize(style.Text2xl),
-			style.FontWeight(style.WeightBold),
+			widgetstyle.FontSize(widgetstyle.Text2xl),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
 		).
 		Part(partSubtitle,
-			style.FontSize(style.TextLg),
-			style.Glyph(style.Subtle),
+			widgetstyle.FontSize(widgetstyle.TextLg),
+			widgetstyle.Glyph(widgetstyle.Subtle),
 		).
 		Part(partBody,
-			style.Stack(style.Space2),
+			widgetstyle.Stack(widgetstyle.Space2),
 		).
 		Part(partMedia,
-			style.MediaBox(style.Aspect16x9),
+			widgetstyle.MediaBox(widgetstyle.Aspect16x9),
 		).
 		// Four: what fits a 1440px viewport at ColumnMedium, kept as the cap.
 		Part(partGrid,
-			style.Grid(4, style.ColumnMedium, style.Space4),
+			widgetstyle.Grid(4, widgetstyle.ColumnMedium, widgetstyle.Space4),
 		).
 		Part(partBadge,
-			style.FontSize(style.TextSm),
-			style.Glyph(style.Subtle),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+			widgetstyle.Glyph(widgetstyle.Subtle),
 		).
 		Part(partBrand,
-			style.FontWeight(style.WeightBold),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
 		)
 }
 
@@ -93,7 +93,7 @@ func (p *Page) RenderCSS() *css.Stylesheet {
 }
 
 // sectionHeightFix: a section that directly wraps a full-bleed component
-// (herobanner, via style.Backdrop(Parent) on its root) has that component
+// (herobanner, via widgetstyle.Backdrop(Parent) on its root) has that component
 // removed from normal flow — position:absolute, sized by min-height alone.
 // With nothing else in flow, the SECTION collapses to its own padding, and
 // the visually 75vh-tall herobanner overflows past that collapsed box,
