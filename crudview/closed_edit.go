@@ -1,6 +1,9 @@
 package crudview
 
-import "webtyp.com/view"
+import (
+	"webtyp.com/model"
+	"webtyp.com/view"
+)
 
 // closedEdit is what the person typed while a save was still in flight and then closed the form (↺) before it
 // answered. The close resets the form, so the values travel apart from it and update the record once the save
@@ -22,14 +25,14 @@ func (v *CrudView) keepQueuedEdit() {
 		return
 	}
 	record := v.Presenter.Record()
-	before := copyValues(record.Pointers())
+	before := model.ReadValues(record.Schema(), record.Pointers())
 	if err := v.form.SyncValues(record); err != nil {
-		writeValues(record.Pointers(), before)
+		model.WriteValues(record.Schema(), record.Pointers(), before)
 		v.reportSave(err)
 		return
 	}
-	v.pendingClosed = &closedEdit{id: record.Item().ID, fields: dirty, values: copyValues(record.Pointers())}
-	writeValues(record.Pointers(), before)
+	v.pendingClosed = &closedEdit{id: record.Item().ID, fields: dirty, values: model.ReadValues(record.Schema(), record.Pointers())}
+	model.WriteValues(record.Schema(), record.Pointers(), before)
 }
 
 // applyClosedEdit runs when the in-flight save answers. A failed save already told the person; the kept edit has
@@ -45,14 +48,14 @@ func (v *CrudView) applyClosedEdit(saveErr error) {
 		return
 	}
 	record := v.Presenter.Record()
-	before := copyValues(record.Pointers())
-	writeValues(record.Pointers(), p.values)
+	before := model.ReadValues(record.Schema(), record.Pointers())
+	model.WriteValues(record.Schema(), record.Pointers(), p.values)
 	id := p.id
 	if id == "" {
 		id = record.Item().ID
 	}
 	if id == "" {
-		writeValues(record.Pointers(), before)
+		model.WriteValues(record.Schema(), record.Pointers(), before)
 		return
 	}
 	v.saving = true
@@ -70,58 +73,7 @@ func (v *CrudView) applyClosedEdit(saveErr error) {
 			v.autoSaveAction()
 		}
 	})
-	writeValues(record.Pointers(), before)
-}
-
-// copyValues reads the value behind each field pointer of a record.
-func copyValues(ptrs []any) []any {
-	out := make([]any, len(ptrs))
-	for i, ptr := range ptrs {
-		switch p := ptr.(type) {
-		case *string:
-			out[i] = *p
-		case *int64:
-			out[i] = *p
-		case *float64:
-			out[i] = *p
-		case *bool:
-			out[i] = *p
-		case *[]byte:
-			out[i] = append([]byte(nil), (*p)...)
-		}
-	}
-	return out
-}
-
-// writeValues puts back what copyValues read.
-func writeValues(ptrs []any, values []any) {
-	for i, ptr := range ptrs {
-		if i >= len(values) {
-			return
-		}
-		switch p := ptr.(type) {
-		case *string:
-			if v, ok := values[i].(string); ok {
-				*p = v
-			}
-		case *int64:
-			if v, ok := values[i].(int64); ok {
-				*p = v
-			}
-		case *float64:
-			if v, ok := values[i].(float64); ok {
-				*p = v
-			}
-		case *bool:
-			if v, ok := values[i].(bool); ok {
-				*p = v
-			}
-		case *[]byte:
-			if v, ok := values[i].([]byte); ok {
-				*p = v
-			}
-		}
-	}
+	model.WriteValues(record.Schema(), record.Pointers(), before)
 }
 
 // refreshLoaded shows in the form what was just saved of the record it holds. A row opened while its save was still
