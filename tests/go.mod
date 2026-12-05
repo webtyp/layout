@@ -21,7 +21,7 @@ require (
 	webtyp.com/router v0.5.14
 	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
-	webtyp.com/view v0.6.101
+	webtyp.com/view v0.6.106
 )
 
 require (
