@@ -6,7 +6,7 @@ replace webtyp.com/layout => ..
 
 require (
 	webtyp.com/components v0.8.86
-	webtyp.com/crud v0.0.22
+	webtyp.com/crud v0.0.23
 	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.59
 	webtyp.com/devbrowser v0.6.32
@@ -14,9 +14,9 @@ require (
 	webtyp.com/erd v0.0.60
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
-	webtyp.com/input v0.2.8
+	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.151
+	webtyp.com/layout v0.3.152
 	webtyp.com/model v0.2.29
 	webtyp.com/router v0.5.14
 	webtyp.com/svg v0.3.45
@@ -35,7 +35,7 @@ require (
 	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
-	webtyp.com/filetype v0.1.1 // indirect
+	webtyp.com/filetype v0.1.3 // indirect
 	webtyp.com/font v0.0.5 // indirect
 	webtyp.com/form v0.4.85 // indirect
 	webtyp.com/icons v0.0.47 // indirect
