@@ -195,6 +195,7 @@ type CrudView struct {
 	composing              *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
 	saving                 bool          // a create or single-record update is in flight
 	saveQueued             bool          // another field committed while saving: run autoSaveAction again on finish
+	pendingClosed          *closedEdit   // the queued edit of a form closed while saving (see closed_edit.go)
 	mode                   *SignalString // single source of truth for mode (crudMode)
 	// hasChecked and hasEdits are what the commit buttons READ. The count
 	// itself has no display here — listselect.Header's "k / N" strip is the
@@ -753,6 +754,9 @@ func (v *CrudView) clearSelection() {
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.composing.Set(false)
+	if v.saving && v.saveQueued && v.form != nil {
+		v.keepQueuedEdit()
+	}
 	v.saveQueued = false
 	if v.Presenter != nil {
 		v.Presenter.Deselect()
@@ -847,6 +851,13 @@ func (v *CrudView) saveAction(saver view.Saver) {
 		v.saving = false
 		queued := v.saveQueued
 		v.saveQueued = false
+		if v.pendingClosed != nil {
+			v.applyClosedEdit(err)
+			if err != nil {
+				v.reportSave(err)
+			}
+			return
+		}
 		if err != nil {
 			v.reportSave(err)
 			if queued {
@@ -904,6 +915,13 @@ func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 		v.saving = false
 		queued := v.saveQueued
 		v.saveQueued = false
+		if v.pendingClosed != nil {
+			v.applyClosedEdit(err)
+			if err != nil {
+				v.reportSave(err)
+			}
+			return
+		}
 		if err != nil {
 			v.reportSave(err)
 			if queued {

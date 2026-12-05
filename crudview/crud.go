@@ -148,6 +148,7 @@ func New(cfg Config) (*CrudView, error) {
 		if v.list != nil {
 			v.paint()
 		}
+		v.refreshLoaded()
 	})
 
 	return v, nil

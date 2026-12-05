@@ -455,3 +455,78 @@ func TestRecordIdentity_CreateSecondRecordClearsPreviousRecord(t *testing.T) {
 		t.Fatalf("second create leaked first record's id %q", firstID)
 	}
 }
+
+// Closing the form (↺) while the create is still in flight must not lose the field typed meanwhile: the queued
+// commit still updates the created record once it exists (H-ENCOUNTER-03: the diagnostic vanished).
+func TestRecordIdentity_CloseWhileCreatingKeepsQueuedField(t *testing.T) {
+	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
+	p := view.New(backend, &Device{})
+	v, err := New(Config{ParentID: "close-while-creating", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "Monday")
+	v.form.SetValues("ip", "10.0.0.1")
+	v.autoSaveAction() // create in flight
+	v.form.SetValues("ip", "10.0.0.2")
+	v.autoSaveAction() // queued behind the create
+	v.undoAction()     // the person closes the form before the create answers
+
+	createdID := backend.saved[0].Id
+	backend.pending(nil)
+	if len(backend.updatedIDs) != 1 || backend.updatedIDs[0] != createdID {
+		t.Fatalf("the field typed before closing must update the created record %q, got updates %v", createdID, backend.updatedIDs)
+	}
+	if fields := backend.updatedFields[0]; !containsField(fields, "ip") {
+		t.Fatalf("the update must carry the field typed before closing (ip), got %v", fields)
+	}
+	if v.selected.Get() != "" || v.composing.Get() {
+		t.Errorf("the closed form stays closed: selected %q composing %v", v.selected.Get(), v.composing.Get())
+	}
+}
+
+func containsField(fields []string, name string) bool {
+	for _, f := range fields {
+		if f == name {
+			return true
+		}
+	}
+	return false
+}
+
+// A row opened while its save is still in flight loads the old values; when the save lands, the form shows what was
+// saved (H-ENCOUNTER-03: the diagnostic looked empty). A form with edits of its own keeps them.
+func TestRecordIdentity_OpenRowShowsTheSaveThatLands(t *testing.T) {
+	backend := &memoryBackend{rows: []Device{{Id: "d1", Name: "Monday", Ip: "10.0.0.1"}}}
+	p := view.New(backend, &Device{})
+	v, err := New(Config{ParentID: "open-row-refresh", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+	p.Reload(nil)
+	v.selectAction(model.Item{ID: "d1"})
+
+	backend.Records().Put(&Device{Id: "d1", Name: "Monday", Ip: "10.0.0.2"}) // the in-flight save lands
+	shown := &Device{}
+	if err := v.form.SyncValues(shown); err != nil {
+		t.Fatal(err)
+	}
+	if shown.Ip != "10.0.0.2" {
+		t.Fatalf("the open form must show the saved value, got ip %q", shown.Ip)
+	}
+
+	v.form.SetValues("name", "Tuesday") // the person starts typing
+	backend.Records().Put(&Device{Id: "d1", Name: "Monday", Ip: "10.0.0.3"})
+	if err := v.form.SyncValues(shown); err != nil {
+		t.Fatal(err)
+	}
+	if shown.Name != "Tuesday" {
+		t.Fatalf("a form with edits of its own keeps them, got name %q", shown.Name)
+	}
+}
