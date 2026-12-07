@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	webtyp.com/calendar v0.1.0
 	webtyp.com/components v0.8.86
-	webtyp.com/crud v0.0.27
+	webtyp.com/crud v0.0.28
 	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.62
 	webtyp.com/dom v0.13.35
@@ -23,7 +23,7 @@ require (
 	webtyp.com/model v0.2.30
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.2
-	webtyp.com/router v0.5.16
+	webtyp.com/router v0.5.17
 	webtyp.com/rpc v0.2.39
 	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
