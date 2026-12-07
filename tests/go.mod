@@ -16,12 +16,12 @@ require (
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.163
+	webtyp.com/layout v0.3.164
 	webtyp.com/model v0.2.30
 	webtyp.com/router v0.5.17
 	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
-	webtyp.com/view v0.6.107
+	webtyp.com/view v0.6.113
 )
 
 require (
