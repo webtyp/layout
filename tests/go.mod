@@ -8,7 +8,7 @@ require (
 	webtyp.com/components v0.8.86
 	webtyp.com/crud v0.0.23
 	webtyp.com/css v0.4.38
-	webtyp.com/ddl v0.0.59
+	webtyp.com/ddl v0.0.62
 	webtyp.com/devbrowser v0.6.32
 	webtyp.com/dom v0.13.35
 	webtyp.com/erd v0.0.60
@@ -16,7 +16,7 @@ require (
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.155
+	webtyp.com/layout v0.3.156
 	webtyp.com/model v0.2.30
 	webtyp.com/router v0.5.14
 	webtyp.com/svg v0.3.45
