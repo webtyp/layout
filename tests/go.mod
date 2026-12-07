@@ -16,7 +16,7 @@ require (
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.154
+	webtyp.com/layout v0.3.155
 	webtyp.com/model v0.2.30
 	webtyp.com/router v0.5.14
 	webtyp.com/svg v0.3.45
@@ -44,7 +44,7 @@ require (
 	webtyp.com/preferences v0.0.2 // indirect
 	webtyp.com/rpc v0.2.32 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
-	webtyp.com/storage v0.2.8 // indirect
+	webtyp.com/storage v0.2.9 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
 	webtyp.com/widget v0.6.59 // indirect
 	webtyp.com/widgetstyle v0.0.2 // indirect
