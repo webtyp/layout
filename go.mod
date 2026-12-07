@@ -24,7 +24,7 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.2
 	webtyp.com/router v0.5.14
-	webtyp.com/rpc v0.2.32
+	webtyp.com/rpc v0.2.39
 	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
