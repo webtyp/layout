@@ -11,12 +11,12 @@ require (
 	webtyp.com/ddl v0.0.62
 	webtyp.com/devbrowser v0.6.32
 	webtyp.com/dom v0.13.35
-	webtyp.com/erd v0.0.60
+	webtyp.com/erd v0.0.65
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
-	webtyp.com/layout v0.3.164
+	webtyp.com/layout v0.3.165
 	webtyp.com/model v0.2.30
 	webtyp.com/router v0.5.17
 	webtyp.com/svg v0.3.45
