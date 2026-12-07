@@ -58,8 +58,6 @@ replace webtyp.com/media => ../../media
 
 replace webtyp.com/js => ../../js
 
-replace webtyp.com/print => ../../print
-
 replace webtyp.com/icons => ../../icons
 
 replace webtyp.com/components => ../../components
