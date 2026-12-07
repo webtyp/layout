@@ -4,19 +4,19 @@ go 1.27.4
 
 require (
 	webtyp.com/calendar v0.1.0
-	webtyp.com/components v0.8.86
+	webtyp.com/components v0.8.87
 	webtyp.com/crud v0.0.28
 	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.62
-	webtyp.com/dom v0.13.35
+	webtyp.com/dom v0.13.37
 	webtyp.com/erd v0.0.65
 	webtyp.com/events v0.1.17
 	webtyp.com/fetch v0.1.34
 	webtyp.com/fmt v1.0.5
-	webtyp.com/form v0.4.85
+	webtyp.com/form v0.4.87
 	webtyp.com/html v0.0.36
 	webtyp.com/icons v0.0.48
-	webtyp.com/image v0.1.27
+	webtyp.com/image v0.1.30
 	webtyp.com/input v0.2.9
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
@@ -28,12 +28,13 @@ require (
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.113
-	webtyp.com/widget v0.6.59
+	webtyp.com/view v0.6.115
+	webtyp.com/widget v0.6.60
 	webtyp.com/widgetstyle v0.0.2
 )
 
 require (
+	webtyp.com/await v0.1.2 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/color v0.1.2 // indirect
 	webtyp.com/context v0.0.23 // indirect

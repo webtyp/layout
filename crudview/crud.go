@@ -142,6 +142,18 @@ func New(cfg Config) (*CrudView, error) {
 		// docs/ROADMAP.md "Save: auto-save". Only wired when the presenter can save;
 		// autoSaveAction is a no-op otherwise.
 		f.OnFieldChange(func() { v.autoSaveAction() })
+		// A file field (input.FileKind): each file dropped or picked is a new record of the entity, with the
+		// form's other fields (ARCHITECTURE D46); view sends it with the transport's router.FileSender.
+		if fs, ok := cfg.Presenter.(view.FileSaver); ok {
+			f.OnFileChosen(func(_ string, file []byte, done func(error)) {
+				rec := cfg.Presenter.Record()
+				if err := f.SyncValues(rec); err != nil {
+					done(err)
+					return
+				}
+				fs.SaveFile(rec, file, done)
+			})
+		}
 	}
 
 	cfg.Presenter.OnChange(func() {
