@@ -121,14 +121,7 @@ func New(cfg Config) (*CrudView, error) {
 		newRecord = func() model.Model { return cfg.Presenter.NewRecord() }
 	}
 
-	// The child tables the record shows in its form (model.Field.ShownInParentForm): drawn under the fields.
-	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs)
-	if err != nil {
-		return nil, err
-	}
-
 	v := &CrudView{
-		children:  children,
 		form:      f,
 		Presenter: cfg.Presenter,
 		Filter:    filter,
@@ -140,6 +133,13 @@ func New(cfg Config) (*CrudView, error) {
 		List:          cfg.List,
 		OnAfterReload: cfg.OnAfterReload,
 	}
+
+	// The child tables the record shows in its form (model.Field.ShownInParentForm): drawn under the fields.
+	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs, v.notifyError)
+	if err != nil {
+		return nil, err
+	}
+	v.children = children
 
 	// Form is a Component interface: assign it only when there is a form, or a
 	// typed nil would read as "has a form" in Render.

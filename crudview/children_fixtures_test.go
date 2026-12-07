@@ -78,11 +78,15 @@ func (l *photoList) Append() model.Fielder          { r := &Photo{}; *l = append
 func (l *photoList) EncodeFields(model.FieldWriter) {}
 func (l *photoList) DecodeFields(model.FieldReader) {}
 
-// clinicCaller answers one visit (v7), keeps the visit asked for in every photo read, and keeps the uploaded file.
+// clinicCaller answers one visit (v7) with the photos in photos, keeps the visit asked for in every photo read, the
+// uploaded file and the ids deleted, and serves each photo's bytes from files.
 type clinicCaller struct {
+	photos     []Photo
+	files      [][]byte // files[i] is the content of photos[i]
 	photoReads []string
 	sentVisit  string
 	sentFile   []byte
+	deleted    []string
 }
 
 func (c *clinicCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(err error)) {
@@ -92,9 +96,24 @@ func (c *clinicCaller) Call(op router.Operation, args model.Encodable, into mode
 			l.Append().(*Visit).Id = "v7"
 		case *photoList:
 			c.photoReads = append(c.photoReads, args.(*crud.ReadArgs).Filter.(*Photo).VisitId)
+			for _, p := range c.photos {
+				*l.Append().(*Photo) = p
+			}
 		}
 	}
+	if op.Action == model.Delete {
+		c.deleted = append(c.deleted, args.(*crud.DeleteArgs).IDs...)
+	}
 	done(nil)
+}
+func (c *clinicCaller) FetchFile(op router.Operation, id string, done func(file []byte, mime string, err error)) {
+	for i, p := range c.photos {
+		if p.Id == id {
+			done(c.files[i], "", nil)
+			return
+		}
+	}
+	done(nil, "", crud.ErrRecordNotFound)
 }
 func (c *clinicCaller) Dispatch(router.Operation, model.Encodable) {}
 func (c *clinicCaller) SendFile(op router.Operation, fields model.Encodable, file []byte, into model.Decodable, done func(err error)) {

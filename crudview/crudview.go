@@ -526,7 +526,7 @@ func (v *CrudView) confirmDeleteAction() {
 					if err != nil {
 						Log(err.Error())
 						if v.notifier != nil {
-							v.notifyError(lang.Text("delete"), err)
+							v.notifyError(actionDelete, err)
 						}
 					} else {
 						v.setMode(modeNormal)
@@ -1037,7 +1037,7 @@ func (v *CrudView) deleteAction(deleter view.Deleter, id string) {
 		if err != nil {
 			Log(err.Error())
 			if v.notifier != nil {
-				v.notifyError(lang.Text("delete"), err)
+				v.notifyError(actionDelete, err)
 			}
 		} else {
 			v.selected.Set("")

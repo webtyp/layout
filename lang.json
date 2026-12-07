@@ -60,6 +60,7 @@
     "load": ["cargar", "加载", "लोड करना", "تحميل", "carregar", "charger", "laden", "загрузить"],
     "no access to": ["sin acceso al", "无权访问", "तक कोई पहुंच नहीं", "لا يوجد وصول إلى", "sem acesso ao", "pas d'accès à", "kein Zugriff auf", "нет доступа к"],
     "nobody": ["nadie", "没有人", "कोई नहीं", "لا أحد", "ninguém", "personne", "niemand", "никто"],
+    "open": ["abrir", "打开", "खोलना", "فتح", "abrir", "ouvrir", "öffnen", "открыть"],
     "records": ["registros", "记录", "रिकॉर्ड", "تسجيلات", "registros", "dossiers", "Aufzeichnungen", "записи"],
     "requires": ["requiere", "要求", "आवश्यक है", "يتطلب", "requer", "nécessite", "erfordert", "требует"],
     "save": ["guardar", "保存", "सहेजना", "حفظ", "salvar", "enregistrer", "speichern", "сохранить"],

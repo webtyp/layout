@@ -7,6 +7,7 @@ import (
 	"testing"
 	gotime "time"
 
+	"webtyp.com/components/thumbstrip"
 	"webtyp.com/model"
 	"webtyp.com/view"
 )
@@ -70,5 +71,50 @@ func TestChildren_FileDroppedBecomesARowOfTheSelectedRecord(t *testing.T) {
 	}
 	if caller.sentVisit != "v7" {
 		t.Errorf("the new photo belongs to the selected visit, got visit_id %q", caller.sentVisit)
+	}
+}
+
+// The rows of a child whose rows are files show as tiles: a picture shows itself (its type read from its bytes), any
+// other file its name, and the ✕ of a tile deletes that row.
+func TestChildren_FileRowsShowAsTilesAndTheirCrossDeletes(t *testing.T) {
+	doc := js.Global().Get("document")
+	root := doc.Call("createElement", "div")
+	root.Set("id", "cv-tiles-root")
+	doc.Get("body").Call("appendChild", root)
+	t.Cleanup(func() { root.Set("innerHTML", "") })
+
+	png := []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0}
+	caller := &clinicCaller{
+		photos: []Photo{{Id: "p1", VisitId: "v7", File: "p1.png"}, {Id: "p2", VisitId: "v7", File: "p2.pdf"}},
+		files:  [][]byte{png, []byte("%PDF-1.7 informe")},
+	}
+	lister := view.NewCallerLister(view.NewRecords().Caller(caller), view.Ops{Module: "clinic"}, func() model.TableSlice { return &visitList{} })
+	v, err := New(Config{ParentID: "cv-tiles", Presenter: view.New(lister, &Visit{}), IDs: testIDs})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	v.Init(&mockCtxWasm{})
+	if err := renderScreen("cv-tiles-root", v); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	v.Presenter.Reload(nil)
+	v.selectAction(model.Item{ID: "v7"})
+	gotime.Sleep(100 * gotime.Millisecond)
+
+	tiles := root.Call("querySelectorAll", "."+thumbstrip.NameThumbStrip.Class(thumbstrip.PartTile).String())
+	if tiles.Length() != 2 {
+		t.Fatalf("each photo of v7 must be a tile, got %d", tiles.Length())
+	}
+	img := tiles.Index(0).Call("querySelector", "img")
+	if img.IsNull() || img.Get("src").String()[:5] != "blob:" {
+		t.Error("a picture must show itself")
+	}
+	if !tiles.Index(1).Call("querySelector", "img").IsNull() || tiles.Index(1).Get("textContent").String()[:6] != "p2.pdf" {
+		t.Errorf("a file that is not a picture shows its name, got %q", tiles.Index(1).Get("textContent").String())
+	}
+
+	tiles.Index(1).Call("querySelector", "button[aria-label]").Call("click")
+	if len(caller.deleted) != 1 || caller.deleted[0] != "p2" {
+		t.Fatalf("the ✕ of p2 must delete p2, got %v", caller.deleted)
 	}
 }

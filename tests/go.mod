@@ -5,23 +5,23 @@ go 1.27.4
 replace webtyp.com/layout => ..
 
 require (
-	webtyp.com/components v0.8.87
-	webtyp.com/crud v0.0.33
+	webtyp.com/components v0.8.94
+	webtyp.com/crud v0.0.34
 	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.62
 	webtyp.com/devbrowser v0.6.32
-	webtyp.com/dom v0.13.37
+	webtyp.com/dom v0.13.38
 	webtyp.com/erd v0.0.65
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.174
+	webtyp.com/layout v0.3.175
 	webtyp.com/model v0.2.31
-	webtyp.com/router v0.5.17
+	webtyp.com/router v0.5.20
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
-	webtyp.com/view v0.6.117
+	webtyp.com/view v0.6.118
 )
 
 require (
@@ -44,7 +44,7 @@ require (
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/preferences v0.0.2 // indirect
-	webtyp.com/rpc v0.2.44 // indirect
+	webtyp.com/rpc v0.2.45 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/storage v0.2.9 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
