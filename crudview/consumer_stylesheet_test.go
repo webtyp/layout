@@ -8,6 +8,7 @@ import (
 
 	"webtyp.com/fmt"
 	"webtyp.com/html"
+	"webtyp.com/model"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -263,7 +264,16 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	// Manually render delete confirmation content because ModalDialog doesn't render it in hidden/initial state
 	confirmHTML := v.renderDeleteConfirm().String()
 
-	allHTML := html1 + " " + html2 + " " + confirmHTML
+	// A record that shows a child table (children.go) draws its zone and the hint of a draft.
+	childLister := view.NewCallerLister(view.NewRecords().Caller(&clinicCaller{}), view.Ops{Module: "clinic"}, func() model.TableSlice { return &visitList{} })
+	vChild, err := New(Config{ParentID: "cv-child", Presenter: view.New(childLister, &Visit{}), IDs: testIDs})
+	if err != nil {
+		t.Fatalf("New with a child table: %v", err)
+	}
+	vChild.Init(&fakeCtx{})
+	html3 := screenHTML(vChild)
+
+	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML
 
 	// Extract classes from HTML
 	importMatches := func() map[string]bool {

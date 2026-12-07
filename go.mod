@@ -14,14 +14,14 @@ require (
 	webtyp.com/fetch v0.1.34
 	webtyp.com/files v0.0.4
 	webtyp.com/fmt v1.0.5
-	webtyp.com/form v0.4.87
+	webtyp.com/form v0.4.88
 	webtyp.com/html v0.0.36
 	webtyp.com/icons v0.0.48
 	webtyp.com/image v0.1.30
 	webtyp.com/input v0.2.9
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/model v0.2.30
+	webtyp.com/model v0.2.31
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.2
 	webtyp.com/router v0.5.17
@@ -29,7 +29,7 @@ require (
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.115
+	webtyp.com/view v0.6.117
 	webtyp.com/widget v0.6.60
 	webtyp.com/widgetstyle v0.0.2
 )

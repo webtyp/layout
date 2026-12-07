@@ -16,12 +16,12 @@ require (
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.172
-	webtyp.com/model v0.2.30
+	webtyp.com/layout v0.3.173
+	webtyp.com/model v0.2.31
 	webtyp.com/router v0.5.17
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
-	webtyp.com/view v0.6.115
+	webtyp.com/view v0.6.117
 )
 
 require (
@@ -38,7 +38,7 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.3 // indirect
 	webtyp.com/font v0.0.5 // indirect
-	webtyp.com/form v0.4.87 // indirect
+	webtyp.com/form v0.4.88 // indirect
 	webtyp.com/icons v0.0.48 // indirect
 	webtyp.com/image v0.1.30 // indirect
 	webtyp.com/json v0.5.40 // indirect

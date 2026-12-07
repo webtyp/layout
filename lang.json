@@ -32,6 +32,7 @@
     "Press Enter to search": ["Presiona Enter para buscar", "按回车键搜索", "खोजने के लिए Enter दबाएँ", "اضغط Enter للبحث", "Pressione Enter para pesquisar", "Appuyez sur Entrée pour rechercher", "Zum Suchen die Eingabetaste drücken", "Нажмите Enter для поиска"],
     "Raw JSON": ["JSON sin procesar", "原始 JSON", "कच्चा JSON", "JSON خام", "JSON bruto", "JSON brut", "Rohes JSON", "Сырой JSON"],
     "Read": ["Leído", "阅读", "पढ़ना", "يقرأ", "Ler", "Lire", "Lesen", "Читать"],
+    "Save the record first": ["Guarde el registro primero", "请先保存记录", "पहले रिकॉर्ड सहेजें", "احفظ السجل أولًا", "Salve o registro primeiro", "Enregistrez d’abord la fiche", "Speichern Sie zuerst den Datensatz", "Сначала сохраните запись"],
     "Search routes": ["Buscar rutas", "搜索路线", "मार्ग खोजें", "بحث عن مسارات", "Pesquisar rotas", "Rechercher des itinéraires", "Routen suchen", "Искать маршруты"],
     "Search warnings by table or column": ["Buscar avisos por tabla o columna", "按表或列搜索警告", "तालिका या कॉलम से चेतावनियाँ खोजें", "البحث في التحذيرات حسب الجدول أو العمود", "Pesquisar avisos por tabela ou coluna", "Rechercher des avertissements par table ou colonne", "Warnungen nach Tabelle oder Spalte suchen", "Поиск предупреждений по таблице или столбцу"],
     "Send": ["Enviar", "发送", "भेजें", "إرسال", "Enviar", "Envoyer", "Senden", "Отправить"],

@@ -42,6 +42,8 @@ var (
 	clsControls            = NameCrudView.Class("control-stack")
 	clsActions             = NameCrudView.Class("action-bar")
 	clsActionBtn           = NameCrudView.Class("action-bar-btn")
+	clsChild               = NameCrudView.Class("child")
+	clsChildHint           = NameCrudView.Class("child-hint")
 )
 
 // actionNamePrefix names each action button "cv-action-<module>.<entity>.<verb>", so a host or a
@@ -103,7 +105,8 @@ func (v *CrudView) WidgetKind() widget.Kind { return widget.Disclosure }
 type CrudView struct {
 	Element // value embed — NEVER *dom.Element
 
-	Form      Component // what Render paints (may stay nil in standalone mode)
+	Form      Component       // what Render paints (may stay nil in standalone mode)
+	children  []*childSection // child tables drawn under the fields (children.go)
 	Presenter view.Presenter
 
 	// Filter is the control that narrows the list — a searchbar.SearchBar, a
@@ -661,6 +664,7 @@ func (v *CrudView) selectAction(it model.Item) {
 	if it.ID != "" {
 		v.cardFocus().ShowPrimary()
 	}
+	v.showChildren()
 	if v.OnSelect != nil {
 		v.OnSelect(it)
 	}
@@ -676,6 +680,7 @@ func (v *CrudView) newAction() {
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.Presenter.Deselect()
+	v.showChildren()
 	if v.form != nil {
 		if v.NewRecord != nil {
 			_ = v.form.LoadValues(v.NewRecord())
@@ -761,6 +766,7 @@ func (v *CrudView) clearSelection() {
 	if v.Presenter != nil {
 		v.Presenter.Deselect()
 	}
+	v.showChildren()
 	if v.form != nil {
 		v.form.Reset() // also clears the tracked FocusedFieldID()
 	}
@@ -875,6 +881,8 @@ func (v *CrudView) saveAction(saver view.Saver) {
 			_, canUpdate := v.Presenter.(view.Updater)
 			if id := record.Item().ID; canUpdate && id != "" {
 				v.selected.Set(id)
+				v.Presenter.Select(id) // the presenter edits the record it just created: its children hang from it
+				v.showChildren()
 				v.canDelete.Set(true)
 			} else {
 				v.selected.Set("")
@@ -1034,6 +1042,8 @@ func (v *CrudView) deleteAction(deleter view.Deleter, id string) {
 		} else {
 			v.selected.Set("")
 			v.canDelete.Set(false)
+			v.Presenter.Deselect()
+			v.showChildren()
 			if v.notifier != nil {
 				v.notifier.Notify(msgtype.Success, "Eliminado con éxito", view.Auto())
 			}
@@ -1259,6 +1269,9 @@ func (v *CrudView) Render() *Element {
 	boxContent := Div().Set(clsBoxContent.AsAttr())
 	if v.Form != nil {
 		boxContent.Child(v.Form)
+	}
+	for _, c := range v.children {
+		boxContent.Child(c.Render())
 	}
 
 	v.asideControls, v.asideList, v.asideFooter = nil, nil, nil
@@ -1528,4 +1541,11 @@ func (v *CrudView) hasControls() bool {
 	}
 	actioner, ok := v.Presenter.(view.Actioner)
 	return ok && len(actioner.Actions()) > 0
+}
+
+// showChildren makes every child table follow the presenter's selected record.
+func (v *CrudView) showChildren() {
+	for _, c := range v.children {
+		c.show()
+	}
 }

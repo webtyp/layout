@@ -47,6 +47,15 @@ func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Round(widgetstyle.RadiusMd),
 			widgetstyle.Fill(),
 		).
+		// A child table of the record (children.go): its drop zone, the waiting hint and its rows, under the fields.
+		Part(widget.Part("child"),
+			widgetstyle.Stack(widgetstyle.Space2),
+			// The fields box is a block, not a stack: the child table keeps the form's own gap from the last field.
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, formGap),
+		).
+		Part(widget.Part("child-hint"),
+			widgetstyle.As(widgetstyle.Subtle),
+		).
 		Part(widget.Part("list"),
 			widgetstyle.As(widgetstyle.Inset),
 			widgetstyle.Pad(cardInset),

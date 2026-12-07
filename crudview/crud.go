@@ -121,7 +121,14 @@ func New(cfg Config) (*CrudView, error) {
 		newRecord = func() model.Model { return cfg.Presenter.NewRecord() }
 	}
 
+	// The child tables the record shows in its form (model.Field.ShownInParentForm): drawn under the fields.
+	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs)
+	if err != nil {
+		return nil, err
+	}
+
 	v := &CrudView{
+		children:  children,
 		form:      f,
 		Presenter: cfg.Presenter,
 		Filter:    filter,
