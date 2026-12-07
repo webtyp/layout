@@ -15,7 +15,7 @@ require (
 	webtyp.com/fmt v1.0.5
 	webtyp.com/form v0.4.85
 	webtyp.com/html v0.0.36
-	webtyp.com/icons v0.0.47
+	webtyp.com/icons v0.0.48
 	webtyp.com/image v0.1.27
 	webtyp.com/input v0.2.9
 	webtyp.com/json v0.5.40
