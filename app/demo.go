@@ -4,6 +4,7 @@ package app
 
 import (
 	"webtyp.com/crud"
+	filesmem "webtyp.com/files/mem"
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 	"webtyp.com/layout/platformd"
@@ -14,7 +15,8 @@ import (
 )
 
 // Demo draws a module's demo with the chassis: the module's operations through a loopback signed in as
-// Demo.ActingAs, its screens, and the developer tools from its operations and migrations. It never returns.
+// Demo.ActingAs (uploaded files kept in memory), its screens, and the developer tools from its operations and
+// migrations. It never returns.
 // The webtyp daemon generates the only caller:  func main() { layoutapp.Demo(seed.Demo) }
 func Demo(build func() (view.Demo, error)) {
 	d, err := build()
@@ -34,6 +36,7 @@ func Demo(build func() (view.Demo, error)) {
 		Append("body", P().Text(err.Error()))
 		select {}
 	}
+	crud.SetDefaultFiles(filesmem.New()) // a demo keeps its uploaded files in memory, as the seed keeps its records
 	caller := view.NewRecords().Caller(crud.LoopbackActingAs(nil, d.ActingAs, d.Modules...))
 	screens := d.Screens(view.BrowserDeps{Caller: caller, Zone: zone, Countries: d.Countries, IDs: ids})
 	tools, err := LocalTools(d.Modules, d.Migrations...)
