@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	. "webtyp.com/fmt"
+	"webtyp.com/msgtype"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -48,5 +49,20 @@ func TestCrudView_Reload_ReportsErrorViaOnLoadError(t *testing.T) {
 		t.Fatal("OnLoadError was never called even though the Presenter's List failed on Init's " +
 			"own Reload — a load failure is invisible today: Log() only reaches the browser " +
 			"console, which no end user ever opens, and there is no host-observable signal at all")
+	}
+}
+
+// A list that could not be read tells the person, with no hook wired by the module: an empty "0 / 0" in silence
+// hid a read the server refused (clinical_encounter demo, 2026-12-07: a patient id the schema rejected).
+func TestCrudView_Reload_ShowsTheFailureToThePerson(t *testing.T) {
+	p := view.New(&conformance.FakeLister{Err: Err("presenter list failed")}, &Device{})
+	n := &mockNotifier{}
+	v := &CrudView{Presenter: p}
+	v.UseNotifier(n)
+	v.Init(&mockCtx{})
+	v.Activate()
+
+	if n.lastType != msgtype.Error || n.lastMsg == "" {
+		t.Fatalf("a failed load must show an error message, got type %v %q", n.lastType, n.lastMsg)
 	}
 }

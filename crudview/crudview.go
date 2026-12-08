@@ -168,11 +168,9 @@ type CrudView struct {
 	// lado es el list concrete que Config.List construyó.
 	OnAfterReload func(list ListView)
 
-	// OnLoadError reports a Reload failure — the List-side sibling of OnSaved/
-	// OnDeleted. nil (the default) disables it silently, same as every other
-	// On* hook here; Reload always Logs the error regardless, so this is an
-	// ADDITIONAL host-visible signal, not a replacement for the dev-console
-	// trail.
+	// OnLoadError reports a Reload failure to the host — the List-side sibling of OnSaved/
+	// OnDeleted. The person always sees the failure (an error message, "Could not load: …")
+	// whether or not it is set; this is an ADDITIONAL signal for the host.
 	OnLoadError func(err error)
 
 	// OnAction reports the outcome of a view.Action (a command on the whole
@@ -575,6 +573,7 @@ func (v *CrudView) Reload(done func(error)) {
 	v.Presenter.Reload(func(err error) {
 		if err != nil {
 			Log(err.Error())
+			v.notifyError(actionLoad, err) // a list that could not be read says so, never an empty list in silence
 			if v.OnLoadError != nil {
 				v.OnLoadError(err)
 			}
@@ -1083,6 +1082,7 @@ func (v *CrudView) filter() {
 	v.Presenter.Search(v.search.Get(), func(err error) {
 		if err != nil {
 			Log(err.Error())
+			v.notifyError(actionLoad, err) // a list that could not be read says so, never an empty list in silence
 			if v.OnLoadError != nil {
 				v.OnLoadError(err)
 			}

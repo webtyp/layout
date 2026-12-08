@@ -106,11 +106,13 @@ func TestChildren_FileRowsShowAsTilesAndTheirCrossDeletes(t *testing.T) {
 		t.Fatalf("each photo of v7 must be a tile, got %d", tiles.Length())
 	}
 	img := tiles.Index(0).Call("querySelector", "img")
-	if img.IsNull() || img.Get("src").String()[:5] != "blob:" {
+	if img.Get("hidden").Bool() || img.Get("src").String()[:5] != "blob:" {
 		t.Error("a picture must show itself")
 	}
-	if !tiles.Index(1).Call("querySelector", "img").IsNull() || tiles.Index(1).Get("textContent").String()[:6] != "p2.pdf" {
-		t.Errorf("a file that is not a picture shows its name, got %q", tiles.Index(1).Get("textContent").String())
+	pdfImg := tiles.Index(1).Call("querySelector", "img")
+	pdfName := tiles.Index(1).Call("querySelector", "span")
+	if !pdfImg.Get("hidden").Bool() || pdfName.Get("hidden").Bool() || pdfName.Get("textContent").String() != "PDF" {
+		t.Errorf("a file that is not a picture shows its type, got %q", pdfName.Get("textContent").String())
 	}
 
 	tiles.Index(1).Call("querySelector", "button[aria-label]").Call("click")

@@ -16,10 +16,11 @@ import (
 // textSaveRecordFirst is shown on a child table while the parent is a new draft: a child row needs the parent's id.
 const textSaveRecordFirst lang.Text = "Save the record first"
 
-// actionOpen and actionDelete name what failed in a tile ("Could not open: …").
+// actionOpen, actionDelete and actionLoad name what failed ("Could not open: …").
 const (
 	actionOpen   lang.Text = "open"
 	actionDelete lang.Text = "delete"
+	actionLoad   lang.Text = "load"
 )
 
 // errSaveRecordFirst answers a file dropped on a child table of a draft that has no id yet.
@@ -147,7 +148,7 @@ func (s *childSection) paintItems(items []model.Item) {
 	s.urls = nil
 	thumbs := make([]thumbstrip.Thumb, len(items))
 	for i, it := range items {
-		thumbs[i] = thumbstrip.Thumb{ID: it.ID, Label: it.Label}
+		thumbs[i] = thumbstrip.Thumb{ID: it.ID, Label: fileLabel(it.Label)}
 	}
 	s.strip.SetThumbs(thumbs)
 	if fileURL == nil {
@@ -156,6 +157,15 @@ func (s *childSection) paintItems(items []model.Item) {
 	for _, t := range thumbs {
 		s.readPicture(t.ID, s.painted)
 	}
+}
+
+// fileLabel is what a tile shows for a file that is not a picture: its type ("PDF"), which a person recognises,
+// instead of the key the server minted for it ("1796….pdf"). An unknown extension keeps the key.
+func fileLabel(key string) string {
+	if t, ok := filetype.ByKey(key); ok {
+		return t.String()
+	}
+	return key
 }
 
 // readPicture reads the file id and, when its bytes are a picture, shows it in its tile. The type comes from the
