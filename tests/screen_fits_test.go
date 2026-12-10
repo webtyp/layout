@@ -14,6 +14,7 @@ import (
 	"webtyp.com/html"
 	"webtyp.com/layout"
 	"webtyp.com/layout/platformd"
+	platformdassets "webtyp.com/layout/platformd/buildassets"
 	"webtyp.com/svg"
 	"webtyp.com/view"
 )
@@ -70,7 +71,7 @@ func screenPage(id string) string {
 			fitsModule{rootShortPercent}, fitsModule{twoCardsTallList}},
 	}
 	p.Init(noCleanup{})
-	sheet := css.RootCSS().String() + css.RenderCSS().String() + p.RenderCSS().String()
+	sheet := css.RootCSS().String() + css.RenderCSS().String() + platformdassets.RenderCSS().String()
 	return "<!doctype html><html><head><style>" + sheet + moduleCSS + "</style></head><body>" +
 		p.Render().String() + "</body></html>"
 }

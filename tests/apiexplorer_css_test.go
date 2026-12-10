@@ -1,12 +1,10 @@
-//go:build !wasm
-
 package tests
 
 import (
 	"strings"
 	"testing"
 
-	"webtyp.com/layout/apiexplorer"
+	apiexplorerassets "webtyp.com/layout/apiexplorer/buildassets"
 )
 
 // declsFor joins the declarations of every rule whose selector list names sel
@@ -50,11 +48,7 @@ func declsFor(cssStr, sel string) string {
 // emits min-height: 0. Without a scroll region and rows that refuse to shrink,
 // 25 rows that need 32px each were squeezed into 18px and their text overlapped.
 func TestAPIExplorer_RowsKeepTheirHeight(t *testing.T) {
-	e, err := apiexplorer.New(apiexplorer.FromServer())
-	if err != nil {
-		t.Fatal(err)
-	}
-	cssStr := e.RenderCSS().String()
+	cssStr := apiexplorerassets.RenderCSS().String()
 
 	if d := declsFor(cssStr, ".apiexplorer__table"); !strings.Contains(d, "overflow-y: auto;") {
 		t.Errorf(".apiexplorer__table must be the scroll region, decls:\n%s", d)

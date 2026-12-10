@@ -39,6 +39,8 @@ gradient). Icons paint through `currentColor`, always solid: a gradient never re
 
 ## Packages
 
+Each subpackage keeps its runtime UI in the package root and its build-time CSS/SVG/JS producers in `<subpkg>/buildassets/` (`RenderCSS`, `IconSvg`, `RenderJS`).
+
 ### layout & layout/app
 
 The `layout` package defines the root chassis contracts: `UIModule` (identity, presentation, activation), `GroupModule` (nested children), and `Described` (help strings and steps). These allow a module to declare its capabilities without importing a specific shell.

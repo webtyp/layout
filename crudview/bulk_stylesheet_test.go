@@ -1,27 +1,16 @@
-//go:build !wasm
-
 package crudview
 
 import (
 	"strings"
 	"testing"
 
+	crudviewassets "webtyp.com/layout/crudview/buildassets"
+
 	"webtyp.com/fmt"
-	"webtyp.com/html"
-	"webtyp.com/view"
-	"webtyp.com/view/conformance"
 )
 
 func TestActionGrowsInsteadOfFillingTheRow(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 	b := ruleBlock(cssStr, ".crudview__action {")
 
 	if fmt.Contains(b, "width: 100%") || fmt.Contains(b, "width:100%") {
@@ -33,15 +22,7 @@ func TestActionGrowsInsteadOfFillingTheRow(t *testing.T) {
 }
 
 func TestFooterButtonsShareTheControlHeight(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	for _, sel := range []string{".crudview__action {", ".crudview__action-delete {", ".crudview__action-edit {"} {
 		b := ruleBlock(cssStr, sel)
@@ -60,15 +41,7 @@ func TestFooterButtonsShareTheControlHeight(t *testing.T) {
 // itself a destructive commit surface and carries the white glyph
 // (--color-on-danger), the same fill the checked row marks wear.
 func TestDeleteButtonTurnsRedOnlyWhileDeleting(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	sel := `.crudview__footer[data-open="true"] .crudview__action-delete {`
 	i := strings.Index(cssStr, sel)
@@ -94,15 +67,7 @@ func TestDeleteButtonTurnsRedOnlyWhileDeleting(t *testing.T) {
 // stays centered and is the reference. Row(SpaceNone) is what makes the
 // revealed display flex; see css.go.
 func TestFooterButtonsCentreTheirGlyphWhenRevealed(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	for _, sel := range []string{
 		`.crudview__action-delete[data-open="true"] {`,

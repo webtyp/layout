@@ -1,14 +1,13 @@
-//go:build !wasm
-
-package schemaview
+package buildassets
 
 import (
 	"webtyp.com/css"
+	"webtyp.com/layout/schemaview"
 	"webtyp.com/widgetstyle"
 )
 
-func (v *View) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(v).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(&schemaview.View{}).
 		Root(widgetstyle.Fill(), widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Pad(widgetstyle.Space3)).
 		Part("header", widgetstyle.Stack(widgetstyle.Space2), widgetstyle.KeepSize()).
 		Part("error", widgetstyle.As(widgetstyle.Danger)).
@@ -22,4 +21,4 @@ func (v *View) RenderSheet() *widgetstyle.Sheet {
 		Part("canvas", widgetstyle.Scroll())
 }
 
-func (v *View) RenderCSS() *css.Stylesheet { return v.RenderSheet().Stylesheet() }
+func RenderCSS() *css.Stylesheet { return RenderSheet().Stylesheet() }

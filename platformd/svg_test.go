@@ -1,18 +1,14 @@
-//go:build !wasm
-
 package platformd_test
 
 import (
 	"strings"
 	"testing"
-	"webtyp.com/layout/platformd"
+
+	platformdassets "webtyp.com/layout/platformd/buildassets"
 )
 
 func TestPlatform_IconSvg_HasRequiredIcons(t *testing.T) {
-	p := &platformd.Platform{
-		CanView: func(string) bool { return true },
-		}
-	sprite := p.IconSvg()
+	sprite := platformdassets.IconSvg()
 	if sprite == nil {
 		t.Fatal("IconSvg() returned nil")
 	}
@@ -29,10 +25,7 @@ func TestPlatform_IconSvg_HasRequiredIcons(t *testing.T) {
 }
 
 func TestPlatform_IconSvg_HasCurrentColor(t *testing.T) {
-	p := &platformd.Platform{
-		CanView: func(string) bool { return true },
-		}
-	sprite := p.IconSvg()
+	sprite := platformdassets.IconSvg()
 	s := sprite.String()
 	if !strings.Contains(s, "currentColor") {
 		t.Error("icons must use fill=currentColor or stroke=currentColor")

@@ -1,14 +1,13 @@
-//go:build !wasm
-
-package apiexplorer
+package buildassets
 
 import (
 	"webtyp.com/css"
+	"webtyp.com/layout/apiexplorer"
 	"webtyp.com/widgetstyle"
 )
 
-func (e *Explorer) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(e).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(&apiexplorer.Explorer{}).
 		Root(
 			widgetstyle.Fill(),
 			widgetstyle.Stack(widgetstyle.Space3),
@@ -75,6 +74,6 @@ func (e *Explorer) RenderSheet() *widgetstyle.Sheet {
 		)
 }
 
-func (e *Explorer) RenderCSS() *css.Stylesheet {
-	return e.RenderSheet().Stylesheet()
+func RenderCSS() *css.Stylesheet {
+	return RenderSheet().Stylesheet()
 }

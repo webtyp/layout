@@ -1,17 +1,14 @@
-//go:build !wasm
-
 package landing_test
 
 import (
 	"strings"
 	"testing"
 
-	"webtyp.com/layout/landing"
+	landingassets "webtyp.com/layout/landing/buildassets"
 )
 
 func TestRenderCSS(t *testing.T) {
-	page := landing.New(landing.Brand{Name: "Test"})
-	stylesheet := page.RenderCSS()
+	stylesheet := landingassets.RenderCSS()
 
 	cssStr := stylesheet.String()
 

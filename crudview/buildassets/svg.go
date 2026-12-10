@@ -1,6 +1,4 @@
-//go:build !wasm
-
-package crudview
+package buildassets
 
 import (
 	camera "webtyp.com/icons/camera/buildassets"
@@ -16,10 +14,7 @@ import (
 // bulk delete/edit buttons — the same trash/pencil the row marks
 // (targetlist/targetdate) draw from their own IconSvg(), so assetmin collapses
 // each to one symbol and the button and the rows it acts on never drift.
-//
-// Method receiver (not a free function) so webtyp/ssr detects a single
-// receiver type for the package and emits RenderCSS + IconSvg together.
-func (v *CrudView) IconSvg() *sprite.Sprite {
+func IconSvg() *sprite.Sprite {
 	return sprite.NewSprite(
 		plus.Def(),
 		undo.Def(),

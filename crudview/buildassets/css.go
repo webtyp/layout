@@ -1,12 +1,15 @@
-//go:build !wasm
-
-package crudview
+package buildassets
 
 import (
 	"webtyp.com/css"
 	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
 )
+
+type crudviewWidget struct{}
+
+func (crudviewWidget) WidgetName() widget.Name { return "crudview" }
+func (crudviewWidget) WidgetKind() widget.Kind { return widget.Disclosure }
 
 // cardInset is the gap between a card's own border and its content, on the
 // axis where both panels agree: the inline sides of fields and list. The
@@ -30,8 +33,8 @@ const contentInset = widgetstyle.Space2
 const formGap = widgetstyle.Space3
 
 // RenderSheet returns the style Sheet containing the rules for crudview.
-func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(v).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(crudviewWidget{}).
 		// crudview paints no frame: platformd owns the frame, the cards and
 		// the mobile strip. What remains here are the widgets this controller
 		// puts INTO those slots.
@@ -345,6 +348,6 @@ func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
 }
 
 // RenderCSS implements the visual contract for crudview using the style DSL.
-func (v *CrudView) RenderCSS() *css.Stylesheet {
-	return v.RenderSheet().Stylesheet()
+func RenderCSS() *css.Stylesheet {
+	return RenderSheet().Stylesheet()
 }

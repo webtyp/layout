@@ -1,6 +1,4 @@
-//go:build !wasm
-
-package login
+package buildassets
 
 import (
 	"strings"
@@ -14,7 +12,7 @@ import (
 // Primary stays reserved for the primary action button inside the form
 // (ui-consistency: "Primary = brand and actions").
 func TestLogin_RootUsesNeutralPanelBackdrop(t *testing.T) {
-	sheet := (&Login{Title: "App"}).RenderCSS().String()
+	sheet := RenderCSS().String()
 
 	rootBlocks := loginRuleBlocks(sheet, ".login {")
 	if len(rootBlocks) == 0 {
@@ -33,7 +31,7 @@ func TestLogin_RootUsesNeutralPanelBackdrop(t *testing.T) {
 // outline and Popover elevation so it reads as an elevated card over the
 // Panel backdrop.
 func TestLogin_CardStaysNeutralOverBackdrop(t *testing.T) {
-	sheet := (&Login{Title: "App"}).RenderCSS().String()
+	sheet := RenderCSS().String()
 
 	cardBlocks := loginRuleBlocks(sheet, ".login__card {")
 	if len(cardBlocks) == 0 {
@@ -55,7 +53,7 @@ func TestLogin_CardStaysNeutralOverBackdrop(t *testing.T) {
 // top-left corner instead of sitting in the middle of the screen. Guards
 // against that regression coming back via a future Part(PartCard, ...) edit.
 func TestLogin_CardStaysInFlowForRootToCenter(t *testing.T) {
-	sheet := (&Login{Title: "App"}).RenderCSS().String()
+	sheet := RenderCSS().String()
 
 	cardBlocks := loginRuleBlocks(sheet, ".login__card {")
 	if len(cardBlocks) == 0 {
@@ -68,7 +66,7 @@ func TestLogin_CardStaysInFlowForRootToCenter(t *testing.T) {
 }
 
 func TestLogin_MessageRuleExistsInStylesheet(t *testing.T) {
-	sheet := (&Login{Title: "App"}).RenderCSS().String()
+	sheet := RenderCSS().String()
 
 	msgBlocks := loginRuleBlocks(sheet, ".login__message {")
 	if len(msgBlocks) == 0 {

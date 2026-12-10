@@ -1,12 +1,15 @@
-//go:build !wasm
-
-package platformd
+package buildassets
 
 import (
 	"webtyp.com/css"
 	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
 )
+
+type platformWidget struct{}
+
+func (platformWidget) WidgetName() widget.Name { return "pd" }
+func (platformWidget) WidgetKind() widget.Kind { return widget.Menu }
 
 // RenderSheet returns the style Sheet containing the rules for platformd.
 // screenFrameGutter is the frame around every screen on tablet and desktop: what separates the screen's content
@@ -17,8 +20,8 @@ const screenFrameGutter = widgetstyle.Space2
 // frame around the cards.
 const cardGutter = widgetstyle.Space1
 
-func (p *Platform) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(p).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(platformWidget{}).
 		// The outermost frame of the application: locks to the viewport, stacks
 		// header over body. HideOverflow() keeps the frame itself from ever
 		// scrolling — a tall module scrolls inside its own panel instead.
@@ -863,6 +866,6 @@ func (p *Platform) RenderSheet() *widgetstyle.Sheet {
 }
 
 // RenderCSS implements the visual contract for platformd using the style DSL.
-func (p *Platform) RenderCSS() *css.Stylesheet {
-	return p.RenderSheet().Stylesheet()
+func RenderCSS() *css.Stylesheet {
+	return RenderSheet().Stylesheet()
 }

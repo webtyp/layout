@@ -1,10 +1,10 @@
-//go:build !wasm
-
 package crudview
 
 import (
 	"strings"
 	"testing"
+
+	crudviewassets "webtyp.com/layout/crudview/buildassets"
 	"webtyp.com/media"
 
 	"webtyp.com/dom"
@@ -47,15 +47,7 @@ func ruleBlock(cssStr, want string) string {
 // in PLAN_STAGE_2). A rule reappearing here means someone re-hardcoded a
 // skeleton into the controller.
 func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	// The action button answers to the control token.
 	if b := ruleBlock(cssStr, ".crudview__action {"); !fmt.Contains(b, "min-height: var(--control-height") {
@@ -79,15 +71,7 @@ func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
 // floating, must NOT carry a --floating-bottom reservation — a scroller with
 // nothing floating over it should not pad for one anyway.
 func TestListDeclaresFloatingChromeOnMobileOnly(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	desktop := cssStr
 	if i := strings.Index(cssStr, "@media"); i != -1 {
@@ -127,7 +111,7 @@ func TestFooterButtonsAre50SquareOnMobile(t *testing.T) {
 	p := view.New(fb, &Device{})
 	v := &CrudView{can: everyoneCan, Presenter: p, Form: html.Div(), Filter: html.Div()}
 	v.Init(&fakeCtx{})
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	mediaIdx := strings.Index(cssStr, "@media (max-width")
 	if mediaIdx == -1 {
@@ -164,15 +148,7 @@ func TestFooterButtonsAre50SquareOnMobile(t *testing.T) {
 // property name itself (Scroll() legitimately emits padding-block-end every
 // time it is used), is the thing to catch.
 func TestNoManualFloatingReservation(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 	if fmt.Contains(cssStr, "padding-block-end: var(--space-") {
 		t.Error("found a hand-rolled bottom-edge padding reservation; declare FloatingChrome on the host instead")
 	}
@@ -187,15 +163,7 @@ func TestNoManualFloatingReservation(t *testing.T) {
 // the ⋮ (see targetlist/css.go's PartList comment), so the exception is
 // retired with the premise that justified it.
 func TestListCardMatchesFormIndentOnMobile(t *testing.T) {
-	fb := &conformance.FakeLister{}
-	p := view.New(fb, &Device{})
-	v := &CrudView{can: everyoneCan,
-		Presenter: p,
-		Form:      html.Div(),
-	}
-	v.Init(&fakeCtx{})
-
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	mediaIdx := strings.Index(cssStr, "@media (max-width")
 	if mediaIdx == -1 {
@@ -242,7 +210,7 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	v.Reload(nil)
 	v.composing.Set(true) // Ensure data-open renders as true
 
-	cssStr := v.RenderCSS().String()
+	cssStr := crudviewassets.RenderCSS().String()
 
 	// 1. Check "!important"
 	if fmt.Contains(cssStr, "!important") {
@@ -358,7 +326,7 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	}
 
 	// 4. State-attribute parity
-	sheet := v.RenderSheet()
+	sheet := crudviewassets.RenderSheet()
 	for _, kv := range sheet.StateAttrs() {
 		want := kv.Key + "='" + kv.Value + "'"
 		if !fmt.Contains(allHTML, want) {

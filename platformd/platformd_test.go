@@ -539,19 +539,6 @@ func autoMillis(msg string) int {
 	return Auto().Millis(msg)
 }
 
-func TestRenderCSS_NonEmpty(t *testing.T) {
-	p := &Platform{
-		CanView: func(string) bool { return true },
-	}
-	css := p.RenderCSS().String()
-	if css == "" {
-		t.Fatal("RenderCSS() returned empty string")
-	}
-	if !contains(css, ".pd") {
-		t.Errorf("expected CSS to contain .pd")
-	}
-}
-
 type activatingModule struct {
 	mockModule
 	activated bool
@@ -674,15 +661,6 @@ func TestPlatform_GroupModuleAccordion(t *testing.T) {
 	}
 	if !contains(html2, "#aid") {
 		t.Errorf("expected parentLink to contain active child icon #aid, got:\n%s", html2)
-	}
-
-	// Verify CSS stylesheet rules: active submenu is revealed at rest (not gated on hover)
-	cssStr := p.RenderCSS().String()
-	if !contains(cssStr, `.pd__submenu[data-open="true"]`) {
-		t.Errorf("expected CSS to reveal open submenu at rest, got:\n%s", cssStr)
-	}
-	if contains(cssStr, `.pd__menu:hover .pd__submenu[data-open="true"]`) {
-		t.Errorf("submenu must not be gated on :hover (causes vertical jump on desktop)")
 	}
 }
 

@@ -1,15 +1,14 @@
-//go:build !wasm
-
-package login
+package buildassets
 
 import (
 	"webtyp.com/css"
+	"webtyp.com/layout/login"
 	"webtyp.com/widgetstyle"
 )
 
 // RenderCSS defines the login screen's visual contract using the style DSL.
-func (l *Login) RenderCSS() *css.Stylesheet {
-	return widgetstyle.For(l).
+func RenderCSS() *css.Stylesheet {
+	return widgetstyle.For(&login.Login{}).
 		// Calm neutral surface backdrop (Panel): in ui-consistency Primary is
 		// reserved for the brand mark and the primary action button ("Entrar"),
 		// never a full-viewport saturated gradient behind the form.
@@ -24,7 +23,7 @@ func (l *Login) RenderCSS() *css.Stylesheet {
 		// 1px ColorOutline) over the Panel backdrop, with Popover shadow and
 		// generous Space8 inset so the credentials form reads as a clean,
 		// focused card.
-		Part(PartCard,
+		Part(login.PartCard,
 			widgetstyle.Stack(widgetstyle.Space6),
 			widgetstyle.Width(widgetstyle.Compact),
 			widgetstyle.As(widgetstyle.Field),
@@ -32,7 +31,7 @@ func (l *Login) RenderCSS() *css.Stylesheet {
 			widgetstyle.Raise(widgetstyle.Popover),
 			widgetstyle.Pad(widgetstyle.Space8),
 		).
-		Part(PartHeader,
+		Part(login.PartHeader,
 			widgetstyle.Stack(widgetstyle.Space2),
 			widgetstyle.CenterContent(),
 		).
@@ -40,22 +39,22 @@ func (l *Login) RenderCSS() *css.Stylesheet {
 		// shrinking the image along the column's main axis (which previously
 		// cropped the top and bottom of the crest when MediaBox emitted
 		// display:flex + overflow:hidden directly on the <img>).
-		Part(PartMark,
+		Part(login.PartMark,
 			widgetstyle.Width(widgetstyle.Third),
 			widgetstyle.KeepSize(),
 		).
-		Part(PartTitle,
+		Part(login.PartTitle,
 			widgetstyle.FontSize(widgetstyle.TextXl),
 			widgetstyle.FontWeight(widgetstyle.WeightBold),
 		).
-		Part(PartSubtitle,
+		Part(login.PartSubtitle,
 			widgetstyle.FontSize(widgetstyle.TextSm),
 			widgetstyle.As(widgetstyle.Subtle),
 		).
 		// DangerWash, no Danger: un error de login es una nota dentro de la
 		// tarjeta, no un bloque de alarma que compita con el formulario que
 		// la persona tiene que volver a usar.
-		Part(PartMessage,
+		Part(login.PartMessage,
 			widgetstyle.As(widgetstyle.DangerWash),
 			widgetstyle.Pad(widgetstyle.Space3),
 			widgetstyle.Round(widgetstyle.RadiusMd),
@@ -63,11 +62,11 @@ func (l *Login) RenderCSS() *css.Stylesheet {
 		).
 		// Secondary sign-in modes inside the same card: a top hairline separates
 		// each additional mode from the primary form above it.
-		Part(PartEntry,
+		Part(login.PartEntry,
 			widgetstyle.Stack(widgetstyle.Space4),
 			widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.Space4),
 		).
-		Part(PartDivider,
+		Part(login.PartDivider,
 			widgetstyle.FontSize(widgetstyle.TextSm),
 			widgetstyle.As(widgetstyle.Subtle),
 			widgetstyle.CenterContent(),

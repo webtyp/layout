@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"testing"
+
+	platformdassets "webtyp.com/layout/platformd/buildassets"
 	"webtyp.com/layout"
 	"webtyp.com/msgtype"
 	"webtyp.com/view"
@@ -83,9 +85,7 @@ func ruleBlock(cssStr, want string) string {
 // first place satisfies the same invariant more simply than working around
 // one.
 func TestHoverOnANavLinkDoesNotResizeIt(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	b := ruleBlock(cssStr, ".pd__nav-link:hover")
 	if b == "" {
@@ -119,9 +119,7 @@ func blocksFor(cssStr, sel string) []string {
 // `background-image: none` so a css.SetGradient rail cannot bleed its gradient
 // over their amber.
 func TestRailIsOnePrimarySurface(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	// The menu fills with Primary.
 	menu := strings.Join(blocksFor(cssStr, ".pd__menu"), "\n---\n")
@@ -199,9 +197,7 @@ func TestRailIsOnePrimarySurface(t *testing.T) {
 // fires :hover but never the fine-pointer capability, so a float emitted
 // without that gate activates on tap and duplicates inside the Drawer.
 func TestDrawerPanelFloatIsFinePointerScoped(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	mediaIdx := strings.Index(cssStr, "@media (min-width: 1024px) and (hover: hover)")
 	if mediaIdx < 0 {
@@ -243,9 +239,7 @@ func TestDrawerPanelFloatIsFinePointerScoped(t *testing.T) {
 // the header (EdgeTop + Space12 clear), spanning the screen with no side gap so
 // each message can centre itself with the same margin on both sides.
 func TestMsgStackDockedTopEnd(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 	mediaIdx := strings.Index(cssStr, "@media (max-width")
 	if mediaIdx == -1 {
 		t.Fatal("expected a mobile (max-width) media query")
@@ -278,9 +272,7 @@ func TestMsgStackDockedTopEnd(t *testing.T) {
 }
 
 func TestHamburgerIsDrivenByScrollAlone(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	for _, banned := range []string{
 		".pd:has(.pd__panel:focus-within) .pd__hamburger",
@@ -324,9 +316,7 @@ func TestHamburgerIsDrivenByScrollAlone(t *testing.T) {
 // TestHamburgerIsSquare pins the mobile hamburger sizing: IconBox(IconMd) = 1.5em,
 // perfectly fitting the 48px App Bar with 12px vertical clearance matching the brand mark.
 func TestHamburgerIsSquare(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 	rest := cssStr
 	found := false
 	for {
@@ -349,9 +339,7 @@ func TestHamburgerIsSquare(t *testing.T) {
 // expanding padding (maintaining 0 padding), so that brand (24px) and hamburger (24px)
 // are strictly symmetric, centering the title at exactly width/2.
 func TestHeaderLateralIconsSymmetric(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 	foundZeroPadding := false
 	rest := cssStr
 	for {
@@ -377,9 +365,7 @@ func TestHeaderLateralIconsSymmetric(t *testing.T) {
 // 2. Group icon on mobile is sized to IconMd (1.5em) matching all other drawer icons.
 // 3. Active icon slot is hidden, ensuring canonical category icon retention without duplication.
 func TestNavGroupAndActiveIconStates(t *testing.T) {
-	cssStr := (&Platform{
-		CanView: func(string) bool { return true },
-	}).RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	// nav-active-icon must be hidden
 	activeRule := ruleBlock(cssStr, ".pd__nav-active-icon {")
@@ -449,8 +435,8 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 	// Set menuOpen to true so that data-open attribute renders in markup
 	p.menuOpen.Set(true)
 
-	sheet := p.RenderSheet()
-	cssStr := p.RenderCSS().String()
+	sheet := platformdassets.RenderSheet()
+	cssStr := platformdassets.RenderCSS().String()
 
 	// 0. Chrome-correctness assertions (PLAN v0.2.0)
 	// Header and rail are welded to the frame: the part rules must not carry a
@@ -514,7 +500,7 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 
 	// pd__app-name is Brand's mutually-exclusive fallback (see Platform.Render):
 	// with a Brand set, as p has above, AppName never reaches markup, but its
-	// rule is still in cssStr — RenderSheet() is one fixed stylesheet for the
+	// rule is still in cssStr — platformdassets.RenderSheet() is one fixed stylesheet for the
 	// widget type, not tailored to this instance's fields. A second render
 	// with no Brand is what actually exercises it, needed for the
 	// stylesheet-to-markup direction of the class-parity check below.
@@ -636,7 +622,7 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 // device: it is visible over the primary header, over white content and in the
 // dark theme, which a brand colour is not (the primary toast was lost on the
 // primary header). Severity travels in role="status"/"alert" (toastNodes in
-// platformd.go), never in colour. What this test pins down is that there is ONE
+// go), never in colour. What this test pins down is that there is ONE
 // source for the colours: the base rule carries them, the phone rule only adds
 // elevation and padding and cannot drift from it.
 func TestMessageColorHasOnlyOneSource(t *testing.T) {
@@ -649,7 +635,7 @@ func TestMessageColorHasOnlyOneSource(t *testing.T) {
 	p.Notify(msgtype.Warning, "w", Persistent())
 	p.Notify(msgtype.Error, "e", Persistent())
 
-	cssStr := p.RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	// Nothing left to disagree: no per-severity selector exists at all.
 	for _, sel := range []string{

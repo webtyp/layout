@@ -1,15 +1,33 @@
-//go:build !wasm
-
-package landing
+package buildassets
 
 import (
 	"webtyp.com/css"
+	"webtyp.com/layout/landing"
+	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
 )
 
+const (
+	partHeader   = widget.Part("header")
+	partSection  = widget.Part("section")
+	partFooter   = widget.Part("footer")
+	partSplit    = widget.Part("split")
+	partCards    = widget.Part("cards")
+	partForm     = widget.Part("form")
+	partHours    = widget.Part("hours")
+	partMap      = widget.Part("map")
+	partTitle    = widget.Part("title")
+	partSubtitle = widget.Part("subtitle")
+	partBody     = widget.Part("body")
+	partMedia    = widget.Part("media")
+	partGrid     = widget.Part("grid")
+	partBadge    = widget.Part("badge")
+	partBrand    = widget.Part("brand")
+)
+
 // RenderSheet returns the style Sheet containing the rules for landing.
-func (p *Page) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(p).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(&landing.Page{}).
 		Root(
 			widgetstyle.Stack(widgetstyle.SpaceNone),
 			widgetstyle.Fill(),
@@ -85,9 +103,9 @@ func (p *Page) RenderSheet() *widgetstyle.Sheet {
 }
 
 // RenderCSS implements visual contract for landing layout.
-func (p *Page) RenderCSS() *css.Stylesheet {
+func RenderCSS() *css.Stylesheet {
 	return css.NewStylesheet(
-		css.Raw(p.RenderSheet().Stylesheet().String()),
+		css.Raw(RenderSheet().Stylesheet().String()),
 		css.Raw(sectionHeightFix),
 	)
 }

@@ -1,16 +1,26 @@
-//go:build !wasm
-
-package chatview
+package buildassets
 
 import (
 	"webtyp.com/css"
+	"webtyp.com/layout/chatview"
 	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
 )
 
+const (
+	partHeader widget.Part = "header"
+	partWork   widget.Part = "work"
+	partThread widget.Part = "thread"
+	partAside  widget.Part = "aside"
+	partTabs   widget.Part = "tabs"
+	partTab    widget.Part = "tab"
+	partDeck   widget.Part = "deck"
+	partPanel  widget.Part = "panel"
+)
+
 // RenderSheet returns the style Sheet containing the rules for chatview.
-func (v *ChatView) RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(v).
+func RenderSheet() *widgetstyle.Sheet {
+	return widgetstyle.For(&chatview.ChatView{}).
 		Root(
 			widgetstyle.Fill(),
 			widgetstyle.HideOverflow(),
@@ -65,6 +75,6 @@ func (v *ChatView) RenderSheet() *widgetstyle.Sheet {
 }
 
 // RenderCSS implements the visual contract for chatview using the style DSL.
-func (v *ChatView) RenderCSS() *css.Stylesheet {
-	return v.RenderSheet().Stylesheet()
+func RenderCSS() *css.Stylesheet {
+	return RenderSheet().Stylesheet()
 }

@@ -1,6 +1,4 @@
-//go:build !wasm
-
-package schemaview
+package buildassets
 
 import (
 	database "webtyp.com/icons/database/buildassets"
@@ -8,4 +6,4 @@ import (
 )
 
 // IconSvg ships the screen's nav glyph (database) to the page sprite.
-func (v *View) IconSvg() *sprite.Sprite { return sprite.NewSprite(database.Def()) }
+func IconSvg() *sprite.Sprite { return sprite.NewSprite(database.Def()) }

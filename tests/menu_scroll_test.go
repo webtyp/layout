@@ -1,17 +1,14 @@
-//go:build !wasm
-
 package tests
 
 import (
 	"strings"
 	"testing"
 
-	"webtyp.com/layout/platformd"
+	platformdassets "webtyp.com/layout/platformd/buildassets"
 )
 
 func TestMenu_Scrolls(t *testing.T) {
-	p := &platformd.Platform{}
-	cssStr := p.RenderCSS().String()
+	cssStr := platformdassets.RenderCSS().String()
 
 	if d := declsFor(cssStr, ".pd__drawer-panel"); !strings.Contains(d, "overflow-y: auto;") {
 		t.Errorf(".pd__drawer-panel must be the scroll region, decls:\n%s", d)

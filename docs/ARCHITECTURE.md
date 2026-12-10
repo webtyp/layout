@@ -54,7 +54,7 @@ The reference demo (the `about`, `devices` and `medicalhistory` modules) lives
 in its own repo — [github.com/webtyp/app-demo](https://github.com/webtyp/app-demo) —
 so the demo's ORM/storage/input dependencies never enter layout's `go.mod`.
 Each module owns its view, its data and its icon (declared shared in the
-untagged file, drawn in a `//go:build !wasm` `svg.go` via `sprite.Define`). The
+untagged file, drawn in `<subpkg>/buildassets/svg.go` via `sprite.Define`). The
 chassis only ships its own chrome glyphs
 (`IconUser`, `IconBrand`, the menu button): content icons are a
 module decision, and the rail renders whatever `Module.Icon()` returns.
