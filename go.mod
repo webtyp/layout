@@ -30,7 +30,7 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.27
 	webtyp.com/router v0.5.23
-	webtyp.com/rpc v0.2.52
+	webtyp.com/rpc v0.2.56
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.6
