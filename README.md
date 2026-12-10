@@ -12,7 +12,6 @@ Permanent documentation only — plans and stages live outside the README and ar
 - [Refactor arquitectónico](docs/ARQ_REFACTOR.md) — por qué `crudview` y `twocolumns` deben fusionarse, evaluado contra el construction harness
 - [Reverse Engineering](docs/IE_LAYOUT.md) — Reference from pa100t shell
 - [Reverse Engineering Module](docs/IE_MODULE_CONTENT.md) — Reference from pa100t crud module
-- [Bug Analysis](docs/BUG_DOM.md) — resolved panic: dom `Show` on second modal open (fixed in dom v0.13.0 / components v0.4.1)
 - [`api-design` skill](https://github.com/webtyp/devskills/blob/main/skills/api-design/SKILL.md) — ecosystem principles: typed, explicit APIs that fail at compile time
 
 ## Theming — surface vs tint vs inherited ink
@@ -35,10 +34,8 @@ So an element must pick the right primitive:
 | A tinted icon / text on the element's *own* neutral background | `style.Glyph(X)` | `color: var(--color-<x>)` (X's **base** colour). No background. |
 | Text sitting on an ancestor already `style.As(X)` of the same family | *nothing* | `color` inherits `--color-on-<x>` (the reset sets no `color` on `h1..h6`). |
 
-`style.As(X)` used only to colour text drags in a background, a border and a
-radius it never wanted — invisible under a solid theme, a detached rectangle
-under a gradient one. Icons are painted through `currentColor`, which is always
-a solid colour: a gradient never reaches an icon, by design.
+`style.As(X)` used only to colour text drags in a background, border and radius (a detached rectangle under a
+gradient). Icons paint through `currentColor`, always solid: a gradient never reaches an icon.
 
 ## Packages
 
@@ -48,8 +45,11 @@ The `layout` package defines the root chassis contracts: `UIModule` (identity, p
 
 The `webtyp.com/layout/app` subpackage (`layoutapp`) owns the browser entry points:
 - **Run the app's browser** → `appkit.Browser(config.App, layoutapp.New(devtools.Menu()))` (generated into `web/browser/main.go`). It queries `authority.me` for the profile, routes to first-setup, login, or the platform chassis, and manages user session and idle timeouts.
-- **A module's demo** → the module returns `view.Demo` from `seed.Demo`; the daemon calls `layoutapp.Demo(seed.Demo)` (generated into `web/browser/main.go` for isolated demo testing).
+- **A module's demo** → the module returns `view.Demo` from `seed.Demo`; the daemon calls `layoutapp.Demo(seed.Demo)`. The address picks the case (`?case=1`, the first by default): who it acts as and the devices it simulates (`view.DemoDevices`); with several cases the person's menu lists them ([app/demo.go](app/demo.go)). A module's wasm test runs `demotest.EveryCase(t, seed.Demo)`: every case must open ([app/demotest](app/demotest/demotest.go)).
+- **«Peripherals»** in the person's menu, with no module configuring it: added when one view offers the camera (`Menu.OffersCamera`), it opens the [peripheral check](https://github.com/webtyp/components/blob/main/peripheralcheck/README.md) full screen, saving nothing ([app/peripherals.go](app/peripherals.go)).
 - `app.BuildMenu`: turns a tree of `view.Screen` into a layout-agnostic `[]layout.UIModule` plus a `CanView` rule for visibility based on user permissions.
+
+- `layout.SumOf`: combines any slice of `countbadge.CountBadge` into one reactive badge taking the most urgent visible level.
 
 ### platformd
 
@@ -61,13 +61,9 @@ down.
 
 - `Platform.Brand` (`BrandName()`/`BrandMark()`): optional leading header slot; empty mark falls back to the shell's default glyph.
 
-The reference demo — `devices`, `medicalhistory` and `about` modules on this
-shell — lives in its own public repo, [github.com/webtyp/app-demo](https://github.com/webtyp/app-demo),
-so the demo's ORM/storage/input dependencies do not weigh on this module's
-`go.mod`. Run it from that repo with the webtyp dev server. Each module owns
-its view, its data and its icon; the chassis ships only its own chrome glyphs.
-Adding a module to an application is a package plus one line in `p.Modules` —
-no `if` in the shell.
+The reference demo lives in [github.com/webtyp/app-demo](https://github.com/webtyp/app-demo), so its dependencies do
+not weigh on this `go.mod`. Each module owns its view, data and icon; adding one is a package plus one line in
+`p.Modules`, no `if` in the shell.
 
 ### apiexplorer
 
@@ -89,6 +85,8 @@ A CRUD controller (form left, list right) that replicates the Pa100T experience.
 
 - **Preconfigure, don't assemble**: The composition root should use the high-level constructor `crudview.New(crudview.Config)` to wire the entire form↔list↔transport cycle once per module.
 - **Presenter-Based**: Takes a `view.Presenter` that handles list, selection, saving, and deleting.
+- **Files of a child record**: a child whose rows are files shows them as tiles with a viewer above; when its file field takes photos the camera is offered, at the size the field asks (`input.FileKind.KeepsFullQuality`) ([crudview/children.go](crudview/children.go)).
+- **A child the record holds once** (`OneRowPerParent`): its fields replace the parent's (but those `KeptBesideChild`) when the parent asks for it (`model.ChildChooser`); a new parent starts the row from itself and saves both on the first change; every printable record (`view.PrintableRecord`: the record itself, and such a row) adds a tile named by the document that shows its PDF in the files' viewer (`Config.Documents`) ([crudview/onerow.go](crudview/onerow.go), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#child-tables-in-the-form)).
 - **Paged and searched on the server**: The list is loaded as the module's `view.Page` declares, searched on the server, and shows «Show more results» while there are more rows; see [LIST_PAGING.md](https://github.com/webtyp/view/blob/main/docs/LIST_PAGING.md).
 
 ```go
@@ -150,12 +148,6 @@ site := landing.New(brand,
 pages := site.RenderPages() // implements html.PagesProvider: home + one page per item
 ```
 
-`Split`, `MapEmbed`, `Footer` and `Hours` are horizontal bands with no state, so
-they live here; everything with behaviour is consumed from `webtyp/components`
-(`infobar`, `sitenav`, `herobanner`, `statgrid`, `contentcard`), never
-reimplemented. Images in `Split` and `Cards` accept base image paths without variant
-suffixes (e.g., `/img/foto.jpg`, not `/img/foto.M.jpg`) and emit responsive `srcset`
-variants (`.S`, `.M`, `.L`) with responsive `sizes` matching layout grid breakpoints.
-Detail pages keep the site chrome and must not repeat another
-page's `Title` or `Description` — `RenderPages()` panics on a duplicate, because
-that is how per-page ranking is lost.
+Stateless bands (`Split`, `MapEmbed`, `Footer`, `Hours`) live here; anything with behaviour comes from
+`webtyp/components`. Images take base paths (`/img/foto.jpg`) and emit `srcset` variants `.S`/`.M`/`.L`. Detail pages
+must not repeat another page's `Title` or `Description`: `RenderPages()` panics on a duplicate.

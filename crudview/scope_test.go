@@ -28,7 +28,7 @@ func (f *fakeScope) Render() *dom.Element {
 // filter — not in the article and not in any title band (there is none).
 func TestScope_RendersAboveTheFilter(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v := &CrudView{Presenter: p, Scope: &fakeScope{}, Filter: &fakeFilterMarker{}}
+	v := &CrudView{can: everyoneCan, Presenter: p, Scope: &fakeScope{}, Filter: &fakeFilterMarker{}}
 	v.Init(&fakeCtx{})
 
 	html := screenHTML(v)
@@ -59,7 +59,7 @@ func (f *fakeFilterMarker) Render() *dom.Element {
 func TestScope_NilAddsNothing(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
 
-	v := &CrudView{Presenter: p, Scope: nil}
+	v := &CrudView{can: everyoneCan, Presenter: p, Scope: nil}
 	v.Init(&fakeCtx{})
 	html := screenHTML(v)
 
@@ -74,7 +74,7 @@ func TestScope_NilAddsNothing(t *testing.T) {
 func TestScope_NotWiredToFilter(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
 	ctx := &fakeScope{}
-	v := &CrudView{Presenter: p, Scope: ctx}
+	v := &CrudView{can: everyoneCan, Presenter: p, Scope: ctx}
 	v.Init(&fakeCtx{})
 
 	if ctx.filterCalls != 0 {
@@ -85,7 +85,7 @@ func TestScope_NotWiredToFilter(t *testing.T) {
 // Config.Scope flows through New into the CrudView and renders in the list header.
 func TestScope_FromConfigRenders(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v, err := New(Config{ParentID: "ctx-parent", Presenter: p, IDs: testIDs, Scope: &fakeScope{}})
+	v, err := New(Config{Can: everyoneCan, ParentID: "ctx-parent", Presenter: p, IDs: testIDs, Scope: &fakeScope{}})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

@@ -23,7 +23,7 @@ func newTestCrudView(t *testing.T) *CrudView {
 	}
 	p := view.New(fb, &Device{})
 
-	v, err := New(Config{ParentID: "my-id", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "my-id", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("newTestCrudView: New: %v", err)
 	}

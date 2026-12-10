@@ -5,7 +5,9 @@ package crudview
 import (
 	"strings"
 	"testing"
+	"webtyp.com/media"
 
+	"webtyp.com/dom"
 	"webtyp.com/fmt"
 	"webtyp.com/html"
 	"webtyp.com/model"
@@ -47,7 +49,7 @@ func ruleBlock(cssStr, want string) string {
 func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -79,7 +81,7 @@ func TestCrudView_ControlAndEdgeAsserts(t *testing.T) {
 func TestListDeclaresFloatingChromeOnMobileOnly(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -123,7 +125,7 @@ func TestListDeclaresFloatingChromeOnMobileOnly(t *testing.T) {
 func TestFooterButtonsAre50SquareOnMobile(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{Presenter: p, Form: html.Div(), Filter: html.Div()}
+	v := &CrudView{can: everyoneCan, Presenter: p, Form: html.Div(), Filter: html.Div()}
 	v.Init(&fakeCtx{})
 	cssStr := v.RenderCSS().String()
 
@@ -164,7 +166,7 @@ func TestFooterButtonsAre50SquareOnMobile(t *testing.T) {
 func TestNoManualFloatingReservation(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -187,7 +189,7 @@ func TestNoManualFloatingReservation(t *testing.T) {
 func TestListCardMatchesFormIndentOnMobile(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -231,7 +233,7 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	// is in the markup the parity check below compares against the sheet.
 	fb := &conformance.FakeLister{ActionList: []view.Action{{Operation: opOf("apply"), Label: "Apply"}}}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 		Filter:    html.Div(),
@@ -257,7 +259,7 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	html1 := screenHTML(v)
 
 	pFull := view.New(&conformance.FakeLister{}, &Device{})
-	vFull := &CrudView{Form: html.Div(), Presenter: pFull}
+	vFull := &CrudView{can: everyoneCan, Form: html.Div(), Presenter: pFull}
 	vFull.Init(&fakeCtx{})
 	html2 := screenHTML(vFull)
 
@@ -266,14 +268,33 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 
 	// A record that shows a child table (children.go) draws its zone and the hint of a draft.
 	childLister := view.NewCallerLister(view.NewRecords().Caller(&clinicCaller{}), view.Ops{Module: "clinic"}, func() model.TableSlice { return &visitList{} })
-	vChild, err := New(Config{ParentID: "cv-child", Presenter: view.New(childLister, &Visit{}), IDs: testIDs})
+	vChild, err := New(Config{Can: everyoneCan, ParentID: "cv-child", Presenter: view.New(childLister, &Visit{}), IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New with a child table: %v", err)
 	}
 	vChild.Init(&fakeCtx{})
 	html3 := screenHTML(vChild)
 
-	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML
+	// «Camera» is drawn only in the browser, on a device that has one (viewer_wasm.go).
+	cameraHTML := (&childSection{waiting: dom.NewBool(false), hasCamera: dom.NewBool(true), viewer: newFileViewer(media.SmallerPhoto)}).cameraTile().String()
+	// The viewer of the record's files (viewer.go) is drawn only while a file is open.
+	openViewer := newFileViewer(media.SmallerPhoto)
+	openViewer.file.Set(true)
+	openViewer.open.Set(true)
+	viewerHTML := openViewer.Render().String()
+
+	// A chosen-only screen (chosen.go) draws its read-only detail, optional widget form and button bar.
+	pChosen := view.New(&noDeleteLister{fl: &conformance.FakeLister{}}, &AccrualStub{},
+		view.PeopleDoNotCreate(),
+		view.WithButtonForChosen(view.ChosenButton{Operation: opOf("settle"), Label: "Settle"}))
+	vChosen, err := New(Config{Can: everyoneCan, ParentID: "cv-chosen", Presenter: pChosen, IDs: testIDs})
+	if err != nil {
+		t.Fatalf("New with chosen button: %v", err)
+	}
+	vChosen.Init(&fakeCtx{})
+	htmlChosen := screenHTML(vChosen)
+
+	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML + " " + cameraHTML + " " + viewerHTML + " " + htmlChosen
 
 	// Extract classes from HTML
 	importMatches := func() map[string]bool {

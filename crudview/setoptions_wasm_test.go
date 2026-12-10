@@ -47,7 +47,7 @@ func TestSetOptions_FillsLiveSelect(t *testing.T) {
 	doc.Get("body").Call("appendChild", root)
 	t.Cleanup(func() { root.Set("innerHTML", "") })
 
-	v, err := New(Config{
+	v, err := New(Config{Can: everyoneCan,
 		ParentID:  "cv-opts",
 		Presenter: view.New(&conformance.FakeLister{}, &Room{}),
 		IDs:       testIDs,

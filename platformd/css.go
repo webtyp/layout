@@ -255,6 +255,22 @@ func (p *Platform) RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Split(widgetstyle.SplitTwoThirds, screenFrameGutter),
 			widgetstyle.Fill(),
 		).
+		Part(widget.Part("cards-split-half"),
+			widgetstyle.Split(widgetstyle.SplitHalf, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
+		Part(widget.Part("cards-split-half-primary"),
+			widgetstyle.Split(widgetstyle.SplitHalf, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
+		Part(widget.Part("cards-split-three-quarters"),
+			widgetstyle.Split(widgetstyle.SplitThreeQuarters, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
+		Part(widget.Part("cards-split-three-quarters-primary"),
+			widgetstyle.Split(widgetstyle.SplitThreeQuarters, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
 		// A card is a surface that never scrolls or fades; what scrolls is its body (the main card) or its list
 		// band (the side card), never the frame. Secondary on a phone, where the card meets the physical edge;
 		// Panel (with its border) from tablet up.
@@ -298,6 +314,10 @@ func (p *Platform) RenderSheet() *widgetstyle.Sheet {
 		On(css.Mobile, widget.Part("screen"), widgetstyle.Pad(widgetstyle.SpaceNone)).
 		On(css.Mobile, widget.Part("cards-split"), widgetstyle.TwoCardStrip(widgetstyle.Full)).
 		On(css.Mobile, widget.Part("cards-split-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-half"), widgetstyle.TwoCardStrip(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-half-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-three-quarters"), widgetstyle.TwoCardStrip(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-three-quarters-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
 		On(css.Mobile, widget.Part("card-aside"), widgetstyle.Pad(widgetstyle.Space3)).
 		On(css.Mobile, widget.Part("aside-footer"), widgetstyle.Docked(widgetstyle.Parent, widgetstyle.EdgeBottom, widgetstyle.SideEnd, widgetstyle.Space3)).
 		On(css.Tablet, widget.Part("card-main"), widgetstyle.As(widgetstyle.Panel)).

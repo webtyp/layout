@@ -70,6 +70,34 @@ type Menu struct {
 	Modules    []layout.UIModule
 	CanView    func(id string) bool
 	OpenRecord func(entity, recordID string)
+	// OffersCamera: one view of the app offers the camera (a list screen, or a card a module built with
+	// crudview.New), so the person's menu offers the «Peripherals» check.
+	OffersCamera bool
+}
+
+// cameraOffer is a card that can say whether it offers the camera (crudview.CrudView).
+type cameraOffer interface{ OffersCamera() bool }
+
+// offersCamera says whether a list screen built (leaves) or a card of screens, at any depth, offers the camera.
+func offersCamera(screens []view.Screen, leaves []leafView) bool {
+	for _, l := range leaves {
+		if l.view != nil && l.view.OffersCamera() {
+			return true
+		}
+	}
+	var walk func([]view.Screen) bool
+	walk = func(screens []view.Screen) bool {
+		for _, s := range screens {
+			if c, ok := s.PrimaryCard.(cameraOffer); ok && c.OffersCamera() {
+				return true
+			}
+			if walk(s.Children) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(screens)
 }
 
 type screenPerm struct {
@@ -131,14 +159,15 @@ func sourceFor(leaves []leafView, modelName string) (view.Presenter, bool) {
 	return nil, false
 }
 
-// BuildMenu validates every screen and builds its layout.UIModule tree. allows answers whether the
-// signed-in user holds a permission (in an app: func(r model.Resource) bool { return profile.Can(r, model.Read) }).
+// BuildMenu validates every screen and builds its layout.UIModule tree. can answers whether the signed-in user may do
+// an action on a resource (in an app: user.Can): the menu shows the screens they may read, and each list screen offers
+// only the actions they may do.
 // tools configures the «Developer tools» group, added last; the group appears only with at least one tool.
-func BuildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.Resource) bool, tools Tools) (Menu, error) {
-	return buildMenu(screens, ids, allows, tools, nil)
+func BuildMenu(screens []view.Screen, ids model.IDGenerator, can func(model.Resource, model.Action) bool, tools Tools) (Menu, error) {
+	return buildMenu(screens, ids, can, tools, nil)
 }
 
-func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.Resource) bool, tools Tools, notices events.Subscriber) (Menu, error) {
+func buildMenu(screens []view.Screen, ids model.IDGenerator, can func(model.Resource, model.Action) bool, tools Tools, notices events.Subscriber) (Menu, error) {
 	for _, s := range screens {
 		if err := s.Validate(); err != nil {
 			return Menu{}, err
@@ -149,7 +178,7 @@ func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	leaves := make([]leafView, 0)
 	mods := make([]layout.UIModule, 0, len(screens))
 	for _, s := range screens {
-		m, err := buildScreen(s, ids, &perms, &leaves, notices)
+		m, err := buildScreen(s, ids, can, &perms, &leaves, notices)
 		if err != nil {
 			return Menu{}, err
 		}
@@ -180,12 +209,12 @@ func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	}
 
 	canView := func(id string) bool {
-		if allows == nil {
+		if can == nil {
 			return false
 		}
 		for _, p := range perms {
 			if p.id == id {
-				return allows(p.permission)
+				return can(p.permission, model.Read)
 			}
 		}
 		return false
@@ -201,17 +230,18 @@ func buildMenu(screens []view.Screen, ids model.IDGenerator, allows func(model.R
 	}
 
 	return Menu{
-		Modules:    mods,
-		CanView:    canView,
-		OpenRecord: openRecord,
+		Modules:      mods,
+		CanView:      canView,
+		OpenRecord:   openRecord,
+		OffersCamera: offersCamera(screens, leaves),
 	}, nil
 }
 
-func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leaves *[]leafView, notices events.Subscriber) (layout.UIModule, error) {
+func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, model.Action) bool, perms *[]screenPerm, leaves *[]leafView, notices events.Subscriber) (layout.UIModule, error) {
 	if len(s.Children) > 0 {
 		children := make([]layout.UIModule, 0, len(s.Children))
 		for _, c := range s.Children {
-			ch, err := buildScreen(c, ids, perms, leaves, notices)
+			ch, err := buildScreen(c, ids, can, perms, leaves, notices)
 			if err != nil {
 				return nil, err
 			}
@@ -231,6 +261,7 @@ func buildScreen(s view.Screen, ids model.IDGenerator, perms *[]screenPerm, leav
 		ParentID:  s.ID,
 		Presenter: s.Presenter,
 		IDs:       ids,
+		Can:       can,
 	})
 	if err != nil {
 		return nil, err

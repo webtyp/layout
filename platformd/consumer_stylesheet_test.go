@@ -21,6 +21,7 @@ import (
 type twoCardsModule struct {
 	mockModule
 	startPrimary bool
+	split        view.CardSplit
 }
 
 func (m *twoCardsModule) Cards() layout.Cards {
@@ -31,7 +32,7 @@ func (m *twoCardsModule) Cards() layout.Cards {
 	}
 	return layout.Cards{
 		PrimaryCard:   html.Div().Text("main"),
-		SecondaryCard: view.SecondaryCard{Controls: html.Div().Text("controls"), List: html.Div().Text("list"), Footer: html.Div().Text("footer")},
+		SecondaryCard: view.SecondaryCard{Controls: html.Div().Text("controls"), List: html.Div().Text("list"), Footer: html.Div().Text("footer"), Split: m.split},
 		Focus:         focus,
 	}
 }
@@ -187,8 +188,8 @@ func TestRailIsOnePrimarySurface(t *testing.T) {
 		t.Errorf("the mobile drawer must not use display:none — it slides, blocks:\n%s", menuBase)
 	}
 	menuOpen := ruleBlock(mob, `.pd__menu[data-open="true"] {`)
-	if !Contains(menuOpen, "transform: translateX(0)") || !Contains(menuOpen, "transition: transform var(--duration-slow") {
-		t.Errorf("revealed .pd__menu must animate to translateX(0), not flip display, block:\n%s", menuOpen)
+	if !Contains(menuOpen, "transform: none") || !Contains(menuOpen, "transition: transform var(--duration-slow") {
+		t.Errorf("revealed .pd__menu must animate to transform: none, not flip display, block:\n%s", menuOpen)
 	}
 }
 
@@ -538,14 +539,26 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 	pTwoCards.Init(NilCtx())
 	allHTML += pTwoCards.Render().String()
 
-	pTwoPrimary := &Platform{
-		CanView:   func(string) bool { return true },
-		AppName:   "Test App",
-		DefaultID: "two-primary",
-		Modules:   []UIModule{&twoCardsModule{mockModule: mockModule{id: "two-primary", label: "TwoP", icon: svg.Icon("file")}, startPrimary: true}},
+	for _, variant := range []struct {
+		id           string
+		split        view.CardSplit
+		startPrimary bool
+	}{
+		{"two-primary", view.SplitTwoThirds, true},
+		{"two-half", view.SplitHalf, false},
+		{"two-half-primary", view.SplitHalf, true},
+		{"two-3q", view.SplitThreeQuarters, false},
+		{"two-3q-primary", view.SplitThreeQuarters, true},
+	} {
+		pSplit := &Platform{
+			CanView:   func(string) bool { return true },
+			AppName:   "Test App",
+			DefaultID: variant.id,
+			Modules:   []UIModule{&twoCardsModule{mockModule: mockModule{id: variant.id, label: variant.id, icon: svg.Icon("file")}, startPrimary: variant.startPrimary, split: variant.split}},
+		}
+		pSplit.Init(NilCtx())
+		allHTML += pSplit.Render().String()
 	}
-	pTwoPrimary.Init(NilCtx())
-	allHTML += pTwoPrimary.Render().String()
 
 	// Extract classes from HTML
 	extractClasses := func(html string) map[string]bool {

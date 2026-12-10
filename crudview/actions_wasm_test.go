@@ -6,7 +6,6 @@ import (
 	"syscall/js"
 	"testing"
 
-
 	"webtyp.com/router"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
@@ -22,7 +21,7 @@ func mountActions(t *testing.T, id string, fl *conformance.FakeLister) (*CrudVie
 	doc.Get("body").Call("appendChild", root)
 	t.Cleanup(func() { root.Set("innerHTML", "") })
 
-	v, err := New(Config{ParentID: id + "-cv", Presenter: view.New(fl, &Device{}), IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: id + "-cv", Presenter: view.New(fl, &Device{}), IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

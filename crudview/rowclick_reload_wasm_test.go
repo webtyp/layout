@@ -34,7 +34,7 @@ func TestRowClick_SurvivesReloadWithGrowth(t *testing.T) {
 
 	// Through New(), not a bare struct literal: only New builds the real
 	// form from the record's schema, and the click→form assertions need it.
-	v, err := New(Config{ParentID: "cv-reload-root", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "cv-reload-root", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

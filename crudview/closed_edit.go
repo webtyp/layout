@@ -2,7 +2,6 @@ package crudview
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/view"
 )
 
 // closedEdit is what the person typed while a save was still in flight and then closed the form (↺) before it
@@ -43,7 +42,7 @@ func (v *CrudView) applyClosedEdit(saveErr error) {
 	if p == nil || saveErr != nil {
 		return
 	}
-	updater, ok := v.Presenter.(view.Updater)
+	updater, ok := v.updater()
 	if !ok {
 		return
 	}
@@ -80,14 +79,19 @@ func (v *CrudView) applyClosedEdit(saveErr error) {
 // in flight loaded the old values; once the save lands the form must not keep showing them. A form with edits of its
 // own, or a new-record draft, is left alone: what the person is typing wins.
 func (v *CrudView) refreshLoaded() {
-	if v.form == nil || v.composing.Get() || v.form.IsDirty() {
+	if v.composing.Get() {
 		return
 	}
 	id := v.selected.Get()
 	if id == "" {
 		return
 	}
-	if rec := v.Presenter.Select(id); rec != nil {
+	rec := v.Presenter.Select(id)
+	if rec == nil {
+		return
+	}
+	v.loadChosenDetail(rec)
+	if v.form != nil && !v.form.IsDirty() {
 		_ = v.form.LoadValues(rec)
 	}
 }

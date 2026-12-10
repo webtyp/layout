@@ -15,7 +15,7 @@ import (
 )
 
 func TestCrudView_Render_Basic(t *testing.T) {
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Form: Div().Text("The Form"),
 	}
 	v.Init(&mockCtx{})
@@ -35,7 +35,7 @@ func TestCrudView_Render_WithSource(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		OnNew:     func() {},
 	}
@@ -95,7 +95,7 @@ func TestOnAfterReload_FiresWithList(t *testing.T) {
 	var capturedList ListView
 	sList := &stubList{}
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		List: func(selected *dom.SignalString, onSelect func(model.Item)) ListView {
 			sList.selected = selected
@@ -120,7 +120,7 @@ func TestOnAfterReload_AfterSetItems(t *testing.T) {
 	var countInHook int
 	sList := &stubList{}
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		List: func(selected *dom.SignalString, onSelect func(model.Item)) ListView {
 			sList.selected = selected
@@ -142,7 +142,7 @@ func TestOnAfterReload_NilNoop(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 	}
 	v.Init(&mockCtx{})
@@ -168,7 +168,7 @@ func TestCrudView_UsesNotifier(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "test-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -184,8 +184,8 @@ func TestCrudView_UsesNotifier(t *testing.T) {
 
 	// reportSave(nil) triggers success toast
 	v.reportSave(nil)
-	if n.lastType != msgtype.Success || n.lastMsg != "Guardado con éxito" {
-		t.Errorf("expected success toast 'Guardado con éxito', got %v: %s", n.lastType, n.lastMsg)
+	if n.lastType != msgtype.Success || n.lastMsg != "Saved" {
+		t.Errorf("expected success toast 'Saved', got %v: %s", n.lastType, n.lastMsg)
 	}
 
 	// reportSave(err) triggers error toast
@@ -206,7 +206,7 @@ func (f *typingFilter) OnFilterTyping(fn func()) { f.typing = fn }
 // only that once for the screen.
 func TestCrudView_PressEnterHintShownOnce(t *testing.T) {
 	f := &typingFilter{}
-	v, err := New(Config{ParentID: "hint", Presenter: view.New(&conformance.FakeLister{}, &Device{}), IDs: testIDs, Filter: f})
+	v, err := New(Config{Can: everyoneCan, ParentID: "hint", Presenter: view.New(&conformance.FakeLister{}, &Device{}), IDs: testIDs, Filter: f})
 	if err != nil {
 		t.Fatal(err)
 	}

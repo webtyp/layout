@@ -9,6 +9,7 @@ import (
 	"webtyp.com/msgtype"
 
 	"webtyp.com/components/countbadge"
+	"webtyp.com/components/usermenu"
 	. "webtyp.com/dom"
 	. "webtyp.com/fmt"
 	. "webtyp.com/html"
@@ -1319,5 +1320,23 @@ func TestPlatform_EveryToastShowsCloseAffordance(t *testing.T) {
 	p.openHelp("Keeps the clinic's supplies", false)
 	if !Contains(p.Render().String(), "pd__msg-close") {
 		t.Errorf("The help message must draw the ×")
+	}
+}
+
+// The app's rows (the peripheral check, the demo case in effect) show in the person's menu, with the theme and the
+// language: one more row each, never a second kind of button.
+func TestPlatform_UserRowsShowInThePersonMenu(t *testing.T) {
+	p := &Platform{
+		CanView:  func(string) bool { return true },
+		User:     testIdentity{},
+		UserRows: func() []usermenu.Row { return []usermenu.Row{{Label: "Peripherals", Detail: "Test"}} },
+	}
+	p.Init(NilCtx())
+	menu, ok := p.userMenu().(*usermenu.UserMenu)
+	if !ok {
+		t.Fatalf("userMenu() = %T, want *usermenu.UserMenu", p.userMenu())
+	}
+	if len(menu.Rows) != 1 || menu.Rows[0].Label != "Peripherals" {
+		t.Fatalf("user menu rows = %+v, want the one row UserRows gives", menu.Rows)
 	}
 }

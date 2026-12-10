@@ -102,35 +102,51 @@ func (m *uiGroupModule) Badge() *countbadge.CountBadge {
 }
 
 // SumBadges combines the CountBadges of every Badged module in modules into a
-// single reactive badge (sum of visible positive counts; Danger if any child
-// badge is Danger). Returns nil when no module exposes a badge.
+// single reactive badge: it shows the most urgent level among the visible
+// child badges (countbadge.Level: Error over Warning over Notice) and the sum
+// of the counts at that level. Returns nil when no module exposes a badge.
 func SumBadges(modules []UIModule) *countbadge.CountBadge {
 	var childBadges []*countbadge.CountBadge
-	anyDanger := false
 	for _, ch := range modules {
 		if b, ok := ch.(Badged); ok {
 			if cb := b.Badge(); cb != nil {
 				childBadges = append(childBadges, cb)
-				if cb.Danger {
-					anyDanger = true
-				}
 			}
 		}
 	}
-	if len(childBadges) == 0 {
+	return SumOf(childBadges)
+}
+
+// SumOf combines badges into one reactive badge: the most urgent level among the visible ones and the sum of the
+// counts at that level. Returns nil when badges is empty.
+func SumOf(badges []*countbadge.CountBadge) *countbadge.CountBadge {
+	if len(badges) == 0 {
 		return nil
 	}
-	total := func() int {
-		sum := 0
-		for _, cb := range childBadges {
-			if cb.Visible != nil && !cb.Visible.Get() {
-				continue
+	count := func(cb *countbadge.CountBadge) int {
+		if cb.Visible != nil && !cb.Visible.Get() || cb.Count == nil {
+			return 0
+		}
+		n, err := fmt.Convert(cb.Count.Get()).Int()
+		if err != nil || n < 0 {
+			return 0
+		}
+		return n
+	}
+	level := func() countbadge.Level {
+		top := countbadge.Notice
+		for _, cb := range badges {
+			if count(cb) > 0 && cb.CurrentLevel() > top {
+				top = cb.CurrentLevel()
 			}
-			if cb.Count != nil {
-				n, err := fmt.Convert(cb.Count.Get()).Int()
-				if err == nil && n > 0 {
-					sum += n
-				}
+		}
+		return top
+	}
+	total := func() int {
+		sum, top := 0, level()
+		for _, cb := range badges {
+			if cb.CurrentLevel() == top {
+				sum += count(cb)
 			}
 		}
 		return sum
@@ -138,7 +154,7 @@ func SumBadges(modules []UIModule) *countbadge.CountBadge {
 	return &countbadge.CountBadge{
 		Count:   dom.DeriveString(func() string { return fmt.Sprint(total()) }),
 		Visible: dom.DeriveBool(func() bool { return total() > 0 }),
-		Danger:  anyDanger,
+		Level:   level,
 	}
 }
 

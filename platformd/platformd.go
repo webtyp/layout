@@ -18,6 +18,7 @@ import (
 	. "webtyp.com/fmt"
 	. "webtyp.com/html"
 	"webtyp.com/time"
+	"webtyp.com/view"
 )
 
 const NamePlatform widget.Name = "pd"
@@ -162,10 +163,21 @@ type Platform struct {
 	// in the drawer inert.
 	UserActions func() Component
 
+	// UserRows are the app's rows of the user menu, between the theme and language controls and UserActions: each an
+	// icon, a label, a detail and what choosing it does (the peripheral check, the demo case in effect). Optional.
+	// A factory, like UserActions.
+	UserRows func() []usermenu.Row
+
 	// Status slot — shown at the header RIGHT, before the user menu: what the app
 	// says about itself right now (connection state, a new version waiting).
 	// Optional. A factory, like UserActions.
 	Status func() Component
+
+	// Sync is this device's offline work (view.Session.Sync): the chassis shows its bubble in the header and the
+	// drawer, its tray of refused changes, and says where each save landed. nil = every change goes straight to the
+	// server and nothing is shown.
+	Sync     view.Sync
+	syncView *syncView
 
 	// Assistant — optional in-browser AI assistant handed in already built (D5, api-harness rule 9).
 	// Trigger renders immediately to the left of "(i)" in the header; Panel renders beside the stage.
@@ -289,6 +301,9 @@ func (p *Platform) Init(ctx Ctx) {
 	p.helpSlot = NewNodes()
 	p.helpPanel = NewNodes()
 	p.alertStrip = NewNodes()
+	if p.Sync != nil && p.syncView == nil { // once: the subscription lives as long as the page
+		p.syncView = newSyncView(p.Sync, func(t msgtype.Type, msg string) { p.Notify(t, msg, Auto()) })
+	}
 
 	for _, m := range p.Modules {
 		if gm, ok := m.(GroupModule); ok {
@@ -592,6 +607,10 @@ func (p *Platform) userMenu() Component {
 	if p.UserActions != nil {
 		actions = p.UserActions()
 	}
+	var rows []usermenu.Row
+	if p.UserRows != nil {
+		rows = p.UserRows()
+	}
 	return &usermenu.UserMenu{
 		Name:     p.User.UserName(),
 		Avatar:   p.User.UserAvatar(),
@@ -601,6 +620,7 @@ func (p *Platform) userMenu() Component {
 		// gets the same controls in the same place, and no app wires one. The
 		// language picker hides itself when the page offers one language.
 		Preferences: []Component{&themetoggle.ThemeToggle{}, &languagepicker.LanguagePicker{}},
+		Rows:        rows,
 		Actions:     actions,
 	}
 }
@@ -672,6 +692,10 @@ func (p *Platform) Render() *Element {
 
 	right := Div().Set(clsHeaderRight.AsAttr()).
 		OnClick(func(e Event) { e.StopPropagation() })
+	if p.syncView != nil {
+		right.Child(p.syncView.button())
+		header.Child(p.syncView.dialog) // in the header, not the right group: the right group is hidden on a phone
+	}
 	if p.Status != nil {
 		right.Child(p.Status())
 	}
@@ -682,7 +706,7 @@ func (p *Platform) Render() *Element {
 	header.Child(right)
 
 	mobileBadge := Span().Set(clsHamburgerBadge.AsAttr())
-	if badge := layout.SumBadges(p.Modules); badge != nil {
+	if badge := p.menuBadge(); badge != nil {
 		mobileBadge.BindText(badge.Count).
 			BindStateFunc(widget.Open, func() bool { return badge.Visible.Get() })
 	}
@@ -972,6 +996,9 @@ func (p *Platform) Render() *Element {
 	// Wrapped in a part this package can switch off: the component's own class
 	// belongs to the component, and the shell needs somewhere to say "not on a
 	// wide screen, where the header already has one".
+	if p.syncView != nil {
+		drawerPanel.Child(p.syncView.button())
+	}
 	if p.User != nil {
 		drawerPanel.Child(Div().Set(clsDrawerIdentity.AsAttr()).Child(p.userMenu()))
 	}

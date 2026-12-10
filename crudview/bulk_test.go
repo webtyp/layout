@@ -29,7 +29,7 @@ func setupBulkTest(t *testing.T, withUpdate bool) (*CrudView, view.Lister) {
 	}
 	p := view.New(backend, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "bulk-test-parent",
 		Presenter: p,
 		IDs:       testIDs,
@@ -292,7 +292,7 @@ func TestCreateActionGatedOnSaver(t *testing.T) {
 			&Device{Id: "id-1", Name: "Device One", Ip: "192.168.1.1"},
 		},
 	}
-	v, err := New(Config{ParentID: "no-save-parent", Presenter: view.New(nosaveBackend, &Device{}), IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "no-save-parent", Presenter: view.New(nosaveBackend, &Device{}), IDs: testIDs})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

@@ -44,6 +44,12 @@ var (
 	clsActionBtn           = NameCrudView.Class("action-bar-btn")
 	clsChild               = NameCrudView.Class("child")
 	clsChildHint           = NameCrudView.Class("child-hint")
+	clsChildCamera         = NameCrudView.Class("child-camera")
+	clsChildCameraIcon     = NameCrudView.Class("child-camera-icon")
+	clsChildViewer         = NameCrudView.Class("child-viewer")
+	clsChildTiles          = NameCrudView.Class("child-tiles")
+	clsChildCameraFace     = NameCrudView.Class("child-camera-face")
+	clsChildViewerPane     = NameCrudView.Class("child-viewer-pane")
 )
 
 // actionNamePrefix names each action button "cv-action-<module>.<entity>.<verb>", so a host or a
@@ -105,9 +111,16 @@ func (v *CrudView) WidgetKind() widget.Kind { return widget.Disclosure }
 type CrudView struct {
 	Element // value embed — NEVER *dom.Element
 
-	Form      Component       // what Render paints (may stay nil in standalone mode)
-	children  []*childSection // child tables drawn under the fields (children.go)
-	Presenter view.Presenter
+	Form     Component        // what Render paints (may stay nil in standalone mode)
+	children []*childSection  // child tables drawn under the fields (children.go)
+	oneRows  []*oneRowSection // children the record holds once, drawn in place of its fields (onerow.go)
+	reports  []*reportPreview // the tile of each document the record or a one-row child prints (report.go)
+	// recordStored says the record on screen is saved (not a draft): its own document can be drawn.
+	recordStored *SignalBool
+	afterSave    []func()    // told after each save of the record succeeds: its document is drawn again
+	draft        model.Model // the record a new draft started from: it decides which one-row children it shows
+	Presenter    view.Presenter
+	can          func(model.Resource, model.Action) bool // Config.Can: what the signed-in person may do
 
 	// Filter is the control that narrows the list — a searchbar.SearchBar, a
 	// calendar, a select. nil paints no controls band at all. If it implements
@@ -193,6 +206,7 @@ type CrudView struct {
 	canDelete              *SignalBool
 	deleteID               *SignalString // record pending confirmation (⋮ → Eliminar)
 	deleteLabel            *SignalString // its label, for the confirmation message
+	deleteRun              func()        // what the confirmation's «Delete» does (askDelete); nil when nothing pends
 	composing              *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
 	saving                 bool          // a create or single-record update is in flight
 	saveQueued             bool          // another field committed while saving: run autoSaveAction again on finish
@@ -223,6 +237,8 @@ type CrudView struct {
 	itemsLoaded     *SignalBool
 	actionRunning   *SignalString // op currently running ("" = none)
 	pendingAction   view.Action   // the action whose confirmation is open
+	pendingChosen   *view.ChosenButton
+	chosenFields    []chosenField
 	confirmQuestion *SignalString // its translated Confirm text
 	confirmLabel    *SignalString // its translated Label, on the confirm button
 	confirmAction   *modaldialog.ModalDialog
@@ -322,6 +338,7 @@ func (v *CrudView) Init(ctx Ctx) {
 		})
 	}
 
+	v.initChosenDetail()
 	v.initModals()
 }
 
@@ -373,6 +390,7 @@ func (v *CrudView) actionRequest(a view.Action) {
 		return
 	}
 	if a.Confirm != "" {
+		v.pendingChosen = nil
 		v.pendingAction = a
 		v.confirmQuestion.Set(lang.Translate(a.Confirm).String())
 		v.confirmLabel.Set(lang.Translate(a.Label).String())
@@ -385,9 +403,15 @@ func (v *CrudView) actionRequest(a view.Action) {
 // confirmActionRun is the confirmation's accept button: closes the dialog and
 // runs the pending action. A no-op when no confirmation is pending.
 func (v *CrudView) confirmActionRun() {
+	chosen := v.pendingChosen
 	op := v.pendingAction.Operation
+	v.pendingChosen = nil
 	v.pendingAction = view.Action{}
 	v.confirmAction.Close()
+	if chosen != nil {
+		v.runChosenButton(*chosen)
+		return
+	}
 	if op.Valid() {
 		v.runAction(op)
 	}
@@ -479,23 +503,10 @@ func (v *CrudView) renderDeleteConfirm() *Element {
 	return Div().Set(clsDelConfirmBody.AsAttr()).Child(msg, actions)
 }
 
-// editAction: load the record and focus the first field so the user can start
-// typing right away. Kept as a method although no UI path calls it anymore —
-// the ⋮ menu lost Editar with the lock it existed to undo — because the
-// view/conformance suite's "edit_focuses_first_field" clause drives it
-// directly (see conformance_test.go). Focus is synchronous, on purpose — see
-// newAction below for why it must never be deferred.
-func (v *CrudView) editAction(id string) {
-	v.selectAction(model.Item{ID: id})
-	if v.form != nil {
-		v.form.Focus()
-	}
-}
-
 // deleteRequest (⋮ → Eliminar): opens the confirmation modal instead of
 // deleting immediately. confirmDeleteAction performs the actual delete.
 func (v *CrudView) deleteRequest(id string) {
-	if _, ok := v.Presenter.(view.Deleter); !ok || id == "" {
+	if _, ok := v.deleter(); !ok || id == "" {
 		return
 	}
 	label := id
@@ -506,46 +517,62 @@ func (v *CrudView) deleteRequest(id string) {
 		}
 	}
 	v.deleteID.Set(id)
+	v.askDelete(label, func() {
+		if deleter, ok := v.deleter(); ok {
+			v.deleteAction(deleter, id)
+		}
+	})
+}
+
+// askDelete is the one delete confirmation of the screen: it opens the modal naming label («Delete «label»?») and
+// only its «Delete» runs run. Every delete goes through it — a record (⋮ → Delete), the marked rows, a child's row
+// (the ✕ of a file) — so nothing is ever deleted by a single tap.
+func (v *CrudView) askDelete(label string, run func()) {
 	v.deleteLabel.Set(label)
+	v.deleteRun = run
 	v.confirmDelete.Open()
 }
 
-// confirmDeleteAction: the modal's "Eliminar" button. Closes the modal and
-// asks the deleter to remove the record(s) pending confirmation. The outcome
-// arrives asynchronously through the deleter's done callback: only then does
-// the mode return to normal and the list reload. The modal closes immediately
-// so a slow transport cannot leave the user staring at a dead dialog.
+// confirmDeleteAction: the modal's "Eliminar" button. Closes the modal and runs what askDelete left pending. The
+// outcome arrives asynchronously through the deleter's done callback; the modal closes immediately so a slow
+// transport cannot leave the user staring at a dead dialog.
 func (v *CrudView) confirmDeleteAction() {
-	if v.mode.Get() == string(modeDeleting) {
-		if deleter, ok := v.Presenter.(view.Deleter); ok && v.list != nil {
-			ids := v.list.CheckedIDs()
-			if len(ids) > 0 {
-				deleter.Delete(ids, func(err error) {
-					if err != nil {
-						Log(err.Error())
-						if v.notifier != nil {
-							v.notifyError(actionDelete, err)
-						}
-					} else {
-						v.setMode(modeNormal)
-						v.Reload(nil)
-						if v.notifier != nil {
-							v.notifier.Notify(msgtype.Success, "Eliminado con éxito", view.Auto())
-						}
-					}
-					if v.OnDeleted != nil {
-						v.OnDeleted(ids, err)
-					}
-				})
+	run := v.deleteRun
+	v.deleteRun = nil
+	v.confirmDelete.Close()
+	if run != nil {
+		run()
+	}
+}
+
+// deleteMarked removes the rows marked in delete mode, in one call (view.Deleter is variadic: never a half-applied
+// loop).
+func (v *CrudView) deleteMarked() {
+	deleter, ok := v.deleter()
+	if !ok || v.list == nil {
+		return
+	}
+	ids := v.list.CheckedIDs()
+	if len(ids) == 0 {
+		return
+	}
+	deleter.Delete(ids, func(err error) {
+		if err != nil {
+			Log(err.Error())
+			if v.notifier != nil {
+				v.notifyError(actionDelete, err)
+			}
+		} else {
+			v.setMode(modeNormal)
+			v.Reload(nil)
+			if v.notifier != nil {
+				v.notifier.Notify(msgtype.Success, "Eliminado con éxito", view.Auto())
 			}
 		}
-	} else {
-		id := v.deleteID.Get()
-		if deleter, ok := v.Presenter.(view.Deleter); ok && id != "" {
-			v.deleteAction(deleter, id)
+		if v.OnDeleted != nil {
+			v.OnDeleted(ids, err)
 		}
-	}
-	v.confirmDelete.Close()
+	})
 }
 
 // SetOptions sets the choices of the form's select, radio group or datalist
@@ -631,6 +658,12 @@ func itemChanged(prev []model.Item, cur model.Item) bool {
 	return true // newly created record
 }
 
+// New starts a new record in the form, as the «+» button does (Config.NewRecord fills it): a screen that knows the
+// person is about to write one opens it for them, such as a booking with no visit yet.
+func (v *CrudView) New() {
+	v.newAction()
+}
+
 // SelectID opens the record matching id in the form (used by the D14 result card's "View" button).
 func (v *CrudView) SelectID(id string) {
 	if v.Presenter == nil || id == "" {
@@ -655,8 +688,10 @@ func (v *CrudView) selectAction(it model.Item) {
 	v.canDelete.Set(it.ID != "")
 	if it.ID != "" {
 		v.composing.Set(false) // picking an existing row abandons any new-record draft
+		v.draft = nil
 	}
 	rec := v.Presenter.Select(it.ID)
+	v.loadChosenDetail(rec)
 	if v.form != nil {
 		_ = v.form.LoadValues(rec) // nil record → LoadValues resets; not an error
 	}
@@ -679,10 +714,14 @@ func (v *CrudView) newAction() {
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.Presenter.Deselect()
+	v.draft = v.Presenter.Record()
+	if v.NewRecord != nil {
+		v.draft = v.NewRecord()
+	}
 	v.showChildren()
 	if v.form != nil {
 		if v.NewRecord != nil {
-			_ = v.form.LoadValues(v.NewRecord())
+			_ = v.form.LoadValues(v.draft)
 		} else {
 			v.form.Reset()
 		}
@@ -708,7 +747,7 @@ func (v *CrudView) newAction() {
 // deselects, clears the form, drops the draft — and returns the button to
 // "+". Deliberately does NOT call Form.Focus(): cancelling must leave nothing
 // selected/focused (standard behavior, see the view/conformance
-// "cancel_clears_focus" clause) — unlike newAction/editAction, which enter an
+// "cancel_clears_focus" clause) — unlike newAction, which enters an
 // editable state and focus the first field on purpose.
 func (v *CrudView) undoAction() {
 	v.clearSelection()
@@ -754,6 +793,7 @@ func (v *CrudView) setMode(m crudMode) {
 }
 
 func (v *CrudView) clearSelection() {
+	v.draft = nil
 	v.setMode(modeNormal)
 	v.selected.Set("")
 	v.canDelete.Set(false)
@@ -765,6 +805,7 @@ func (v *CrudView) clearSelection() {
 	if v.Presenter != nil {
 		v.Presenter.Deselect()
 	}
+	v.loadChosenDetail(nil)
 	v.showChildren()
 	if v.form != nil {
 		v.form.Reset() // also clears the tracked FocusedFieldID()
@@ -815,7 +856,7 @@ func (v *CrudView) toggleAction() {
 		v.undoAction()
 		return
 	}
-	if _, ok := v.Presenter.(view.Saver); !ok {
+	if _, ok := v.saver(); !ok {
 		return
 	}
 	v.newAction()
@@ -833,7 +874,7 @@ func (v *CrudView) toggleAction() {
 // new-record draft into the edit of the record it created (when the presenter
 // can update; otherwise the form starts a fresh record).
 func (v *CrudView) saveAction(saver view.Saver) {
-	if !v.form.IsDirty() {
+	if !v.form.IsDirty() && !v.oneRowWaits() {
 		return
 	}
 	record := v.Presenter.Record()
@@ -877,7 +918,7 @@ func (v *CrudView) saveAction(saver view.Saver) {
 			v.composing.Set(false)
 			// The record now exists (Save filled its id): what the person types next updates IT. Without an
 			// Updater there is no way to change it, so the form starts a fresh record as before.
-			_, canUpdate := v.Presenter.(view.Updater)
+			_, canUpdate := v.updater()
 			if id := record.Item().ID; canUpdate && id != "" {
 				v.selected.Set(id)
 				v.Presenter.Select(id) // the presenter edits the record it just created: its children hang from it
@@ -965,8 +1006,9 @@ func (v *CrudView) reportSave(err error) {
 			v.notifyError(lang.Text("save"), err)
 		}
 	} else {
-		if v.notifier != nil {
-			v.notifier.Notify(msgtype.Success, "Guardado con éxito", view.Auto())
+		view.NotifySaved(v.notifier)
+		for _, f := range v.afterSave {
+			f()
 		}
 	}
 	if v.OnSaved != nil {
@@ -1005,7 +1047,9 @@ func (v *CrudView) autoSaveAction() {
 		return
 	}
 	if err := v.form.Validate(); err != nil {
-		if v.notifier != nil {
+		// A new draft that is not complete yet is not a failed save: it saves itself once valid, and a field holding a
+		// wrong value already shows its own error. Only a saved record that turns invalid gets the notice.
+		if v.notifier != nil && v.selected.Get() != "" {
 			v.notifyError(lang.Text("save"), err)
 		}
 		if v.OnSaved != nil {
@@ -1018,12 +1062,12 @@ func (v *CrudView) autoSaveAction() {
 		return
 	}
 	if id := v.selected.Get(); id != "" && !v.composing.Get() {
-		if updater, ok := v.Presenter.(view.Updater); ok {
+		if updater, ok := v.updater(); ok {
 			v.updateOneAction(updater, id)
 			return
 		}
 	}
-	if saver, ok := v.Presenter.(view.Saver); ok {
+	if saver, ok := v.saver(); ok {
 		v.saveAction(saver)
 	}
 }
@@ -1177,8 +1221,7 @@ func (v *CrudView) bulkDeleteAction() {
 		label = fmt.Sprintf("%d %s", len(ids), lang.Translate("records").String())
 	}
 	v.deleteID.Set("")
-	v.deleteLabel.Set(label)
-	v.confirmDelete.Open()
+	v.askDelete(label, v.deleteMarked)
 }
 
 // bulkEditAction patches the marked rows with ONLY the fields the user
@@ -1201,7 +1244,7 @@ func (v *CrudView) bulkEditAction() {
 		Log("crudview: bulk edit with no changed fields")
 		return
 	}
-	updater, ok := v.Presenter.(view.Updater)
+	updater, ok := v.updater()
 	if !ok {
 		return
 	}
@@ -1267,8 +1310,36 @@ func (v *CrudView) Render() *Element {
 	// The module's description is not drawn here: it opens from the header's
 	// help (i) as a message (platformd), so the form starts at its first field.
 	boxContent := Div().Set(clsBoxContent.AsAttr())
+	if detail, ok := v.renderChosenDetail(); ok {
+		boxContent.Child(detail)
+	}
 	if v.Form != nil {
-		boxContent.Child(v.Form)
+		if v.isChosenOnly() {
+			boxContent.Child(
+				Div().Set(clsChosenForm.AsAttr()).
+					BindStateFunc(widget.Open, func() bool { return v.selected.Get() != "" }).
+					Child(v.Form),
+			)
+		} else {
+			// A child the record holds once takes the place of its fields (but those KeptBesideChild): its fields come
+			// first, the kept ones after them.
+			for _, r := range v.oneRows {
+				boxContent.Child(r.Render())
+			}
+			boxContent.Child(v.Form)
+		}
+	} else {
+		for _, r := range v.oneRows {
+			boxContent.Child(r.Render())
+		}
+	}
+	for _, r := range v.reports {
+		if own := r.Render(); own != nil {
+			boxContent.Child(own)
+		}
+	}
+	if bar, ok := v.renderChosenActions(); ok {
+		boxContent.Child(bar)
 	}
 	for _, c := range v.children {
 		boxContent.Child(c.Render())
@@ -1355,10 +1426,11 @@ func (v *CrudView) Render() *Element {
 		// leaves selection mode — but its "+" state goes disabled without a
 		// Saver (see its disabled bind). Editing ONE loaded record is not
 		// gated: it rides Saver via autoSaveAction.
-		_, hasSaver := v.Presenter.(view.Saver)
-		_, hasDeleter := v.Presenter.(view.Deleter)
-		_, hasUpdater := v.Presenter.(view.Updater)
-		readOnly := !hasSaver && !hasDeleter && !hasUpdater
+		_, hasSaver := v.saver()
+		_, hasDeleter := v.deleter()
+		_, hasUpdater := v.updater()
+		canBulkEdit := hasUpdater && !v.isChosenOnly()
+		readOnly := !hasSaver && !hasDeleter && !canBulkEdit
 
 		toggle := Button().Set(clsBtnCrud.AsAttr()).
 			Attr("name", "cv-crudtoggle").
@@ -1391,7 +1463,7 @@ func (v *CrudView) Render() *Element {
 		footer := Div().Set(clsFooter.AsAttr()).
 			BindStateFunc(widget.Open, func() bool { return v.mode.Get() == string(modeDeleting) })
 
-		if _, ok := v.Presenter.(view.Deleter); ok {
+		if _, ok := v.deleter(); ok {
 			btnDelete := Button().Set(clsBtnCrudDelete.AsAttr()).
 				Attr("name", "cv-cruddelete").
 				// Shown while deleting (the commit button) OR, in normal mode,
@@ -1440,7 +1512,7 @@ func (v *CrudView) Render() *Element {
 			footer.Child(toggle)
 		}
 
-		if _, ok := v.Presenter.(view.Updater); ok {
+		if canBulkEdit {
 			btnEdit := Button().Set(clsBtnCrudEdit.AsAttr()).
 				Attr("name", "cv-crudedit").
 				// Shown while editing (the apply button) OR, in normal mode,
@@ -1543,9 +1615,40 @@ func (v *CrudView) hasControls() bool {
 	return ok && len(actioner.Actions()) > 0
 }
 
-// showChildren makes every child table follow the presenter's selected record.
+// showChildren makes every child table follow the presenter's selected record (or the new draft).
 func (v *CrudView) showChildren() {
-	for _, c := range v.children {
-		c.show()
+	if v.recordStored != nil {
+		v.recordStored.Set(v.Presenter.Selected() != "")
 	}
+	var rec model.Model = v.draft
+	if id := v.Presenter.Selected(); id != "" {
+		rec = v.Presenter.Select(id)
+	}
+	for _, c := range v.children {
+		c.show(rec)
+	}
+	for _, r := range v.oneRows {
+		r.show(rec)
+	}
+}
+
+// oneRowWaits says whether a child the record holds once was changed on the draft: the draft is saved untouched, its
+// fields being the ones the screen filled.
+func (v *CrudView) oneRowWaits() bool {
+	for _, r := range v.oneRows {
+		if r.pending {
+			return true
+		}
+	}
+	return false
+}
+
+// showsOneRow says whether the record on screen shows a child it holds once: its own fields are hidden then.
+func (v *CrudView) showsOneRow() bool {
+	for _, r := range v.oneRows {
+		if r.shown.Get() {
+			return true
+		}
+	}
+	return false
 }

@@ -55,7 +55,7 @@ func fetchRoutes(url string) func(done func(router.RouteTable, error)) {
 				done(router.RouteTable{}, err)
 				return
 			}
-			if resp.Status == 403 {
+			if resp.Status == 401 || resp.Status == 403 {
 				done(router.RouteTable{}, Err(lang.Translate("you need permission to view the API").String()))
 				return
 			}

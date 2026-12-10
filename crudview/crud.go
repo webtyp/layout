@@ -2,6 +2,7 @@ package crudview
 
 import (
 	"webtyp.com/components/searchbar"
+	"webtyp.com/document"
 	"webtyp.com/dom"
 	"webtyp.com/fmt"
 	"webtyp.com/form"
@@ -65,6 +66,15 @@ type Config struct {
 	// Called once per "+", and it must return a FRESH record every time: a
 	// shared instance would carry the previous draft's edits into the next one.
 	NewRecord func() model.Model
+
+	// Can says whether the signed-in person may do action on resource (view.BrowserDeps.Can, view.User.Can): the
+	// view offers only the actions it allows — create, edit and delete on the record and on its child tables. nil
+	// offers none of them (closed by default): the list still shows and opens.
+	Can func(resource model.Resource, action model.Action) bool
+
+	// Documents draws the printable documents the record and its children describe (view.PrintableRecord): the app's
+	// engines and letterhead (view.BrowserDeps.Documents). Required when one does; nil otherwise.
+	Documents *document.Catalog
 }
 
 // New builds the renderer around an already-constructed Presenter. It generates the form from
@@ -84,9 +94,13 @@ func New(cfg Config) (*CrudView, error) {
 	// audit log) legitimately has no form: the view runs in standalone mode.
 	_, canSave := cfg.Presenter.(view.Saver)
 	_, canUpdate := cfg.Presenter.(view.Updater)
+	hasChosen := false
+	if ca, ok := cfg.Presenter.(view.ChosenActioner); ok && len(ca.ChosenButtons()) > 0 {
+		hasChosen = true
+	}
 	f, err := form.New(cfg.ParentID, cfg.Presenter.Record(), cfg.IDs)
 	if err != nil {
-		if canSave || canUpdate {
+		if canSave || (canUpdate && !hasChosen) {
 			return nil, err
 		}
 		f = nil
@@ -132,23 +146,62 @@ func New(cfg Config) (*CrudView, error) {
 		// here, so there is exactly one place that decision lives.
 		List:          cfg.List,
 		OnAfterReload: cfg.OnAfterReload,
+		can:           cfg.Can,
 	}
 
 	// The child tables the record shows in its form (model.Field.ShownInParentForm): drawn under the fields.
-	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs, v.notifyError)
+	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.notifyError)
 	if err != nil {
 		return nil, err
 	}
 	v.children = children
+	for _, c := range children {
+		c.askDelete = v.askDelete // the ✕ of a row asks first, with the screen's one confirmation
+	}
+	oneRows, err := newOneRowSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.notifyError)
+	if err != nil {
+		return nil, err
+	}
+	// The documents the screen prints: the record's own first, then each one-row child's (view.PrintableRecord).
+	v.recordStored = dom.NewBool(false)
+	selected := cfg.Presenter.Selected
+	if src, ok := recordSource(v, v.recordStored); ok {
+		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.notifyError)
+		if err != nil {
+			return nil, err
+		}
+		v.reports = append(v.reports, rp)
+		v.afterSave = append(v.afterSave, rp.changed)
+	}
+	for _, r := range oneRows {
+		r.saveParent = v.autoSaveAction
+		src, ok := rowSource(r)
+		if !ok {
+			continue
+		}
+		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.notifyError)
+		if err != nil {
+			return nil, err
+		}
+		r.saved = rp.changed
+		v.reports = append(v.reports, rp)
+	}
+	v.oneRows = oneRows
+	if f != nil && len(oneRows) > 0 {
+		f.OnlyKeptBesideChild(v.showsOneRow)
+	}
 
 	// Form is a Component interface: assign it only when there is a form, or a
 	// typed nil would read as "has a form" in Render.
 	if f != nil {
 		v.Form = f
 		// Auto-save: every field commit (blur/change) persists immediately — see
-		// docs/ROADMAP.md "Save: auto-save". Only wired when the presenter can save;
-		// autoSaveAction is a no-op otherwise.
-		f.OnFieldChange(func() { v.autoSaveAction() })
+		// docs/ROADMAP.md "Save: auto-save". On a chosen-only screen (ChosenButtons
+		// without Saver) editable fields are inputs for the chosen button, not
+		// auto-saved on blur.
+		if !(hasChosen && !canSave) {
+			f.OnFieldChange(func() { v.autoSaveAction() })
+		}
 		// A file field (input.FileKind): each file dropped or picked is a new record of the entity, with the
 		// form's other fields (ARCHITECTURE D46); view sends it with the transport's router.FileSender.
 		if fs, ok := cfg.Presenter.(view.FileSaver); ok {

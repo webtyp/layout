@@ -36,7 +36,7 @@ func TestCrudView_Reload_ReportsErrorViaOnLoadError(t *testing.T) {
 	p := view.New(fb, &Device{})
 
 	var gotErr error
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		OnLoadError: func(err error) {
 			gotErr = err
@@ -57,7 +57,7 @@ func TestCrudView_Reload_ReportsErrorViaOnLoadError(t *testing.T) {
 func TestCrudView_Reload_ShowsTheFailureToThePerson(t *testing.T) {
 	p := view.New(&conformance.FakeLister{Err: Err("presenter list failed")}, &Device{})
 	n := &mockNotifier{}
-	v := &CrudView{Presenter: p}
+	v := &CrudView{can: everyoneCan, Presenter: p}
 	v.UseNotifier(n)
 	v.Init(&mockCtx{})
 	v.Activate()

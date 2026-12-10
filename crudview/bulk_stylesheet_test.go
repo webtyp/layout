@@ -15,7 +15,7 @@ import (
 func TestActionGrowsInsteadOfFillingTheRow(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -35,7 +35,7 @@ func TestActionGrowsInsteadOfFillingTheRow(t *testing.T) {
 func TestFooterButtonsShareTheControlHeight(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -62,7 +62,7 @@ func TestFooterButtonsShareTheControlHeight(t *testing.T) {
 func TestDeleteButtonTurnsRedOnlyWhileDeleting(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}
@@ -96,7 +96,7 @@ func TestDeleteButtonTurnsRedOnlyWhileDeleting(t *testing.T) {
 func TestFooterButtonsCentreTheirGlyphWhenRevealed(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Form:      html.Div(),
 	}

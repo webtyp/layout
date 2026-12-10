@@ -61,7 +61,7 @@ func TestCrudView_SearchAsksTheServer(t *testing.T) {
 	}
 	p := view.New(lister, &Device{})
 	filter := &fakeFilter{}
-	v := &CrudView{Presenter: p, Filter: filter}
+	v := &CrudView{can: everyoneCan, Presenter: p, Filter: filter}
 	v.Init(&fakeCtx{})
 	v.Activate()
 
@@ -105,7 +105,7 @@ func TestCrudView_ShowMoreAppendsTheNextPage(t *testing.T) {
 	}
 	p := view.New(lister, &Device{})
 	filter := &fakeFilter{}
-	v := &CrudView{Presenter: p, Filter: filter}
+	v := &CrudView{can: everyoneCan, Presenter: p, Filter: filter}
 	v.Init(&fakeCtx{})
 	v.Activate()
 
@@ -153,7 +153,7 @@ func TestCrudView_ReloadDoesNotSearchTwice(t *testing.T) {
 		page: view.Page{First: view.All},
 	}
 	p := view.New(lister, &Device{})
-	v := &CrudView{Presenter: p}
+	v := &CrudView{can: everyoneCan, Presenter: p}
 	v.Init(&fakeCtx{})
 
 	v.Reload(func(err error) {

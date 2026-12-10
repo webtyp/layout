@@ -353,6 +353,26 @@ The high-level pattern for constructing a CRUD view is `crudview.New(Config)`. T
 - A select/radio/datalist fed by another table (a room's floor) gets its choices automatically from the field's `Ref`/`Options` which follow their source presenter live via `CrudView.SetOptions(fieldName, opts...)`.
 - The `OnAfterReload func(list ListView)` hook runs at the end of `Reload()`, right after the list widget has been repopulated via `filter()`. It passes only the concrete `ListView` instance constructed by `Config.List`, adhering to the minimal API surface principle (items do not need to be passed separately as they are accessible directly via `list.Items()`).
 
+#### Child tables in the form
+
+A child whose foreign key is `model.Field.ShownInParentForm` is drawn under the parent's fields (`children.go`): a list
+of rows, or tiles and a viewer when its rows are files. A child that is also `OneRowPerParent` is one record, not a
+list (`onerow.go`):
+
+- Its fields **replace** the parent's while the record on screen shows it, except those marked
+  `model.Field.KeptBesideChild`, drawn after the child's (`form.Form.OnlyKeptBesideChild`); the replaced ones keep
+  their values. The parent decides with
+  `model.ChildChooser` (a consultation shows its own fields; a procedure shows its report); without it every child shows.
+- A new parent that shows such a child is a draft: the row is shown started from it (`model.StartsFromParent`) and
+  nothing is saved until the first change, which saves the parent and then creates the row with what the form holds.
+  After that every change is auto-saved, field by field, like the parent.
+- Every record that prints a document (`view.PrintableRecord`) — the record on screen itself and each such row — adds
+  a tile named by its `DocumentName()` to the file tiles, the record's first (`report.go`). A tap draws
+  `Document(parent, photos)` (`parent` nil for the record itself) with the record's pictures through `Config.Documents`
+  (`view.BrowserDeps.Documents`) and shows the PDF in the files' viewer. While it is open, any save of its record or
+  change of the pictures redraws it 500 ms after the last one. The tiles show once the record is saved. A printable
+  record without `Config.Documents` is a `New` error.
+
 #### Principle: Standard-shaped tests
 
 As a policy established in this layer (C4), no public high-level API should be published without a consumer-shaped test (like `crudview/consumer_test.go`) validating the entire integration of forms, models, and transport logic within this library.
@@ -401,3 +421,5 @@ A `platformd.UIModule` that reads the server's route table (`GET /_routes`,
 - **Never public in production:** the permission map of a service is a map of what to attack.
   Mount `MountIntrospection(...).Requires("api_explorer", model.Read)` and show the module only to
   roles that hold that permission.
+
+A child table whose rows are not files lists its rows and adds one with «Add» when its presenter saves; rows are never edited there. Every child follows the record's `model.ChildChooser`.

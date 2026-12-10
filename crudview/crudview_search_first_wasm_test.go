@@ -18,7 +18,7 @@ func (*searchFirstDevice) ListsOnlyAfterSearch() bool { return true }
 func TestCrudView_Wasm_SearchFirstSaysTypeToSearch(t *testing.T) {
 	fb := &conformance.FakeLister{PageSize: view.Page{First: 0, Size: 20}}
 	p := view.New(fb, &searchFirstDevice{}, view.WithTitle("Wasm Test"), view.WithEmpty("No items msg"))
-	v := &CrudView{Presenter: p}
+	v := &CrudView{can: everyoneCan, Presenter: p}
 	v.Init(&mockCtxWasm{})
 	v.Reload(nil)
 

@@ -30,7 +30,7 @@ func TestRowClick_WritesDataSelected(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	v := &CrudView{Presenter: p}
+	v := &CrudView{can: everyoneCan, Presenter: p}
 	v.Init(&mockCtxWasm{})
 	v.SetID("cv")
 	v.Reload(nil)

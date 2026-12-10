@@ -49,7 +49,7 @@ func fetchReport(url string) func(done func(erd.Report, error)) {
 				done(erd.Report{}, err)
 				return
 			}
-			if resp.Status == 403 {
+			if resp.Status == 401 || resp.Status == 403 {
 				done(erd.Report{}, Err(lang.Translate("no access to", "database diagram").String()))
 				return
 			}

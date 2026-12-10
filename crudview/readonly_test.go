@@ -54,7 +54,7 @@ func (l *listOnly) List(_ crud.ReadArgs, done func([]view.Record, error)) { done
 // A read-only presenter over a widget-less record is a standalone list.
 func TestReadOnlyWithoutWidgets_IsAStandaloneList(t *testing.T) {
 	p := view.New(&listOnly{rows: []view.Record{&AuditRow{Id: "1", What: "applied"}}}, &AuditRow{})
-	v, err := New(Config{ParentID: "audit", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "audit", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestReadOnlyWithoutWidgets_IsAStandaloneList(t *testing.T) {
 // An editable presenter over a widget-less record still fails loudly.
 func TestEditableWithoutWidgets_FailsLoudly(t *testing.T) {
 	p := view.New(&conformance.FakeLister{}, &AuditRow{})
-	if _, err := New(Config{ParentID: "audit", Presenter: p, IDs: testIDs}); err == nil {
+	if _, err := New(Config{Can: everyoneCan, ParentID: "audit", Presenter: p, IDs: testIDs}); err == nil {
 		t.Fatal("an editable presenter over a record without widgets must fail in New")
 	}
 }

@@ -17,7 +17,7 @@ func TestMenu_ViewAsListsModuleUses(t *testing.T) {
 			},
 		},
 	}
-	menu, err := app.BuildMenu(nil, nil, func(model.Resource) bool { return true }, tools)
+	menu, err := app.BuildMenu(nil, nil, func(model.Resource, model.Action) bool { return true }, tools)
 	if err != nil {
 		t.Fatal(err)
 	}

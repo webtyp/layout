@@ -40,7 +40,7 @@ func mountBulk(t *testing.T, withUpdate bool) (*CrudView, view.Lister, js.Value)
 
 	// Through New(), not a bare struct literal: New is what builds the real
 	// form from the record's schema, and bulk edit is nothing without it.
-	v, err := New(Config{ParentID: "cv-bulk-root", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "cv-bulk-root", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -85,6 +85,7 @@ func TestBulkDelete_ShipsEveryCheckedIDInOneCall(t *testing.T) {
 		t.Fatalf("expected 2 rows checked after two clicks, got %v", got)
 	}
 
+	v.bulkDeleteAction() // 🗑: asks first
 	v.confirmDeleteAction()
 
 	if len(lsd.deleted) != 2 {
@@ -164,6 +165,7 @@ func TestBulkDelete_OnDeletedReceivesEveryID(t *testing.T) {
 		gotErr = err
 	}
 
+	v.bulkDeleteAction() // 🗑: asks first
 	v.confirmDeleteAction()
 
 	if !called {

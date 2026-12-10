@@ -32,8 +32,8 @@ func TestCrudView_OtherScreenSaveShowsHere(t *testing.T) {
 	p1 := view.New(b1, &Device{})
 	p2 := view.New(b2, &Device{})
 
-	v1, _ := New(Config{ParentID: "v1", Presenter: p1, IDs: testIDs})
-	v2, _ := New(Config{ParentID: "v2", Presenter: p2, IDs: testIDs})
+	v1, _ := New(Config{Can: everyoneCan, ParentID: "v1", Presenter: p1, IDs: testIDs})
+	v2, _ := New(Config{Can: everyoneCan, ParentID: "v2", Presenter: p2, IDs: testIDs})
 
 	v1.Init(&fakeCtx{})
 	v1.Activate()

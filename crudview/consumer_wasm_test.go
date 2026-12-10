@@ -21,7 +21,7 @@ func TestConsumer_Wasm_Render(t *testing.T) {
 		view.WithTitle("Custom Search Title"),
 		view.WithSearchPlaceholder("Custom Search..."))
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-wasm-id",
 		Presenter: p,
 		IDs:       testIDs,

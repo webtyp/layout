@@ -47,7 +47,7 @@ func (c *countingLister) List(args crud.ReadArgs, done func([]view.Record, error
 func newActionView(t *testing.T, fl *conformance.FakeLister) (*CrudView, *countingLister) {
 	t.Helper()
 	cl := &countingLister{FakeLister: fl}
-	v, err := New(Config{ParentID: "actions", Presenter: view.New(cl, &Device{}), IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "actions", Presenter: view.New(cl, &Device{}), IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

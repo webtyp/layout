@@ -42,7 +42,7 @@ func fakeListBackend() *conformance.FakeLister {
 // side card's bands, and the focus a phone follows — and paints no card or frame of its own.
 func TestCrudView_GivesItsCardsToTheChassis(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Filter:    &fakeFilter{},
 	}
@@ -69,7 +69,7 @@ func TestCrudView_GivesItsCardsToTheChassis(t *testing.T) {
 // The Filter slot lands in the aside's controls band.
 func TestCrudView_FilterSlotIsRendered(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 		Filter:    &fakeFilter{},
 	}
@@ -89,7 +89,7 @@ func TestCrudView_FilterSlotIsRendered(t *testing.T) {
 // No Filter paints no controls band at all — and no search input either.
 func TestCrudView_NoFilterPaintsNoControlsBand(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v := &CrudView{Presenter: p}
+	v := &CrudView{can: everyoneCan, Presenter: p}
 	v.Init(&fakeCtx{})
 
 	html := screenHTML(v)
@@ -105,7 +105,7 @@ func TestCrudView_NoFilterPaintsNoControlsBand(t *testing.T) {
 func TestCrudView_FilterableDrivesTheList(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
 	f := &fakeFilter{}
-	v := &CrudView{Presenter: p, Filter: f}
+	v := &CrudView{can: everyoneCan, Presenter: p, Filter: f}
 	v.Init(&fakeCtx{})
 	v.Activate()
 
@@ -130,7 +130,7 @@ func TestCrudView_FilterableDrivesTheList(t *testing.T) {
 // presenter's placeholder.
 func TestCrudView_NewInstallsADefaultFilter(t *testing.T) {
 	p := view.New(fakeListBackend(), &Device{})
-	v, err := New(Config{ParentID: "compose", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "compose", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

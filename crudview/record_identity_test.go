@@ -5,6 +5,7 @@ import (
 
 	"webtyp.com/crud"
 	"webtyp.com/model"
+	"webtyp.com/msgtype"
 	"webtyp.com/view"
 )
 
@@ -90,7 +91,7 @@ func (b *memoryBackend) Delete(ids []string, done func(error)) {
 func newIdentityView(t *testing.T, backend *memoryBackend) *CrudView {
 	t.Helper()
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "identity", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "identity", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("crudview.New: %v", err)
 	}
@@ -302,7 +303,7 @@ func (b *laterBackend) answer() {
 // backend answers later.
 func TestRecordIdentity_EditedValueShowsInItsRow(t *testing.T) {
 	b := &laterBackend{memoryBackend: memoryBackend{rows: []Device{{Id: "a1", Name: "Alpha", Ip: "10.0.0.1"}}}}
-	v, err := New(Config{ParentID: "edit", Presenter: view.New(b, &Device{}), IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "edit", Presenter: view.New(b, &Device{}), IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -337,7 +338,7 @@ func (b *updatingBackend) Update(ids []string, rec model.Model, fields []string,
 func TestRecordIdentity_CreateThenKeepFillingUpdatesTheCreated(t *testing.T) {
 	backend := &updatingBackend{memoryBackend: &memoryBackend{}}
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "identity", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "identity", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +391,7 @@ func TestRecordIdentity_FastSecondFieldWaitsForInFlightCreate(t *testing.T) {
 	// once the create returns with its id, the queued field updates THAT record.
 	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "async-create", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "async-create", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -428,7 +429,7 @@ func TestRecordIdentity_CreateSecondRecordClearsPreviousRecord(t *testing.T) {
 	// zero the shared record before SyncValues so stale fields (like ServerOnly id/updated_at) never leak.
 	backend := &updatingBackend{memoryBackend: &memoryBackend{}}
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "second-create", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "second-create", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -461,7 +462,7 @@ func TestRecordIdentity_CreateSecondRecordClearsPreviousRecord(t *testing.T) {
 func TestRecordIdentity_CloseWhileCreatingKeepsQueuedField(t *testing.T) {
 	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "close-while-creating", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "close-while-creating", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -503,7 +504,7 @@ func containsField(fields []string, name string) bool {
 func TestRecordIdentity_OpenRowShowsTheSaveThatLands(t *testing.T) {
 	backend := &memoryBackend{rows: []Device{{Id: "d1", Name: "Monday", Ip: "10.0.0.1"}}}
 	p := view.New(backend, &Device{})
-	v, err := New(Config{ParentID: "open-row-refresh", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "open-row-refresh", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -528,5 +529,73 @@ func TestRecordIdentity_OpenRowShowsTheSaveThatLands(t *testing.T) {
 	}
 	if shown.Name != "Tuesday" {
 		t.Fatalf("a form with edits of its own keeps them, got name %q", shown.Name)
+	}
+}
+
+// A new draft saves itself once it is complete: before that, moving between fields shows no «Could not save» — the
+// person has not reached the empty field yet (each field shows its own error when it holds a wrong value).
+func TestRecordIdentity_IncompleteDraftWaitsWithoutAWarning(t *testing.T) {
+	backend := &memoryBackend{}
+	v := newIdentityView(t, backend)
+	rec := &recordingNotifier{}
+	v.UseNotifier(rec)
+
+	v.newAction()
+	v.form.SetValues("ip", "10.0.0.1") // name, required, still empty
+	v.autoSaveAction()
+	if backend.saveCalls != 0 || len(rec.entries) != 0 {
+		t.Fatalf("an incomplete draft waits in silence: saves %d, notices %+v", backend.saveCalls, rec.entries)
+	}
+
+	v.form.SetValues("name", "Alpha")
+	v.autoSaveAction()
+	if backend.saveCalls != 1 {
+		t.Fatalf("the complete draft saves: want 1 save, got %d", backend.saveCalls)
+	}
+}
+
+// A saved record that turns invalid still says so: that is a save that failed, not a draft being written.
+func TestRecordIdentity_InvalidSavedRecordWarns(t *testing.T) {
+	backend := &memoryBackend{rows: []Device{{Id: "a1", Name: "Alpha", Ip: "10.0.0.1"}}}
+	v := newIdentityView(t, backend)
+	rec := &recordingNotifier{}
+	v.UseNotifier(rec)
+
+	v.selectAction(model.Item{ID: "a1"})
+	v.form.SetValues("name", "Bad-Name")
+	v.autoSaveAction()
+	if len(rec.entries) != 1 || rec.entries[0].kind != msgtype.Error {
+		t.Fatalf("want one error notice, got %+v", rec.entries)
+	}
+}
+
+// Without Config.Can nobody signed in may change anything: the view offers no create, edit or delete (closed by
+// default); with it, each action follows what the person may do.
+func TestRecordIdentity_ActionsFollowWhatThePersonMayDo(t *testing.T) {
+	backend := &memoryBackend{}
+	p := view.New(backend, &Device{})
+	closed, err := New(Config{ParentID: "closed", Presenter: p, IDs: testIDs})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, ok := closed.saver(); ok {
+		t.Error("nil Can: no create")
+	}
+	if _, ok := closed.updater(); ok {
+		t.Error("nil Can: no edit")
+	}
+	if _, ok := closed.deleter(); ok {
+		t.Error("nil Can: no delete")
+	}
+	createsOnly := func(_ model.Resource, a model.Action) bool { return a == model.Read || a == model.Create }
+	v, err := New(Config{ParentID: "creates", Presenter: p, IDs: testIDs, Can: createsOnly})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, ok := v.saver(); !ok {
+		t.Error("Create allowed: create offered")
+	}
+	if _, ok := v.deleter(); ok {
+		t.Error("Delete not allowed: no delete")
 	}
 }

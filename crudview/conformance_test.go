@@ -12,7 +12,7 @@ import (
 func TestViewConformance(t *testing.T) {
 	conformance.Run(t, conformance.Factory{
 		New: func(t *testing.T, p view.Presenter) conformance.Driver {
-			v, err := New(Config{ParentID: "conformance", Presenter: p, IDs: testIDs})
+			v, err := New(Config{Can: everyoneCan, ParentID: "conformance", Presenter: p, IDs: testIDs})
 			if err != nil {
 				t.Fatalf("crudview.New: %v", err)
 			}
@@ -54,7 +54,7 @@ func TestViewConformance(t *testing.T) {
 					}
 				},
 				New:    func() { v.newAction() },
-				Edit:   func(id string) { v.editAction(id) },
+				Edit:   func(id string) { editRecord(v, id) },
 				Cancel: func() { v.undoAction() },
 				FocusedFieldID: func() string {
 					if v.form == nil {
@@ -94,4 +94,13 @@ func cardLabels(v *CrudView) []string {
 		labels = append(labels, it.Label)
 	}
 	return labels
+}
+
+// editRecord is what the conformance suite's "edit_focuses_first_field" clause drives: the record is loaded and its
+// first field takes the focus, synchronously (see newAction for why focus is never deferred).
+func editRecord(v *CrudView, id string) {
+	v.selectAction(model.Item{ID: id})
+	if v.form != nil {
+		v.form.Focus()
+	}
 }

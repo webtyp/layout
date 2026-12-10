@@ -9,7 +9,6 @@ import (
 	"webtyp.com/lang"
 	"webtyp.com/layout/login"
 	"webtyp.com/layout/platformd"
-	"webtyp.com/model"
 	"webtyp.com/unixid"
 	"webtyp.com/view"
 )
@@ -62,6 +61,7 @@ type session struct {
 	signedIn   bool
 	entries    []view.Entry
 	platform   *platformd.Platform
+	check      *peripheralCheck // nil when no screen offers the camera
 }
 
 func (s *session) Render() *Element {
@@ -71,7 +71,11 @@ func (s *session) Render() *Element {
 	case !s.signedIn:
 		return Div().Class("spa-root").Child(entryScreen(lang.Text(s.name), s.entries))
 	}
-	return Div().Class("spa-root").Child(s.platform.Render())
+	root := Div().Class("spa-root").Child(s.platform.Render())
+	if s.check != nil {
+		root.Child(s.check.dialog)
+	}
+	return root
 }
 
 // appBrand is the app's name and logo as the chassis' header and drawer read them.
@@ -96,7 +100,7 @@ func buildSession(s view.Session, tools Tools) *session {
 	menu, err := buildMenu(
 		s.Screens,
 		ids,
-		func(r model.Resource) bool { return user.Can(r, model.Read) },
+		user.Can,
 		tools,
 		s.Notices,
 	)
@@ -116,14 +120,17 @@ func buildSession(s view.Session, tools Tools) *session {
 		tools.Assistant.BindOpenRecord(menu.OpenRecord)
 	}
 
+	check := newPeripheralCheck(menu)
 	p := &platformd.Platform{
 		Brand:     appBrand{name: s.Name},
 		Modules:   menu.Modules,
+		Sync:      s.Sync,
 		User:      userIdentity{user: user},
 		Assistant: tools.Assistant,
+		UserRows:  check.rows,
 		UserActions: func() Component {
 			return Button().Text(lang.Translate(textLogOut).String()).
-				Class(string(usermenu.NameUserMenu.Class(usermenu.PartAction))).
+				Set(usermenu.NameUserMenu.Class(usermenu.PartAction).AsAttr()).
 				OnClick(func(Event) {
 					if signOut != nil {
 						signOut()
@@ -142,6 +149,6 @@ func buildSession(s view.Session, tools Tools) *session {
 
 	return &session{
 		name: s.Name, serverDown: s.ServerDown, signedIn: user.ID != "",
-		entries: s.Entries, platform: p,
+		entries: s.Entries, platform: p, check: check,
 	}
 }

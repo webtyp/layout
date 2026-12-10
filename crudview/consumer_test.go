@@ -205,7 +205,7 @@ func (f *fakeNoWidgetsSaver) NewRecord() view.Record                    { return
 
 func TestConsumer_NewNoWidgets(t *testing.T) {
 	p := &fakeNoWidgetsSaver{&fakeNoWidgetsPresenter{record: &DeviceNoWidgets{}}}
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -224,7 +224,7 @@ func TestConsumer_ListOp(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -254,7 +254,7 @@ func TestConsumer_ListRendersCards(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -284,7 +284,7 @@ func TestConsumer_SelectPopulatesForm(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -341,7 +341,7 @@ func TestConsumer_SaveWithFormData(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -401,7 +401,7 @@ func TestConsumer_SaveInvalidForm(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -455,7 +455,7 @@ func TestConsumer_DeleteSelected(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -509,7 +509,7 @@ func TestConsumer_DeleteNoSelection(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -556,7 +556,7 @@ func TestConsumer_ListErrorPropagated(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -587,7 +587,7 @@ func TestConsumer_SearchFiltering(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -638,7 +638,7 @@ func TestConsumer_NoLockGating(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{ParentID: "my-id", Presenter: p, IDs: testIDs}
+	cfg := Config{Can: everyoneCan, ParentID: "my-id", Presenter: p, IDs: testIDs}
 	v, err := New(cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -658,11 +658,11 @@ func TestConsumer_NoLockGating(t *testing.T) {
 		t.Error("expected selecting a row to leave the form editable (no lock), got disabled fields")
 	}
 
-	// editAction (kept for the conformance driver): also editable, always.
-	v.editAction("12")
+	// editRecord (the conformance driver): also editable, always.
+	editRecord(v, "12")
 	html = v.form.Render().String()
 	if fmt.Contains(html, "disabled") {
-		t.Error("expected editAction to leave the form editable")
+		t.Error("expected editRecord to leave the form editable")
 	}
 
 	// Re-select the same row (simulating a fresh row click): still editable.
@@ -692,7 +692,7 @@ func TestConsumer_DeleteRequiresConfirmation(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{ParentID: "my-id", Presenter: p, IDs: testIDs}
+	cfg := Config{Can: everyoneCan, ParentID: "my-id", Presenter: p, IDs: testIDs}
 	v, err := New(cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -737,7 +737,7 @@ func TestConsumer_NewFlipsToggleActive(t *testing.T) {
 	}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{ParentID: "my-id", Presenter: p, IDs: testIDs}
+	cfg := Config{Can: everyoneCan, ParentID: "my-id", Presenter: p, IDs: testIDs}
 	v, err := New(cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -772,7 +772,7 @@ func TestConsumer_NewRecord_SeedsForm(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -805,7 +805,7 @@ func TestConsumer_NewRecord_NilDefault(t *testing.T) {
 	fb := &conformance.FakeLister{}
 	p := view.New(fb, &Device{})
 
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -835,7 +835,7 @@ func TestConsumer_NewRecord_ReturnsFreshInstance(t *testing.T) {
 	p := view.New(fb, &Device{})
 
 	n := 0
-	cfg := Config{
+	cfg := Config{Can: everyoneCan,
 		ParentID:  "my-id",
 		Presenter: p,
 		IDs:       testIDs,
@@ -872,7 +872,7 @@ func TestConsumer_NewRecord_FromPresenter(t *testing.T) {
 	p := view.New(&conformance.FakeLister{}, &Device{}, view.WithNewRecord(func() view.Record {
 		return &Device{Name: "From Module"}
 	}))
-	v, err := New(Config{ParentID: "my-id", Presenter: p, IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "my-id", Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

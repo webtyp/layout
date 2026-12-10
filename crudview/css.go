@@ -56,6 +56,41 @@ func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
 		Part(widget.Part("child-hint"),
 			widgetstyle.As(widgetstyle.Subtle),
 		).
+		// The tiles of a child's file field (children.go arrangeTiles): a whole row of the zone's grid, holding the
+		// strip (whose grid takes «Camera», «File» and the files). «Camera» is a tile like «File»; on, it is filled
+		// amber (open), the way a pressed toggle reads.
+		Part(widget.Part("child-tiles"),
+			widgetstyle.SpanFull(),
+		).
+		Part(widget.Part("child-camera"),
+			widgetstyle.Button(widgetstyle.Inset),
+			widgetstyle.Width(widgetstyle.Full),
+			widgetstyle.MediaBox(widgetstyle.AspectSquare),
+			widgetstyle.CenterContent(),
+			widgetstyle.Round(widgetstyle.RadiusMd),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+		).
+		When(widget.Open, widget.Part("child-camera"), widgetstyle.As(widgetstyle.Accent)).
+		Part(widget.Part("child-camera-face"),
+			widgetstyle.Stack(widgetstyle.Space1),
+			widgetstyle.CenterContent(),
+		).
+		Part(widget.Part("child-camera-icon"),
+			widgetstyle.IconBox(widgetstyle.IconMd),
+		).
+		// The viewer of the record's files (viewer.go): a fixed box above the tiles, so a new photo or an open
+		// file never moves the form; its ✕ is the file viewer's or the camera's own, in their top-right corner.
+		// A file's pane is at most half the screen, so the first row of tiles stays in view under it (the camera
+		// caps its own picture the same way).
+		Part(widget.Part("child-viewer"),
+			widgetstyle.Stack(widgetstyle.Space1),
+		).
+		Part(widget.Part("child-viewer-pane"),
+			widgetstyle.MediaBox(widgetstyle.Aspect4x3),
+			widgetstyle.Width(widgetstyle.Full),
+			widgetstyle.Capped(widgetstyle.ExtentHalf),
+			widgetstyle.CenterSelf(),
+		).
 		Part(widget.Part("list"),
 			widgetstyle.As(widgetstyle.Inset),
 			widgetstyle.Pad(cardInset),
@@ -276,6 +311,33 @@ func (v *CrudView) RenderSheet() *widgetstyle.Sheet {
 		// command, not the footer's Primary create/delete bar.
 		Part(widget.Part("action-bar-btn"),
 			widgetstyle.Button(widgetstyle.Secondary),
+		).
+		// Chosen-record detail, optional widget form and action buttons (chosen.go).
+		Part(widget.Part("chosen-detail"),
+			widgetstyle.Stack(widgetstyle.Space2),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("chosen-field"),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+		).
+		Part(widget.Part("chosen-label"),
+			widgetstyle.As(widgetstyle.Subtle),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+		).
+		Part(widget.Part("chosen-value"),
+			widgetstyle.Pad(widgetstyle.Space1),
+		).
+		Part(widget.Part("chosen-form"),
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.Space2),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("chosen-actions"),
+			widgetstyle.Row(widgetstyle.Space2),
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, formGap),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("chosen-action-btn"),
+			widgetstyle.Button(widgetstyle.Primary),
 		).
 		When(widget.Open, widget.Part("action-new"),
 			widgetstyle.RevealedBy(widget.Open),

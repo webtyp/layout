@@ -152,7 +152,7 @@ func buildTryPanel(r router.RouteRecord) *Element {
 			}
 
 			statusText := Sprintf("%d", resp.Status)
-			if resp.Status == 403 {
+			if resp.Status == 401 || resp.Status == 403 {
 				rolesStr := lang.Translate("nobody").String()
 				if len(r.Roles) > 0 {
 					rolesStr = joinStrings(r.Roles, ", ")

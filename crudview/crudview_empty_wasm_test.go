@@ -24,7 +24,7 @@ func TestCrudView_Wasm_EmptyDisplays(t *testing.T) {
 		view.WithEmpty("No items msg"),
 	)
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 	}
 	v.Init(&mockCtxWasm{})
@@ -63,7 +63,7 @@ func TestCrudView_Wasm_EmptyDisplays_BothEmpty(t *testing.T) {
 	}
 	p := view.New(fb, &Device{}, view.WithTitle("Wasm Test"))
 
-	v := &CrudView{
+	v := &CrudView{can: everyoneCan,
 		Presenter: p,
 	}
 	v.Init(&mockCtxWasm{})

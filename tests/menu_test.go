@@ -46,7 +46,7 @@ func TestBuildMenu_InvalidScreenIsAnError(t *testing.T) {
 		},
 	}
 	ids := testIDGen{}
-	_, err := app.BuildMenu(screens, ids, func(r model.Resource) bool { return true }, app.Tools{})
+	_, err := app.BuildMenu(screens, ids, func(r model.Resource, _ model.Action) bool { return true }, app.Tools{})
 	if err == nil {
 		t.Fatal("expected error for leaf screen without Permission, got nil")
 	}
@@ -67,7 +67,7 @@ func TestBuildMenu_LeafVisibleByItsPermission(t *testing.T) {
 	}
 	ids := testIDGen{}
 
-	allowsService := func(r model.Resource) bool { return string(r) == "service" }
+	allowsService := func(r model.Resource, _ model.Action) bool { return string(r) == "service" }
 	m, err := app.BuildMenu(screens, ids, allowsService, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestBuildMenu_LeafVisibleByItsPermission(t *testing.T) {
 		t.Error("expected CanView('x') to be true when allows returns true")
 	}
 
-	allowsFalse := func(r model.Resource) bool { return false }
+	allowsFalse := func(r model.Resource, _ model.Action) bool { return false }
 	m2, err := app.BuildMenu(screens, ids, allowsFalse, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestBuildMenu_GroupHasNoOwnPermission(t *testing.T) {
 	}
 	ids := testIDGen{}
 
-	m, err := app.BuildMenu(screens, ids, func(r model.Resource) bool { return string(r) == "a" }, app.Tools{})
+	m, err := app.BuildMenu(screens, ids, func(r model.Resource, _ model.Action) bool { return string(r) == "a" }, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestBuildMenu_DescriptionFromPresenter(t *testing.T) {
 	}
 	ids := testIDGen{}
 
-	m, err := app.BuildMenu(screens, ids, func(r model.Resource) bool { return true }, app.Tools{})
+	m, err := app.BuildMenu(screens, ids, func(r model.Resource, _ model.Action) bool { return true }, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestBuildMenu_CardScreenVisibleByPermission(t *testing.T) {
 	}
 	ids := testIDGen{}
 
-	m, err := app.BuildMenu(screens, ids, func(r model.Resource) bool { return true }, app.Tools{})
+	m, err := app.BuildMenu(screens, ids, func(r model.Resource, _ model.Action) bool { return true }, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 	}
 	ids := testIDGen{}
 
-	allows := func(r model.Resource) bool { return string(r) == string(router.ResourceIntrospection) }
+	allows := func(r model.Resource, _ model.Action) bool { return string(r) == string(router.ResourceIntrospection) }
 	m, err := app.BuildMenu(screens, ids, allows, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 	}
 
 	// with allows true only for erd.ResourceSchema:
-	allowsSchema := func(r model.Resource) bool { return r == erd.ResourceSchema }
+	allowsSchema := func(r model.Resource, _ model.Action) bool { return r == erd.ResourceSchema }
 	mSchema, err := app.BuildMenu(screens, ids, allowsSchema, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
@@ -241,7 +241,7 @@ func TestBuildMenu_AddsDevToolsLast(t *testing.T) {
 		t.Error("expected CanView for api explorer to be false when allows only for schema")
 	}
 
-	allowsFalse := func(r model.Resource) bool { return false }
+	allowsFalse := func(r model.Resource, _ model.Action) bool { return false }
 	m2, _ := app.BuildMenu(screens, ids, allowsFalse, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer()), schemaview.Screen(schemaview.FromServer())}})
 	if m2.CanView(string(router.ResourceIntrospection)) {
 		t.Error("expected CanView for api explorer to be false when allows returns false")
@@ -310,7 +310,7 @@ func TestBuildMenu_SelectFollowsSource(t *testing.T) {
 		{ID: "service", Label: "Services", Icon: "laptop", Permission: "serv", Presenter: servPres},
 	}
 
-	app.BuildMenu(screens, testIDGen{}, func(r model.Resource) bool { return true }, app.Tools{})
+	app.BuildMenu(screens, testIDGen{}, func(r model.Resource, _ model.Action) bool { return true }, app.Tools{})
 
 	// simulate a name change
 	specPres.(view.Saver).Save([]model.Model{&testSpecialty{Id: "s1", Name: "Surgeon"}}, func(error) {})
@@ -337,14 +337,14 @@ func TestBuildMenu_SelectWithoutSourceFails(t *testing.T) {
 		{ID: "service", Label: "Services", Icon: "laptop", Permission: "serv", Presenter: view.New(&localFakeLister{}, &testServiceMissing{})},
 	}
 
-	_, err := app.BuildMenu(screens, testIDGen{}, func(r model.Resource) bool { return true }, app.Tools{})
+	_, err := app.BuildMenu(screens, testIDGen{}, func(r model.Resource, _ model.Action) bool { return true }, app.Tools{})
 	if err == nil || !strings.Contains(err.Error(), "a field takes its options from a model no screen lists") {
 		t.Fatalf("expected error containing 'a field takes its options from a model no screen lists', got %v", err)
 	}
 }
 
 func TestBuildMenu_NoTools_NoGroup(t *testing.T) {
-	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{})
+	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource, model.Action) bool { return true }, app.Tools{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -356,7 +356,7 @@ func TestBuildMenu_NoTools_NoGroup(t *testing.T) {
 }
 
 func TestBuildMenu_OnlyAPI(t *testing.T) {
-	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer())}})
+	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource, model.Action) bool { return true }, app.Tools{Screens: []layout.DevScreen{apiexplorer.Screen(apiexplorer.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +370,7 @@ func TestBuildMenu_OnlyAPI(t *testing.T) {
 }
 
 func TestBuildMenu_OnlyDatabase(t *testing.T) {
-	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource) bool { return true }, app.Tools{Screens: []layout.DevScreen{schemaview.Screen(schemaview.FromServer())}})
+	m, err := app.BuildMenu(nil, testIDGen{}, func(model.Resource, model.Action) bool { return true }, app.Tools{Screens: []layout.DevScreen{schemaview.Screen(schemaview.FromServer())}})
 	if err != nil {
 		t.Fatal(err)
 	}

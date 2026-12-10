@@ -62,7 +62,7 @@ func TestFileUpload_DroppedFileGoesToTheFileSaver(t *testing.T) {
 	t.Cleanup(func() { root.Set("innerHTML", "") })
 
 	lister := &scanLister{}
-	v, err := New(Config{ParentID: "cv-file", Presenter: view.New(lister, &Scan{VisitId: "v7"}), IDs: testIDs})
+	v, err := New(Config{Can: everyoneCan, ParentID: "cv-file", Presenter: view.New(lister, &Scan{VisitId: "v7"}), IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

@@ -65,7 +65,9 @@ func (m *chatModule) Steps() []platformd.Step { return nil }
 | `Brand` | `Brand` | Mark + name at the header's leading slot; it is the "go home" control. Optional. |
 | `User` | `Identity` | The logged-in identity. Required — header and drawer are built from it. |
 | `UserActions` | `func() Component` | Factory for the app's actions in the user menu (sign-out, site picker). The theme control is built in. One instance per surface. Optional. |
+| `UserRows` | `func() []usermenu.Row` | Factory for the app's rows of the user menu (icon, label, detail, what choosing does), drawn like the theme and language rows: the peripheral check, a demo's cases. Optional. |
 | `Status` | `func() Component` | Factory for what the app says about itself now (connection state, a new version waiting), at the header right before the user menu. Optional. |
+| `Sync` | `view.Sync` | This device's offline work (`view.Session.Sync`): header and drawer bubble, tray of refused changes, and save placement. Optional. |
 | `Modules` | `[]UIModule` | Registered modules, in nav-rail order. |
 | `CanView` | `func(resource string) bool` | Filters which modules the shell presents. `nil` shows all. |
 | `DefaultID` | `string` | `ModelName()` of the module shown initially. Empty = the first viewable one. |
