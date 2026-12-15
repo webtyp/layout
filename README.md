@@ -16,7 +16,7 @@ Permanent documentation only — plans and stages live outside the README and ar
 
 ## Theming — surface vs tint vs inherited ink
 
-A consumer sets the palette in one place, `config/css.go`, and may express the
+A consumer sets the palette in one place, `config/buildassets/css.go`, and may express the
 primary colour either way — layouts must render correctly under both:
 
 - **solid** — `css.Set(css.ColorPrimary, "#…")` rewrites `--color-primary`;
