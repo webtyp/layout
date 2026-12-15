@@ -201,7 +201,7 @@ presenter, each on the capability it needs:
 
 Editing ONE loaded record is **not** a footer affordance and not gated on
 `Updater` — it rides `Saver.Save` via `autoSaveAction`. `✏` is the *bulk* entry
-point only. See `docs/BULK_ACTIONS_MASTER_PLAN.md` §4.
+point only. See `docs/BULK_ACTIONS.md`.
 
 ## RevealedBy + an icon child → the part needs a flow
 
