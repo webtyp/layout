@@ -29,6 +29,7 @@ var (
 	clsDrawerPanel      = NamePlatform.Class("drawer-panel")
 	clsAppName          = NamePlatform.Class("app-name")
 	clsDrawerIdentity   = NamePlatform.Class("drawer-identity")
+	clsDrawerSync       = NamePlatform.Class("drawer-sync")
 	clsDrawerBrand      = NamePlatform.Class("drawer-brand")
 	clsBrand            = NamePlatform.Class("brand")
 	clsBrandMark        = NamePlatform.Class("brand-mark")
@@ -176,8 +177,10 @@ type Platform struct {
 	// Sync is this device's offline work (view.Session.Sync): the chassis shows its bubble in the header and the
 	// drawer, its tray of refused changes, and says where each save landed. nil = every change goes straight to the
 	// server and nothing is shown.
-	Sync     view.Sync
-	syncView *syncView
+	Sync             view.Sync
+	ServerConnection view.ServerConnection // whether the server answers now (D23); nil = never shown
+	syncView         *syncView
+	reconnecting     *reconnectingNotice
 
 	// Assistant — optional in-browser AI assistant handed in already built (D5, api-harness rule 9).
 	// Trigger renders immediately to the left of "(i)" in the header; Panel renders beside the stage.
@@ -301,8 +304,11 @@ func (p *Platform) Init(ctx Ctx) {
 	p.helpSlot = NewNodes()
 	p.helpPanel = NewNodes()
 	p.alertStrip = NewNodes()
+	if p.ServerConnection != nil && p.reconnecting == nil {
+		p.reconnecting = newReconnectingNotice(p.ServerConnection)
+	}
 	if p.Sync != nil && p.syncView == nil { // once: the subscription lives as long as the page
-		p.syncView = newSyncView(p.Sync, func(t msgtype.Type, msg string) { p.Notify(t, msg, Auto()) })
+		p.syncView = newSyncView(p.Sync, p.ServerConnection, func(t msgtype.Type, msg string) { p.Notify(t, msg, Auto()) })
 	}
 
 	for _, m := range p.Modules {
@@ -692,6 +698,9 @@ func (p *Platform) Render() *Element {
 
 	right := Div().Set(clsHeaderRight.AsAttr()).
 		OnClick(func(e Event) { e.StopPropagation() })
+	if p.reconnecting != nil {
+		right.Child(p.reconnecting.render())
+	}
 	if p.syncView != nil {
 		right.Child(p.syncView.button())
 		header.Child(p.syncView.dialog) // in the header, not the right group: the right group is hidden on a phone
@@ -996,8 +1005,11 @@ func (p *Platform) Render() *Element {
 	// Wrapped in a part this package can switch off: the component's own class
 	// belongs to the component, and the shell needs somewhere to say "not on a
 	// wide screen, where the header already has one".
+	if p.reconnecting != nil {
+		drawerPanel.Child(Div().Set(clsDrawerSync.AsAttr()).Child(p.reconnecting.render()))
+	}
 	if p.syncView != nil {
-		drawerPanel.Child(p.syncView.button())
+		drawerPanel.Child(Div().Set(clsDrawerSync.AsAttr()).Child(p.syncView.button()))
 	}
 	if p.User != nil {
 		drawerPanel.Child(Div().Set(clsDrawerIdentity.AsAttr()).Child(p.userMenu()))

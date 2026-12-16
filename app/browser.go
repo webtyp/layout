@@ -13,8 +13,10 @@ import (
 )
 
 var (
-	textLogOut     = lang.Text("Log out")
-	textServerDown = lang.Text("The server did not answer. Check the connection and reload the page.")
+	textLogOut          = lang.Text("Log out")
+	textRegisterPasskey = lang.Text("Register passkey")
+	textServerDown      = lang.Text("The server did not answer. Check the connection and reload the page.")
+	textCouldNotStart   = lang.Text("The app could not start on this device. Reload the page; if it happens again, tell the administrator.")
 )
 
 // defaultIdleSeconds locks an idle session when the Session does not say.
@@ -22,7 +24,7 @@ const defaultIdleSeconds = 30 * 60
 
 // New is the layout an app hands to browser.Run: it draws the Session that appkit built.
 //
-//	func main() { browser.Run(config.App, screens.Browser, layoutapp.New(devtools.Menu())) }
+//	func main() { browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu())) }
 func New(tools Tools) view.Layout { return appLayout{tools: tools} }
 
 type appLayout struct{ tools Tools }
@@ -55,9 +57,9 @@ func entryScreen(title lang.Text, entries []view.Entry) *Element {
 // session is one of three exclusive screens, chosen once from the Session.
 type session struct {
 	Element
-	name       string
-	serverDown bool
-	signedIn   bool
+	name     string
+	blocked  view.Blocked
+	signedIn bool
 	entries    []view.Entry
 	platform   *platformd.Platform
 	check      *peripheralCheck // nil when no screen offers the camera
@@ -65,8 +67,10 @@ type session struct {
 
 func (s *session) Render() *Element {
 	switch {
-	case s.serverDown:
+	case s.blocked == view.ServerDidNotAnswer:
 		return Div().Class("spa-root").Child(P().Text(lang.Translate(textServerDown).String()))
+	case s.blocked == view.CouldNotStart:
+		return Div().Class("spa-root").Child(P().Text(lang.Translate(textCouldNotStart).String()))
 	case !s.signedIn:
 		return Div().Class("spa-root").Child(entryScreen(lang.Text(s.name), s.entries))
 	}
@@ -121,20 +125,40 @@ func buildSession(s view.Session, tools Tools) *session {
 
 	check := newPeripheralCheck(menu)
 	p := &platformd.Platform{
-		Brand:     appBrand{name: s.Name},
-		Modules:   menu.Modules,
-		Sync:      s.Sync,
-		User:      userIdentity{user: user},
+		Brand:            appBrand{name: s.Name},
+		Modules:          menu.Modules,
+		Sync:             s.Sync,
+		ServerConnection: s.ServerConnection,
+		User:             userIdentity{user: user},
 		Assistant: tools.Assistant,
 		UserRows:  check.rows,
 		UserActions: func() Component {
-			return Button().Text(lang.Translate(textLogOut).String()).
+			out := Button().Text(lang.Translate(textLogOut).String()).
 				Set(usermenu.NameUserMenu.Class(usermenu.PartAction).AsAttr()).
 				OnClick(func(Event) {
 					if signOut != nil {
 						signOut()
 					}
 				})
+			if s.SecondFactor == nil {
+				return out
+			}
+			code := NewString("")
+			enroll := Div().Child(
+				NewElement("input").Attr("type", "text").Attr("placeholder", "00000-00000").Bind(code).
+					OnInput(func(e Event) { code.Set(e.TargetValue()) }),
+				Button().Text(lang.Translate(textRegisterPasskey).String()).
+					Set(usermenu.NameUserMenu.Class(usermenu.PartAction).AsAttr()).
+					OnClick(func(Event) {
+						s.SecondFactor.Enroll(code.Get(), func(err error) {
+							if err == nil {
+								Navigate("")
+							}
+						})
+					}),
+				out,
+			)
+			return enroll
 		},
 		CanView:       menu.CanView,
 		OnScreenShown: tellScreenWatchers(s.Screens, tools.ScreenWatchers),
@@ -147,7 +171,7 @@ func buildSession(s view.Session, tools Tools) *session {
 	}
 
 	return &session{
-		name: s.Name, serverDown: s.ServerDown, signedIn: user.ID != "",
+		name: s.Name, blocked: s.Blocked, signedIn: user.ID != "",
 		entries: s.Entries, platform: p, check: check,
 	}
 }

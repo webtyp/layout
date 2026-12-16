@@ -41,8 +41,9 @@ const (
 // and one for the drawer over the same signals, the tray of refused changes, and the messages when the connection
 // comes back. Its signals change from the sync goroutine.
 type syncView struct {
-	src    view.Sync
-	notify func(t msgtype.Type, msg string)
+	src        view.Sync
+	connection view.ServerConnection
+	notify     func(t msgtype.Type, msg string)
 
 	label, detail, count *SignalString
 	shown, refusedNow    *SignalBool
@@ -59,8 +60,8 @@ type syncView struct {
 	selected string
 }
 
-func newSyncView(src view.Sync, notify func(msgtype.Type, string)) *syncView {
-	v := &syncView{src: src, notify: notify,
+func newSyncView(src view.Sync, connection view.ServerConnection, notify func(msgtype.Type, string)) *syncView {
+	v := &syncView{src: src, connection: connection, notify: notify,
 		label: NewString(""), detail: NewString(""), count: NewString(""),
 		shown: NewBool(false), refusedNow: NewBool(false), reason: NewString(""), keeps: NewBool(true)}
 	v.tray = &inboxlist.InboxList{Empty: textNoRefused, OnSelect: v.choose}
@@ -131,6 +132,10 @@ func (v *syncView) show(s view.SyncStatus) {
 		label := lang.Translate(s.Refused, plural(s.Refused, textChangeRefused, textChangesRefused)).String()
 		v.set(label, label, fmt.Sprint(s.Refused), true, true)
 	case !s.Online:
+		if v.connection != nil && !v.connection.IsConnected() {
+			v.set("", "", "", false, false)
+			return
+		}
 		label := lang.Translate(textOffline).String()
 		if s.LastSync > 0 {
 			label = lang.Translate(textOfflineSince, time.MachineZone().Clock(s.LastSync.Unix())).String()
