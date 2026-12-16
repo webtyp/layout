@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"webtyp.com/json"
+	"webtyp.com/model"
+	"webtyp.com/router"
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
 )
@@ -14,6 +17,34 @@ import (
 type searchFirstDevice struct{ Device }
 
 func (*searchFirstDevice) ListsOnlyAfterSearch() bool { return true }
+
+type searchFirstDeviceList []*searchFirstDevice
+
+func (l *searchFirstDeviceList) Len() int               { return len(*l) }
+func (l *searchFirstDeviceList) At(i int) model.Fielder { return (*l)[i] }
+func (l *searchFirstDeviceList) Allow() model.Action {
+	return model.Read | model.Create | model.Update
+}
+func (l *searchFirstDeviceList) DecodeFields(_ model.FieldReader) {}
+func (l *searchFirstDeviceList) IsNil() bool                      { return l == nil }
+func (l *searchFirstDeviceList) Append() model.Fielder {
+	item := &searchFirstDevice{}
+	*l = append(*l, item)
+	return item
+}
+
+type searchFirstCaller struct{}
+
+func (c *searchFirstCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(err error)) {
+	if op.Action == model.Create && into != nil {
+		_ = json.Decode([]byte(`{"id":"d1","name":"Ana Rojas","ip":"10.0.0.1"}`), into)
+	}
+	if done != nil {
+		done(nil)
+	}
+}
+
+func (c *searchFirstCaller) Dispatch(router.Operation, model.Encodable) {}
 
 func TestCrudView_Wasm_SearchFirstSaysTypeToSearch(t *testing.T) {
 	fb := &conformance.FakeLister{PageSize: view.Page{First: 0, Size: 20}}
@@ -36,8 +67,12 @@ func TestCrudView_Wasm_SearchFirstSaysTypeToSearch(t *testing.T) {
 }
 
 func TestCrudView_Wasm_SearchFirstCreatedRecordAppearsInList(t *testing.T) {
-	fb := &conformance.FakeLister{PageSize: view.Page{First: 0, Size: 20}}
-	p := view.New(fb, &searchFirstDevice{}, view.WithTitle("Wasm Test"), view.WithEmpty("No items msg"))
+	lister := view.NewCallerLister(
+		view.NewRecords().Caller(&searchFirstCaller{}),
+		view.Ops{Module: "m", Page: view.Page{First: 0, Size: 20, More: true}},
+		func() model.TableSlice { return &searchFirstDeviceList{} },
+	)
+	p := view.New(lister, &searchFirstDevice{}, view.WithTitle("Wasm Test"), view.WithEmpty("No items msg"))
 	v, err := New(Config{Can: everyoneCan, Presenter: p, IDs: testIDs})
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -48,10 +83,10 @@ func TestCrudView_Wasm_SearchFirstCreatedRecordAppearsInList(t *testing.T) {
 
 	v.New()
 	v.form.SetValues("name", "Ana Rojas", "ip", "10.0.0.1")
-	v.saveAction(fb)
+	v.autoSaveAction()
 
 	if items := v.list.Count(); items != 1 {
-		t.Fatalf("list.Count() = %d, want 1", items)
+		t.Fatalf("list.Count() = %d, want 1 (presenter items=%+v)", items, p.Items())
 	}
 	rendered := screenHTML(v)
 	if !strings.Contains(rendered, "Ana Rojas") {
