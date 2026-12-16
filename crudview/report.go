@@ -111,7 +111,7 @@ func newReportPreview(source printSource, selected func() string, files []*child
 	}
 	if p.files != nil {
 		p.viewer = p.files.viewer
-		p.files.extraTiles = append(p.files.extraTiles, p.tile())
+		p.files.extraTiles = append(p.files.extraTiles, p.tile)
 		p.files.afterPaint = append(p.files.afterPaint, p.changed)
 	} else {
 		p.viewer = newFileViewer(media.SmallerPhoto)

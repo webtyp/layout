@@ -68,7 +68,7 @@ type childSection struct {
 	painted int            // counts the paints, so a picture read for an earlier paint is dropped
 	save    view.FileSaver // keeps each photo the camera takes as a new row, like a dropped file
 
-	extraTiles []*Element // tiles other sections add after «File» (the «Report» of a printable row, report.go)
+	extraTiles []func() *Element // tiles other sections add after «File» (the «Report» of a printable row, report.go); built again each time the zone is laid out: an element has one parent
 	afterPaint []func()   // told after each paint of the rows: the report shown in the viewer is drawn again
 	// askDelete is the screen's delete confirmation (CrudView.askDelete): a row is removed only after it.
 	askDelete func(label string, run func())
@@ -220,7 +220,9 @@ func (s *childSection) arrangeTiles(picker *Element) *Element {
 	} else {
 		s.strip.TilesBefore = []*Element{picker}
 	}
-	s.strip.TilesBefore = append(s.strip.TilesBefore, s.extraTiles...)
+	for _, build := range s.extraTiles {
+		s.strip.TilesBefore = append(s.strip.TilesBefore, build())
+	}
 	return Div().Set(clsChildTiles.AsAttr()).Child(s.strip)
 }
 
