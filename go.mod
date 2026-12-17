@@ -4,12 +4,12 @@ go 1.27.4
 
 require (
 	webtyp.com/calendar v0.1.1
-	webtyp.com/components v0.8.99
+	webtyp.com/components v0.8.100
 	webtyp.com/crud v0.0.54
 	webtyp.com/css v0.4.44
 	webtyp.com/ddl v0.0.67
-	webtyp.com/document v0.0.6
-	webtyp.com/dom v0.13.42
+	webtyp.com/document v0.0.7
+	webtyp.com/dom v0.13.45
 	webtyp.com/erd v0.0.85
 	webtyp.com/events v0.1.23
 	webtyp.com/fetch v0.1.34
@@ -26,7 +26,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
 	webtyp.com/media v0.0.53
-	webtyp.com/model v0.2.36
+	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.32
 	webtyp.com/router v0.5.28
@@ -34,9 +34,9 @@ require (
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.132
+	webtyp.com/view v0.6.133
 	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.10
+	webtyp.com/widgetstyle v0.0.11
 )
 
 require (
@@ -53,19 +53,7 @@ require (
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/font v0.0.8 // indirect
 	webtyp.com/jsvalue v0.1.6 // indirect
-	webtyp.com/print v0.0.4 // indirect
+	webtyp.com/print v0.0.6 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
 	webtyp.com/storage v0.2.15 // indirect
 )
-
-replace webtyp.com/components => ../components
-
-replace webtyp.com/dom => ../dom
-
-replace webtyp.com/model => ../model
-
-replace webtyp.com/document => ../document
-
-replace webtyp.com/widgetstyle => ../widgetstyle
-
-replace webtyp.com/view => ../view
