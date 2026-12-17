@@ -399,8 +399,8 @@ func TestPlatform_IdleLock_DisabledByDefault(t *testing.T) {
 		Element: *Div()}
 	// Should not panic when IdleTimeout is 0 and OnIdle is nil
 	p.Init(NilCtx())
-	if p.idleTimer != nil {
-		t.Error("expected idleTimer to be nil when IdleTimeout is 0")
+	if p.idle != nil {
+		t.Error("expected idle guard to be nil when IdleTimeout is 0")
 	}
 }
 

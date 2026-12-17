@@ -210,6 +210,10 @@ type Platform struct {
 	// the logout route and reload.
 	OnIdle func()
 
+	// KeepAlive refreshes the server session while the user is genuinely active
+	// (including peripheral input reported via dom.ReportUserActivity). Optional.
+	KeepAlive func()
+
 	// OnScreenShown is told the ModelName() of each screen the person opens, after it is shown. Optional: layout/app
 	// passes it to the app's view.ScreenWatchers (an AI assistant, webtyp.com/webmcp).
 	OnScreenShown func(id string)
@@ -225,7 +229,7 @@ type Platform struct {
 	notificationsMobile *SignalNodes // mobile toasts (msg-stack under the hamburger)
 	navIcon             *SignalNodes
 	navStowed           *SignalBool
-	idleTimer           time.Timer
+	idle                *idleGuard
 	groupActiveIcons    []groupIconSlot
 	helpOpen            *SignalBool
 	helpSlot            *SignalNodes
@@ -348,6 +352,7 @@ func (p *Platform) Init(ctx Ctx) {
 	// en cualquier parte de la página. Se registra una sola vez — Init corre
 	// una sola vez por componente — así que no hace falta un flag "ya armado".
 	if p.IdleTimeout > 0 {
+		p.idle = newIdleGuard(p.IdleTimeout, p.OnIdle, p.KeepAlive)
 		OnUserActivity(p.activity)
 		p.activity() // abrir la app cuenta como presencia
 	}
@@ -429,16 +434,9 @@ func (p *Platform) activeIcon() svg.Icon {
 // activity rearms the idle timer; called from every presence signal. The timer runs on the interface's thread
 // (dom.AfterFunc), so it shares idleTimer with no lock; on the server, which has no live session, it never runs.
 func (p *Platform) activity() {
-	if p.IdleTimeout <= 0 {
-		return
+	if p.idle != nil {
+		p.idle.activity()
 	}
-	if p.idleTimer != nil {
-		p.idleTimer.Stop()
-	}
-	p.idleTimer, _ = AfterFunc(p.IdleTimeout*1000, func() {
-		p.idleTimer = nil
-		p.OnIdle()
-	})
 }
 
 // activeLabel returns the display label of the currently active module.
@@ -699,6 +697,9 @@ func (p *Platform) Render() *Element {
 		if p.connStatus.dialog != nil {
 			header.Child(p.connStatus.dialog) // in the header, not the right group: the right group is hidden on a phone
 		}
+	}
+	if p.idle != nil && p.idle.dialog != nil {
+		header.Child(p.idle.dialog)
 	}
 	if p.Status != nil {
 		right.Child(p.Status())

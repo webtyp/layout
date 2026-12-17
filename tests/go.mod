@@ -6,20 +6,20 @@ replace webtyp.com/layout => ..
 
 require (
 	webtyp.com/changelog v0.2.70
-	webtyp.com/components v0.8.101
+	webtyp.com/components v0.8.102
 	webtyp.com/crud v0.0.54
 	webtyp.com/css v0.4.44
 	webtyp.com/dbsync v0.3.118
 	webtyp.com/ddl v0.0.67
 	webtyp.com/devbrowser v0.6.48
-	webtyp.com/dom v0.13.45
+	webtyp.com/dom v0.13.46
 	webtyp.com/erd v0.0.85
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.20
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.192
+	webtyp.com/layout v0.3.193
 	webtyp.com/model v0.2.37
 	webtyp.com/orm v0.12.76
 	webtyp.com/router v0.5.28
@@ -28,7 +28,7 @@ require (
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.133
+	webtyp.com/view v0.6.134
 )
 
 require (
@@ -50,7 +50,7 @@ require (
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/font v0.0.8 // indirect
 	webtyp.com/form v0.4.95 // indirect
-	webtyp.com/gamepad v0.0.3 // indirect
+	webtyp.com/gamepad v0.0.4 // indirect
 	webtyp.com/icons v0.0.60 // indirect
 	webtyp.com/idempotency v0.1.35 // indirect
 	webtyp.com/image v0.1.30 // indirect
