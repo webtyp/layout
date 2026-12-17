@@ -19,7 +19,7 @@ require (
 	webtyp.com/form v0.4.95
 	webtyp.com/gamepad v0.0.4
 	webtyp.com/html v0.0.36
-	webtyp.com/icons v0.0.61
+	webtyp.com/icons v0.0.62
 	webtyp.com/image v0.1.30
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.13
@@ -31,7 +31,7 @@ require (
 	webtyp.com/preferences v0.0.35
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.63
-	webtyp.com/svg v0.3.46
+	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
 	webtyp.com/view v0.6.136
