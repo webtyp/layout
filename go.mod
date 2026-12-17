@@ -9,7 +9,7 @@ require (
 	webtyp.com/css v0.4.44
 	webtyp.com/ddl v0.0.68
 	webtyp.com/document v0.0.7
-	webtyp.com/dom v0.13.46
+	webtyp.com/dom v0.13.47
 	webtyp.com/erd v0.0.86
 	webtyp.com/events v0.1.23
 	webtyp.com/fetch v0.1.34
@@ -19,22 +19,22 @@ require (
 	webtyp.com/form v0.4.95
 	webtyp.com/gamepad v0.0.4
 	webtyp.com/html v0.0.36
-	webtyp.com/icons v0.0.60
+	webtyp.com/icons v0.0.61
 	webtyp.com/image v0.1.30
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.12
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/media v0.0.53
+	webtyp.com/media v0.0.54
 	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/preferences v0.0.34
+	webtyp.com/preferences v0.0.35
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.63
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.135
+	webtyp.com/view v0.6.136
 	webtyp.com/widget v0.6.61
 	webtyp.com/widgetstyle v0.0.11
 )
