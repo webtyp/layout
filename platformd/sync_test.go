@@ -101,6 +101,9 @@ func TestConnectionStatus_ReconnectingOnly(t *testing.T) {
 	if !v.shown.Get() || v.label.Get() != "Reconnecting…" || v.count.Get() != "" {
 		t.Fatalf("after disconnect: shown=%v label=%q count=%q", v.shown.Get(), v.label.Get(), v.count.Get())
 	}
+	if v.detail.Get() == "" || v.detail.Get() == v.label.Get() {
+		t.Fatalf("detail must add context beyond label: label=%q detail=%q", v.label.Get(), v.detail.Get())
+	}
 	conn.reconnect()
 	if v.shown.Get() || v.label.Get() != "" {
 		t.Fatalf("after reconnect: shown=%v label=%q", v.shown.Get(), v.label.Get())

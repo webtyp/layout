@@ -6,7 +6,7 @@ replace webtyp.com/layout => ..
 
 require (
 	webtyp.com/changelog v0.2.70
-	webtyp.com/components v0.8.100
+	webtyp.com/components v0.8.101
 	webtyp.com/crud v0.0.54
 	webtyp.com/css v0.4.44
 	webtyp.com/dbsync v0.3.118
@@ -19,7 +19,7 @@ require (
 	webtyp.com/input v0.2.20
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.191
+	webtyp.com/layout v0.3.192
 	webtyp.com/model v0.2.37
 	webtyp.com/orm v0.12.76
 	webtyp.com/router v0.5.28

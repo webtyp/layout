@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	webtyp.com/calendar v0.1.1
-	webtyp.com/components v0.8.100
+	webtyp.com/components v0.8.101
 	webtyp.com/crud v0.0.54
 	webtyp.com/css v0.4.44
 	webtyp.com/ddl v0.0.67

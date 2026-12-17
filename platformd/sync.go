@@ -19,19 +19,23 @@ import (
 )
 
 const (
-	textReconnecting     = lang.Text("Reconnecting…")
-	textOffline          = lang.Text("Offline")
-	textOfflineSince     = lang.Text("Offline since")
-	textSyncing          = lang.Text("Syncing")
-	textAllSynced        = lang.Text("All synced")
-	textSaved            = lang.Text("Saved")
-	textSavedHere        = lang.Text("Saved on this device")
-	textChange           = lang.Text("change")
-	textChanges          = lang.Text("changes")
-	textChangeSavedHere  = lang.Text("change saved on this device")
-	textChangesSavedHere = lang.Text("changes saved on this device")
-	textChangeRefused    = lang.Text("save could not be sent")
-	textChangesRefused   = lang.Text("saves could not be sent")
+	textReconnecting       = lang.Text("Reconnecting…")
+	textReconnectingDetail = lang.Text("Reconnecting to the server automatically. You can keep working.")
+	textOffline            = lang.Text("Offline")
+	textOfflineDetail      = lang.Text("Your changes are saved on this device and will be sent when the connection returns.")
+	textOfflineSince       = lang.Text("Offline since")
+	textSyncing            = lang.Text("Syncing")
+	textSyncingDetail      = lang.Text("Sending changes saved on this device…")
+	textAllSynced          = lang.Text("All synced")
+	textSaved              = lang.Text("Saved")
+	textSavedHere          = lang.Text("Saved on this device")
+	textChange             = lang.Text("change")
+	textChanges            = lang.Text("changes")
+	textChangeSavedHere    = lang.Text("change saved on this device")
+	textChangesSavedHere   = lang.Text("changes saved on this device")
+	textChangeRefused      = lang.Text("save could not be sent")
+	textChangesRefused     = lang.Text("saves could not be sent")
+	textRefusedDetail      = lang.Text("Click to review the changes the server could not accept.")
 	textRefusedTitle     = lang.Text("Could not send saved changes")
 	textRefusedExplain   = lang.Text("These changes were saved on this device, but the server could not accept them. Review the reason and dismiss them once resolved.")
 	textNoRefused        = lang.Text("No pending send errors")
@@ -163,12 +167,12 @@ func (v *connectionStatus) show(s view.SyncStatus) {
 	switch {
 	case s.Refused > 0:
 		label := lang.Translate(s.Refused, plural(s.Refused, textChangeRefused, textChangesRefused)).String()
-		v.set(label, label, fmt.Sprint(s.Refused), true, true)
+		v.set(label, lang.Translate(textRefusedDetail).String(), fmt.Sprint(s.Refused), true, true)
 	case !connected:
 		label := lang.Translate(textReconnecting).String()
-		detail, count := label, ""
+		detail, count := lang.Translate(textReconnectingDetail).String(), ""
 		if waiting != "" {
-			detail, count = label+": "+waiting, fmt.Sprint(s.Pending)
+			detail, count = detail+" "+waiting+".", fmt.Sprint(s.Pending)
 		}
 		v.set(label, detail, count, true, false)
 	case v.src != nil && !s.Online:
@@ -176,14 +180,18 @@ func (v *connectionStatus) show(s view.SyncStatus) {
 		if s.LastSync > 0 {
 			label = lang.Translate(textOfflineSince, time.MachineZone().Clock(s.LastSync.Unix())).String()
 		}
-		detail, count := label, ""
+		detail, count := lang.Translate(textOfflineDetail).String(), ""
 		if waiting != "" {
-			detail, count = label+": "+waiting, fmt.Sprint(s.Pending)
+			detail, count = waiting+". "+detail, fmt.Sprint(s.Pending)
 		}
 		v.set(label, detail, count, true, false)
 	case s.Pending > 0:
 		label := lang.Translate(textSyncing).String()
-		v.set(label, label+": "+waiting, fmt.Sprint(s.Pending), true, false)
+		detail := lang.Translate(textSyncingDetail).String()
+		if waiting != "" {
+			detail = waiting + " — " + detail
+		}
+		v.set(label, detail, fmt.Sprint(s.Pending), true, false)
 	default:
 		v.set("", "", "", false, false)
 	}
