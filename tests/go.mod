@@ -19,7 +19,7 @@ require (
 	webtyp.com/input v0.2.18
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.187
+	webtyp.com/layout v0.3.188
 	webtyp.com/model v0.2.35
 	webtyp.com/orm v0.12.73
 	webtyp.com/router v0.5.27

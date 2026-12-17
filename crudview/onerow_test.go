@@ -1,20 +1,30 @@
 package crudview
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"webtyp.com/document"
 	"webtyp.com/model"
+	"webtyp.com/msgtype"
 	"webtyp.com/view"
 )
 
-// printEngine is a document.Engine that keeps the last document it drew.
-type printEngine struct{ last *document.Doc }
+// printEngine is a document.Engine that keeps the last document it drew; with fails set it answers with that error,
+// as the PDF Worker does when it cannot draw (no fonts, a crash).
+type printEngine struct {
+	last  *document.Doc
+	fails error
+}
 
 func (e *printEngine) Supports(document.Retention, document.Paper) bool { return true }
 func (e *printEngine) Render(doc *document.Doc, done func(document.Rendered, error)) {
 	e.last = doc
+	if e.fails != nil {
+		done(document.Rendered{}, e.fails)
+		return
+	}
 	done(document.Rendered{Format: document.FormatPDF, Bytes: []byte("%PDF-1.7")}, nil)
 }
 
@@ -114,6 +124,21 @@ func TestOneRow_ReportDrawsTheDocumentWithTheLetterhead(t *testing.T) {
 	}
 	if got := engine.last.Blocks[0].Text + "|" + engine.last.Blocks[1].Text; got != "Panendoscopy|Normal mucosa" {
 		t.Errorf("the document holds the exam and its report, got %q", got)
+	}
+}
+
+// A document the engine cannot draw is never a silent viewer that does not open: the person sees why.
+func TestOneRow_ReportTheEngineCannotDrawShowsTheError(t *testing.T) {
+	engine := &printEngine{fails: errors.New("/pdf.wasm stopped: Roboto-Regular.ttf not found")}
+	caller := &examCaller{reports: []ExamReport{{Id: "r1", ExamId: "e1", Findings: "Normal mucosa"}}}
+	v := newExamView(t, caller, document.NewCatalog(document.Letterhead{}, engine))
+	rec := &recordingNotifier{}
+	v.UseNotifier(rec)
+	v.selectAction(model.Item{ID: "e1"})
+
+	v.reports[1].draw(true)
+	if len(rec.entries) != 1 || rec.entries[0].kind != msgtype.Error || !strings.Contains(rec.entries[0].msg, "Roboto-Regular.ttf not found") {
+		t.Fatalf("want one error notice carrying the engine's error, got %+v", rec.entries)
 	}
 }
 
