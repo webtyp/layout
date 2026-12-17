@@ -3,13 +3,13 @@ module webtyp.com/layout
 go 1.27.4
 
 require (
-	webtyp.com/calendar v0.1.0
+	webtyp.com/calendar v0.1.1
 	webtyp.com/components v0.8.99
-	webtyp.com/crud v0.0.51
+	webtyp.com/crud v0.0.52
 	webtyp.com/css v0.4.42
 	webtyp.com/ddl v0.0.66
 	webtyp.com/document v0.0.5
-	webtyp.com/dom v0.13.41
+	webtyp.com/dom v0.13.42
 	webtyp.com/erd v0.0.65
 	webtyp.com/events v0.1.22
 	webtyp.com/fetch v0.1.34
@@ -19,22 +19,22 @@ require (
 	webtyp.com/form v0.4.95
 	webtyp.com/gamepad v0.0.3
 	webtyp.com/html v0.0.36
-	webtyp.com/icons v0.0.58
+	webtyp.com/icons v0.0.59
 	webtyp.com/image v0.1.30
 	webtyp.com/input v0.2.18
 	webtyp.com/js v0.1.12
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/media v0.0.51
+	webtyp.com/media v0.0.52
 	webtyp.com/model v0.2.35
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.27
-	webtyp.com/router v0.5.26
+	webtyp.com/router v0.5.27
 	webtyp.com/rpc v0.2.60
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
-	webtyp.com/unixid v0.3.6
-	webtyp.com/view v0.6.129
+	webtyp.com/unixid v0.3.7
+	webtyp.com/view v0.6.130
 	webtyp.com/widget v0.6.61
 	webtyp.com/widgetstyle v0.0.8
 )
@@ -51,6 +51,6 @@ require (
 	webtyp.com/font v0.0.7 // indirect
 	webtyp.com/jsvalue v0.1.6 // indirect
 	webtyp.com/print v0.0.4 // indirect
-	webtyp.com/securityevent v0.0.10 // indirect
+	webtyp.com/securityevent v0.0.11 // indirect
 	webtyp.com/storage v0.2.14 // indirect
 )
