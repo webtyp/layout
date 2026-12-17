@@ -7,28 +7,28 @@ replace webtyp.com/layout => ..
 require (
 	webtyp.com/changelog v0.2.70
 	webtyp.com/components v0.8.102
-	webtyp.com/crud v0.0.54
+	webtyp.com/crud v0.0.55
 	webtyp.com/css v0.4.44
 	webtyp.com/dbsync v0.3.118
-	webtyp.com/ddl v0.0.67
+	webtyp.com/ddl v0.0.68
 	webtyp.com/devbrowser v0.6.48
 	webtyp.com/dom v0.13.46
-	webtyp.com/erd v0.0.85
+	webtyp.com/erd v0.0.86
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.20
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.193
+	webtyp.com/layout v0.3.194
 	webtyp.com/model v0.2.37
 	webtyp.com/orm v0.12.76
 	webtyp.com/router v0.5.28
-	webtyp.com/rpc v0.2.62
-	webtyp.com/storage v0.2.15
+	webtyp.com/rpc v0.2.63
+	webtyp.com/storage v0.2.16
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.134
+	webtyp.com/view v0.6.135
 )
 
 require (
@@ -58,7 +58,7 @@ require (
 	webtyp.com/media v0.0.53 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/outbox v0.1.74 // indirect
-	webtyp.com/preferences v0.0.32 // indirect
+	webtyp.com/preferences v0.0.33 // indirect
 	webtyp.com/print v0.0.6 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
 	webtyp.com/widget v0.6.61 // indirect
