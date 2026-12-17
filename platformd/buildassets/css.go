@@ -364,6 +364,11 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Row(widgetstyle.SpaceNone),
 			widgetstyle.KeepSize(),
 		).
+		// la copia del cajón existe solo en el teléfono, donde no hay cabecera (D9)
+		OnlyOn(css.Mobile, widget.Part("drawer-sync"),
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.KeepSize(),
+		).
 		// Text with no icon beside it: it can only exist where the panel opens
 		// wholesale, which is the phone drawer. No hover rule reveals it on a
 		// wide screen, on purpose.

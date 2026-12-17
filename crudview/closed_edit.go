@@ -62,6 +62,7 @@ func (v *CrudView) applyClosedEdit(saveErr error) {
 	// so the values the form now holds come back right after the call.
 	updater.Update([]string{id}, record, p.fields, func(err error) {
 		v.saving = false
+		defer v.runSaveWaiters()
 		queued := v.saveQueued
 		v.saveQueued = false
 		v.reportSave(err)

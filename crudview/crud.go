@@ -157,6 +157,7 @@ func New(cfg Config) (*CrudView, error) {
 	v.children = children
 	for _, c := range children {
 		c.askDelete = v.askDelete // the ✕ of a row asks first, with the screen's one confirmation
+		c.whenSaved = v.whenSaved // a file chosen while the record is being created waits for its id
 	}
 	oneRows, err := newOneRowSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.notifyError)
 	if err != nil {

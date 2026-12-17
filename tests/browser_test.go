@@ -117,16 +117,33 @@ func TestShow_NobodySignedInShowsTheEntryScreens(t *testing.T) {
 func TestShow_ServerDownSaysSo(t *testing.T) {
 	freshAppRoot(t)
 	s := view.Session{
-		Name:       "acme",
-		ServerDown: true,
-		Entries:    []view.Entry{{Subtitle: "Sign in to continue", Form: &loginForm{}, Message: dom.NewString("")}},
-		Log:        func(...any) {},
+		Name:    "acme",
+		Blocked: view.ServerDidNotAnswer,
+		Entries: []view.Entry{{Subtitle: "Sign in to continue", Form: &loginForm{}, Message: dom.NewString("")}},
+		Log:     func(...any) {},
 	}
 	go layoutapp.New(layoutapp.Tools{}).Show(s)
 
 	text := waitForText(t, "The server did not answer")
 	if strings.Contains(text, "login form marker") {
 		t.Errorf("a server that did not answer must not show the entry screens; text = %q", text)
+	}
+}
+
+// The session could not start on this device: the layout says so instead of showing the entry screens.
+func TestSession_CouldNotStartShowsMessage(t *testing.T) {
+	freshAppRoot(t)
+	s := view.Session{
+		Name:    "acme",
+		Blocked: view.CouldNotStart,
+		Entries: []view.Entry{{Subtitle: "Sign in to continue", Form: &loginForm{}, Message: dom.NewString("")}},
+		Log:     func(...any) {},
+	}
+	go layoutapp.New(layoutapp.Tools{}).Show(s)
+
+	text := waitForText(t, "The app could not start on this device")
+	if strings.Contains(text, "login form marker") {
+		t.Errorf("a failed start must not show the entry screens; text = %q", text)
 	}
 }
 

@@ -509,6 +509,7 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 
 		AppName: "Test App",
 		User:    testIdentity{},
+		Sync:    &fakeSync{},
 		Modules: p.Modules,
 	}
 	pNoBrand.Init(NilCtx())
@@ -668,5 +669,24 @@ func TestMessageColorHasOnlyOneSource(t *testing.T) {
 		if Contains(mobile, "color:") || Contains(mobile, "background") {
 			t.Errorf(".pd__msg (mobile) must not redeclare colours, block:\n%s", mobile)
 		}
+	}
+}
+
+func TestDrawerSync_OnlyUnderMobile(t *testing.T) {
+	cssStr := platformdassets.RenderCSS().String()
+	maxWIdx := strings.Index(cssStr, "@media (max-width")
+	if maxWIdx == -1 {
+		t.Fatal("expected a mobile (max-width) media query")
+	}
+	base := ruleBlock(cssStr[:maxWIdx], ".pd__drawer-sync {")
+	if base == "" || !Contains(base, "display: none") {
+		t.Fatalf(".pd__drawer-sync outside mobile must be display: none, got:\n%s", base)
+	}
+	mobileRegion := cssStr[maxWIdx:]
+	if next := strings.Index(mobileRegion[1:], "@media"); next != -1 {
+		mobileRegion = mobileRegion[:next+1]
+	}
+	if !Contains(mobileRegion, ".pd__drawer-sync") {
+		t.Fatalf("expected .pd__drawer-sync inside mobile media query:\n%s", mobileRegion)
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"webtyp.com/model"
 	"webtyp.com/msgtype"
 	"webtyp.com/router"
+	"webtyp.com/rpc"
 	"webtyp.com/view"
 	"webtyp.com/widget"
 )
@@ -186,6 +187,9 @@ type CrudView struct {
 	// whether or not it is set; this is an ADDITIONAL signal for the host.
 	OnLoadError func(err error)
 
+	// SecondFactor verifies or enrolls a second factor when a load returns ChallengeMFARequired.
+	SecondFactor view.SecondFactor
+
 	// OnAction reports the outcome of a view.Action (a command on the whole
 	// list, such as "Apply") — the sibling of OnSaved. Fired exactly once per
 	// run, with the op that ran; on success the list has already been reloaded.
@@ -208,8 +212,10 @@ type CrudView struct {
 	deleteLabel            *SignalString // its label, for the confirmation message
 	deleteRun              func()        // what the confirmation's «Delete» does (askDelete); nil when nothing pends
 	composing              *SignalBool   // "+" was pressed and nothing saved/cancelled yet (see active())
+	mfaRequired            *SignalBool   // true when the last load failed with ChallengeMFARequired
 	saving                 bool          // a create or single-record update is in flight
 	saveQueued             bool          // another field committed while saving: run autoSaveAction again on finish
+	saveWaiters            []func()      // whenSaved's functions waiting for the save in flight to end
 	pendingClosed          *closedEdit   // the queued edit of a form closed while saving (see closed_edit.go)
 	mode                   *SignalString // single source of truth for mode (crudMode)
 	// hasChecked and hasEdits are what the commit buttons READ. The count
@@ -598,6 +604,9 @@ func (v *CrudView) Reload(done func(error)) {
 		return
 	}
 	v.Presenter.Reload(func(err error) {
+		if v.mfaRequired != nil {
+			v.mfaRequired.Set(isMFAChallenge(err))
+		}
 		if err != nil {
 			Log(err.Error())
 			v.notifyError(actionLoad, err) // a list that could not be read says so, never an empty list in silence
@@ -606,6 +615,9 @@ func (v *CrudView) Reload(done func(error)) {
 			}
 			done(err)
 			return
+		}
+		if v.mfaRequired != nil {
+			v.mfaRequired.Set(false)
 		}
 		if v.itemsLoaded != nil {
 			v.itemsLoaded.Set(len(v.Presenter.Items()) > 0)
@@ -895,6 +907,7 @@ func (v *CrudView) saveAction(saver view.Saver) {
 	v.saving = true
 	saver.Save([]model.Model{record}, func(err error) {
 		v.saving = false
+		defer v.runSaveWaiters()
 		queued := v.saveQueued
 		v.saveQueued = false
 		if v.pendingClosed != nil {
@@ -938,6 +951,28 @@ func (v *CrudView) saveAction(saver view.Saver) {
 	})
 }
 
+// whenSaved runs fn once the save in flight ends, whatever its outcome, and at once when nothing is saving: a file
+// chosen on a child table while the new record is being created waits for the record's id instead of being turned
+// away. A new record with fields not saved yet is saved first.
+func (v *CrudView) whenSaved(fn func()) {
+	if !v.saving && v.composing.Get() && v.form != nil && v.form.IsDirty() {
+		v.autoSaveAction() // a draft with unsaved fields is created first: the file then hangs from it
+	}
+	if v.saving {
+		v.saveWaiters = append(v.saveWaiters, fn)
+		return
+	}
+	fn()
+}
+
+func (v *CrudView) runSaveWaiters() {
+	waiting := v.saveWaiters
+	v.saveWaiters = nil
+	for _, fn := range waiting {
+		fn()
+	}
+}
+
 // notifyError tells the person what failed, then why: the bare cause
 // ("tenant_id required") names a field and no action, so it is prefixed with
 // the action that did not happen. Errors stay on screen until dismissed
@@ -961,6 +996,7 @@ func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 	v.saving = true
 	updater.Update([]string{id}, record, dirty, func(err error) {
 		v.saving = false
+		defer v.runSaveWaiters()
 		queued := v.saveQueued
 		v.saveQueued = false
 		if v.pendingClosed != nil {
@@ -988,8 +1024,22 @@ func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 	})
 }
 
+const textMFARequired lang.Text = "This section requires a second factor"
+const textVerifySecondFactor lang.Text = "Verify with passkey"
+
+func isMFAChallenge(err error) bool {
+	if e, ok := err.(*rpc.Error); ok {
+		return e.Challenge == router.ChallengeMFARequired
+	}
+	return false
+}
+
 func (v *CrudView) notifyError(action lang.Text, err error) {
 	if v.notifier == nil {
+		return
+	}
+	if isMFAChallenge(err) {
+		v.notifier.Notify(msgtype.Error, lang.Translate(textMFARequired).String(), view.Auto())
 		return
 	}
 	v.notifier.Notify(msgtype.Error, lang.Translate("Could not", action).String()+": "+view.ErrorMessage(err), view.Auto())
@@ -1310,6 +1360,24 @@ func (v *CrudView) Render() *Element {
 	// The module's description is not drawn here: it opens from the header's
 	// help (i) as a message (platformd), so the form starts at its first field.
 	boxContent := Div().Set(clsBoxContent.AsAttr())
+	if v.mfaRequired != nil {
+		boxContent.Child(Show(v.mfaRequired, func() *Element {
+			msg := P().Text(lang.Translate(textMFARequired).String())
+			if v.SecondFactor == nil {
+				return Div().Set(clsActions.AsAttr()).Child(msg)
+			}
+			btn := Button().Attr("type", "button").Set(clsActionBtn.AsAttr()).
+				Text(lang.Translate(textVerifySecondFactor).String()).
+				OnClick(func(Event) {
+					v.SecondFactor.Verify(func(err error) {
+						if err == nil {
+							v.Reload(nil)
+						}
+					})
+				})
+			return Div().Set(clsActions.AsAttr()).Child(msg, btn)
+		}))
+	}
 	if detail, ok := v.renderChosenDetail(); ok {
 		boxContent.Child(detail)
 	}

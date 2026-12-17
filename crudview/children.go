@@ -72,6 +72,9 @@ type childSection struct {
 	afterPaint []func()   // told after each paint of the rows: the report shown in the viewer is drawn again
 	// askDelete is the screen's delete confirmation (CrudView.askDelete): a row is removed only after it.
 	askDelete func(label string, run func())
+	// whenSaved runs its function once the parent's save in flight ends (CrudView.whenSaved): a file chosen while
+	// the record is being created is kept until the record has its id.
+	whenSaved func(run func())
 	child     model.Child // the table it draws
 	shown     *SignalBool // the record on screen shows this child (model.ChildChooser)
 }
@@ -117,11 +120,13 @@ func newChildSections(parentID string, parent view.Presenter, ids model.IDGenera
 		}
 		if fs, ok := s.presenter.(view.FileSaver); ok {
 			f.OnFileChosen(func(_ string, file []byte, done func(error)) {
-				if parent.Selected() == "" {
-					done(errSaveRecordFirst)
-					return
-				}
-				s.upload(fs, file, done)
+				s.afterParentSave(func() {
+					if parent.Selected() == "" {
+						done(errSaveRecordFirst)
+						return
+					}
+					s.upload(fs, file, done)
+				})
 			})
 			if s.strip != nil && newCamera != nil && takesPhoto(c.Definition) {
 				s.takesPhotos = true
@@ -262,6 +267,15 @@ func takesPhoto(def *model.Definition) bool {
 
 // takePhoto opens the camera in the viewer; the photo taken becomes a row of the record open, like a file dropped on
 // the zone, and the viewer shows it in place of the camera.
+// afterParentSave runs fn at once when the parent record exists; a new record being created first gets its id.
+func (s *childSection) afterParentSave(fn func()) {
+	if s.whenSaved == nil || s.parent.Selected() != "" {
+		fn()
+		return
+	}
+	s.whenSaved(fn)
+}
+
 func (s *childSection) takePhoto() {
 	if s.parent.Selected() == "" {
 		s.report(actionSave, errSaveRecordFirst)
