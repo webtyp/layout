@@ -28,7 +28,7 @@ require (
 	webtyp.com/media v0.0.53
 	webtyp.com/model v0.2.36
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/preferences v0.0.31
+	webtyp.com/preferences v0.0.32
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.62
 	webtyp.com/svg v0.3.46
