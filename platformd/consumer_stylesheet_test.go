@@ -536,6 +536,8 @@ func TestPlatform_StylesheetAsserts(t *testing.T) {
 		{"two-half-primary", view.SplitHalf, true},
 		{"two-3q", view.SplitThreeQuarters, false},
 		{"two-3q-primary", view.SplitThreeQuarters, true},
+		{"two-third", view.SplitOneThird, false},
+		{"two-third-primary", view.SplitOneThird, true},
 	} {
 		pSplit := &Platform{
 			CanView:   func(string) bool { return true },

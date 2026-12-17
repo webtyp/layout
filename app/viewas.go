@@ -76,6 +76,8 @@ func useLabel(u model.ModuleUse) string {
 		return "Sees own records"
 	case model.VisitsWithoutAccount:
 		return "Visits without account"
+	case model.ReadsOnly:
+		return "Reads only"
 	default:
 		return ""
 	}

@@ -19,6 +19,7 @@ import (
 )
 
 const (
+	textReconnecting     = lang.Text("Reconnecting…")
 	textOffline          = lang.Text("Offline")
 	textOfflineSince     = lang.Text("Offline since")
 	textSyncing          = lang.Text("Syncing")
@@ -29,18 +30,18 @@ const (
 	textChanges          = lang.Text("changes")
 	textChangeSavedHere  = lang.Text("change saved on this device")
 	textChangesSavedHere = lang.Text("changes saved on this device")
-	textChangeRefused    = lang.Text("change refused")
-	textChangesRefused   = lang.Text("changes refused")
-	textRefusedTitle     = lang.Text("Refused changes")
-	textNoRefused        = lang.Text("No refused changes")
+	textChangeRefused    = lang.Text("save could not be sent")
+	textChangesRefused   = lang.Text("saves could not be sent")
+	textRefusedTitle     = lang.Text("Could not send saved changes")
+	textRefusedExplain   = lang.Text("These changes were saved on this device, but the server could not accept them. Review the reason and dismiss them once resolved.")
+	textNoRefused        = lang.Text("No pending send errors")
 	textDismiss          = lang.Text("Dismiss")
-	textMayErase         = lang.Text("This browser may erase what is saved on this device when the disk runs short: install the app.")
+	textMayErase         = lang.Text("This app is not installed on this device yet: install it so your saved work is not erased when disk space runs low.")
 )
 
-// syncView is this device's offline work in the chassis (D6, D9, D10, D12, D13, D15): a status button for the header
-// and one for the drawer over the same signals, the tray of refused changes, and the messages when the connection
-// comes back. Its signals change from the sync goroutine.
-type syncView struct {
+// connectionStatus owns the single header/drawer status pill for both server link and offline sync,
+// the tray of refused changes, and the connection recovery messages.
+type connectionStatus struct {
 	src        view.Sync
 	connection view.ServerConnection
 	notify     func(t msgtype.Type, msg string)
@@ -60,42 +61,71 @@ type syncView struct {
 	selected string
 }
 
-func newSyncView(src view.Sync, connection view.ServerConnection, notify func(msgtype.Type, string)) *syncView {
-	v := &syncView{src: src, connection: connection, notify: notify,
+func newConnectionStatus(src view.Sync, connection view.ServerConnection, notify func(msgtype.Type, string)) *connectionStatus {
+	v := &connectionStatus{
+		src: src, connection: connection, notify: notify,
 		label: NewString(""), detail: NewString(""), count: NewString(""),
-		shown: NewBool(false), refusedNow: NewBool(false), reason: NewString(""), keeps: NewBool(true)}
-	v.tray = &inboxlist.InboxList{Empty: textNoRefused, OnSelect: v.choose}
-	dismiss := &actionbutton.ActionButton{Text: textDismiss, Variant: actionbutton.Secondary, OnClick: func(Event) { go v.dismiss() }}
-	v.dialog = &modaldialog.ModalDialog{Title: textRefusedTitle, Content: Div().
-		Child(P().Text(lang.Translate(textMayErase).String()).BindAttrBoolFunc("hidden", func() bool { return v.keeps.Get() })).
-		Child(v.tray).
-		Child(P().BindText(v.reason)).
-		Child(dismiss)}
-	first := src.Status()
+		shown: NewBool(false), refusedNow: NewBool(false), reason: NewString(""), keeps: NewBool(true),
+	}
+	first := view.SyncStatus{Online: true, Persisted: true}
+	if src != nil {
+		v.tray = &inboxlist.InboxList{Empty: textNoRefused, OnSelect: v.choose}
+		dismiss := &actionbutton.ActionButton{Text: textDismiss, Variant: actionbutton.Secondary, OnClick: func(Event) { go v.dismiss() }}
+		v.dialog = &modaldialog.ModalDialog{Title: textRefusedTitle, Content: Div().
+			Child(P().Text(lang.Translate(textRefusedExplain).String())).
+			Child(P().Text(lang.Translate(textMayErase).String()).BindAttrBoolFunc("hidden", func() bool { return v.keeps.Get() })).
+			Child(v.tray).
+			Child(P().BindText(v.reason)).
+			Child(dismiss)}
+		first = src.Status()
+	}
 	v.mu.Lock()
 	v.last = first
 	v.mu.Unlock()
 	v.show(first)
-	src.OnStatus(v.changed)
+	if src != nil {
+		src.OnStatus(v.changed)
+	}
+	if connection != nil {
+		connection.OnConnectionChange(func(bool) {
+			v.mu.Lock()
+			s := v.last
+			v.mu.Unlock()
+			v.show(s)
+		})
+	}
 	return v
 }
 
-// button is one status button over the shared signals: the header and the drawer each draw their own.
-func (v *syncView) button() *statusbutton.StatusButton {
-	return &statusbutton.StatusButton{Label: v.label, Detail: v.detail, Badge: v.badge(), OnClick: v.open}
+func (v *connectionStatus) level() countbadge.Level {
+	if v.refusedNow.Get() {
+		return countbadge.Error
+	}
+	return countbadge.Warning
 }
 
-// badge is the bubble: red with the refused count while the server refused something, amber otherwise.
-func (v *syncView) badge() *countbadge.CountBadge {
-	return &countbadge.CountBadge{Count: v.count, Visible: v.shown, Level: func() countbadge.Level {
-		if v.refusedNow.Get() {
-			return countbadge.Error
-		}
-		return countbadge.Warning
-	}}
+// button is one status pill over the shared signals: the header and the drawer each draw their own.
+func (v *connectionStatus) button() *statusbutton.StatusButton {
+	var onClick func()
+	if v.src != nil {
+		onClick = v.open
+	}
+	return &statusbutton.StatusButton{
+		Label:    v.label,
+		Detail:   v.detail,
+		Count:    v.count,
+		Level:    v.level,
+		OnClick:  onClick,
+		CanClick: v.refusedNow,
+	}
 }
 
-func (v *syncView) changed(s view.SyncStatus) {
+// badge is the mobile hamburger bubble: red with the refused count while the server refused something, amber otherwise.
+func (v *connectionStatus) badge() *countbadge.CountBadge {
+	return &countbadge.CountBadge{Count: v.count, Visible: v.shown, Level: v.level}
+}
+
+func (v *connectionStatus) changed(s view.SyncStatus) {
 	v.mu.Lock()
 	prev := v.last
 	v.last = s
@@ -122,22 +152,26 @@ func (v *syncView) changed(s view.SyncStatus) {
 	}
 }
 
-// show puts s in words (D9, D12): refused changes first, then offline, then waiting; nothing when all is well.
-func (v *syncView) show(s view.SyncStatus) {
+// show resolves one status pill by priority: refused > reconnecting > offline > syncing > hidden.
+func (v *connectionStatus) show(s view.SyncStatus) {
 	v.keeps.Set(s.Persisted)
 	waiting := ""
 	if s.Pending > 0 {
 		waiting = lang.Translate(s.Pending, plural(s.Pending, textChangeSavedHere, textChangesSavedHere)).String()
 	}
+	connected := v.connection == nil || v.connection.IsConnected()
 	switch {
 	case s.Refused > 0:
 		label := lang.Translate(s.Refused, plural(s.Refused, textChangeRefused, textChangesRefused)).String()
 		v.set(label, label, fmt.Sprint(s.Refused), true, true)
-	case !s.Online:
-		if v.connection != nil && !v.connection.IsConnected() {
-			v.set("", "", "", false, false)
-			return
+	case !connected:
+		label := lang.Translate(textReconnecting).String()
+		detail, count := label, ""
+		if waiting != "" {
+			detail, count = label+": "+waiting, fmt.Sprint(s.Pending)
 		}
+		v.set(label, detail, count, true, false)
+	case v.src != nil && !s.Online:
 		label := lang.Translate(textOffline).String()
 		if s.LastSync > 0 {
 			label = lang.Translate(textOfflineSince, time.MachineZone().Clock(s.LastSync.Unix())).String()
@@ -155,7 +189,7 @@ func (v *syncView) show(s view.SyncStatus) {
 	}
 }
 
-func (v *syncView) set(label, detail, count string, shown, refused bool) {
+func (v *connectionStatus) set(label, detail, count string, shown, refused bool) {
 	v.label.Set(label)
 	v.detail.Set(detail)
 	v.count.Set(count)
@@ -163,13 +197,19 @@ func (v *syncView) set(label, detail, count string, shown, refused bool) {
 	v.refusedNow.Set(refused)
 }
 
-func (v *syncView) open() {
+func (v *connectionStatus) open() {
+	if v.dialog == nil {
+		return
+	}
 	v.dialog.Open()
 	go v.reload()
 }
 
 // reload reads the refused changes (it blocks: never on a JavaScript event).
-func (v *syncView) reload() {
+func (v *connectionStatus) reload() {
+	if v.src == nil {
+		return
+	}
 	refused, err := v.src.Refused()
 	if err != nil {
 		v.notify(msgtype.Error, err.Error())
@@ -186,7 +226,7 @@ func (v *syncView) reload() {
 	v.tray.SetRows(rows)
 }
 
-func (v *syncView) choose(id string) {
+func (v *connectionStatus) choose(id string) {
 	v.mu.Lock()
 	v.selected = id
 	reason := ""
@@ -199,7 +239,10 @@ func (v *syncView) choose(id string) {
 	v.reason.Set(reason)
 }
 
-func (v *syncView) dismiss() {
+func (v *connectionStatus) dismiss() {
+	if v.src == nil {
+		return
+	}
 	v.mu.Lock()
 	id := v.selected
 	v.mu.Unlock()
@@ -235,8 +278,8 @@ func (p *Platform) menuBadge() *countbadge.CountBadge {
 	if b := layout.SumBadges(p.Modules); b != nil {
 		badges = append(badges, b)
 	}
-	if p.syncView != nil {
-		badges = append(badges, p.syncView.badge())
+	if p.connStatus != nil {
+		badges = append(badges, p.connStatus.badge())
 	}
 	return layout.SumOf(badges)
 }

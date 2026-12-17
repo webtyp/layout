@@ -12,19 +12,21 @@ import (
 // The cards inside a screen's frame. A module declares what goes in each card (view.Screen: PrimaryCard, SecondaryCard, Focus);
 // only the chassis draws them, so every screen has the same cards, the same surfaces and the same inner scroll.
 var (
-	clsCards                     = NamePlatform.Class("cards")                        // one card: the main card takes the whole frame
-	clsCardsSplit                = NamePlatform.Class("cards-split")                  // 2/3 - 1/3; phone rests on secondary card
-	clsCardsSplitPrimary         = NamePlatform.Class("cards-split-primary")          // 2/3 - 1/3; phone rests on primary card
-	clsCardsSplitHalf            = NamePlatform.Class("cards-split-half")             // 1/2 - 1/2; phone rests on secondary card
-	clsCardsSplitHalfPrimary     = NamePlatform.Class("cards-split-half-primary")     // 1/2 - 1/2; phone rests on primary card
-	clsCardsSplitThreeQ          = NamePlatform.Class("cards-split-three-quarters")   // 3/4 - 1/4; phone rests on secondary card
+	clsCards                     = NamePlatform.Class("cards")                              // one card: the main card takes the whole frame
+	clsCardsSplit                = NamePlatform.Class("cards-split")                        // 2/3 - 1/3; phone rests on secondary card
+	clsCardsSplitPrimary         = NamePlatform.Class("cards-split-primary")                // 2/3 - 1/3; phone rests on primary card
+	clsCardsSplitHalf            = NamePlatform.Class("cards-split-half")                   // 1/2 - 1/2; phone rests on secondary card
+	clsCardsSplitHalfPrimary     = NamePlatform.Class("cards-split-half-primary")           // 1/2 - 1/2; phone rests on primary card
+	clsCardsSplitThreeQ          = NamePlatform.Class("cards-split-three-quarters")         // 3/4 - 1/4; phone rests on secondary card
 	clsCardsSplitThreeQPrimary   = NamePlatform.Class("cards-split-three-quarters-primary") // 3/4 - 1/4; phone rests on primary card
-	clsCardMain                  = NamePlatform.Class("card-main")                    // the main card: its surface and border, never faded
-	clsCardBody                  = NamePlatform.Class("card-body")                    // inside the main card: scrolls, and only it fades
-	clsCardAside                 = NamePlatform.Class("card-aside")                   // the side card: controls, list, footer
-	clsAsideControls             = NamePlatform.Class("aside-controls")               // on top of the side card, keeps its size
-	clsAsideList                 = NamePlatform.Class("aside-list")                   // the middle of the side card: takes the rest and scrolls inside
-	clsAsideFooter               = NamePlatform.Class("aside-footer")                 // at the bottom of the side card, keeps its size
+	clsCardsSplitOneThird        = NamePlatform.Class("cards-split-one-third")              // 1/3 - 2/3; phone rests on secondary card
+	clsCardsSplitOneThirdPrimary = NamePlatform.Class("cards-split-one-third-primary")      // 1/3 - 2/3; phone rests on primary card
+	clsCardMain                  = NamePlatform.Class("card-main")                          // the main card: its surface and border, never faded
+	clsCardBody                  = NamePlatform.Class("card-body")                          // inside the main card: scrolls, and only it fades
+	clsCardAside                 = NamePlatform.Class("card-aside")                         // the side card: controls, list, footer
+	clsAsideControls             = NamePlatform.Class("aside-controls")                     // on top of the side card, keeps its size
+	clsAsideList                 = NamePlatform.Class("aside-list")                         // the middle of the side card: takes the rest and scrolls inside
+	clsAsideFooter               = NamePlatform.Class("aside-footer")                       // at the bottom of the side card, keeps its size
 )
 
 func cardsSplitClass(split view.CardSplit, startsOnPrimary bool) widget.Class {
@@ -39,6 +41,11 @@ func cardsSplitClass(split view.CardSplit, startsOnPrimary bool) widget.Class {
 			return clsCardsSplitThreeQPrimary
 		}
 		return clsCardsSplitThreeQ
+	case view.SplitOneThird:
+		if startsOnPrimary {
+			return clsCardsSplitOneThirdPrimary
+		}
+		return clsCardsSplitOneThird
 	default:
 		if startsOnPrimary {
 			return clsCardsSplitPrimary

@@ -57,3 +57,15 @@ require (
 	webtyp.com/securityevent v0.0.12 // indirect
 	webtyp.com/storage v0.2.15 // indirect
 )
+
+replace webtyp.com/components => ../components
+
+replace webtyp.com/dom => ../dom
+
+replace webtyp.com/model => ../model
+
+replace webtyp.com/document => ../document
+
+replace webtyp.com/widgetstyle => ../widgetstyle
+
+replace webtyp.com/view => ../view

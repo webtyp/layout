@@ -66,3 +66,11 @@ require (
 	webtyp.com/widget v0.6.61 // indirect
 	webtyp.com/widgetstyle v0.0.10 // indirect
 )
+
+replace webtyp.com/components => ../../components
+
+replace webtyp.com/dom => ../../dom
+
+replace webtyp.com/model => ../../model
+
+replace webtyp.com/document => ../../document

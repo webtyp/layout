@@ -274,6 +274,14 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Split(widgetstyle.SplitThreeQuarters, screenFrameGutter),
 			widgetstyle.Fill(),
 		).
+		Part(widget.Part("cards-split-one-third"),
+			widgetstyle.Split(widgetstyle.SplitOneThird, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
+		Part(widget.Part("cards-split-one-third-primary"),
+			widgetstyle.Split(widgetstyle.SplitOneThird, screenFrameGutter),
+			widgetstyle.Fill(),
+		).
 		// A card is a surface that never scrolls or fades; what scrolls is its body (the main card) or its list
 		// band (the side card), never the frame. Secondary on a phone, where the card meets the physical edge;
 		// Panel (with its border) from tablet up.
@@ -321,6 +329,8 @@ func RenderSheet() *widgetstyle.Sheet {
 		On(css.Mobile, widget.Part("cards-split-half-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
 		On(css.Mobile, widget.Part("cards-split-three-quarters"), widgetstyle.TwoCardStrip(widgetstyle.Full)).
 		On(css.Mobile, widget.Part("cards-split-three-quarters-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-one-third"), widgetstyle.TwoCardStrip(widgetstyle.Full)).
+		On(css.Mobile, widget.Part("cards-split-one-third-primary"), widgetstyle.TwoCardStripPrimary(widgetstyle.Full)).
 		On(css.Mobile, widget.Part("card-aside"), widgetstyle.Pad(widgetstyle.Space3)).
 		On(css.Mobile, widget.Part("aside-footer"), widgetstyle.Docked(widgetstyle.Parent, widgetstyle.EdgeBottom, widgetstyle.SideEnd, widgetstyle.Space3)).
 		On(css.Tablet, widget.Part("card-main"), widgetstyle.As(widgetstyle.Panel)).
@@ -367,6 +377,7 @@ func RenderSheet() *widgetstyle.Sheet {
 		// la copia del cajón existe solo en el teléfono, donde no hay cabecera (D9)
 		OnlyOn(css.Mobile, widget.Part("drawer-sync"),
 			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.As(widgetstyle.Primary),
 			widgetstyle.KeepSize(),
 		).
 		// Text with no icon beside it: it can only exist where the panel opens

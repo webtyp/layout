@@ -116,6 +116,8 @@ func newReportPreview(source printSource, selected func() string, files []*child
 	} else {
 		p.viewer = newFileViewer(media.SmallerPhoto)
 	}
+	// The organisation's letterhead arrives from the database after the screen may have drawn the document.
+	documents.OnLetterheadChange(p.changed)
 	return p, nil
 }
 
@@ -133,7 +135,7 @@ func (p *reportPreview) tile() *Element {
 	return Show(p.source.stored, func() *Element { return tile })
 }
 
-// changed is told of every change of the record or of its pictures: the document on screen is drawn again a
+// changed is told of every change of the record, of its pictures or of the letterhead: the document on screen is drawn again a
 // moment after the last one.
 func (p *reportPreview) changed() {
 	if !p.viewer.open.Get() || p.viewer.shown != p.source.key {
