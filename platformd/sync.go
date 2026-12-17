@@ -105,6 +105,8 @@ func (v *syncView) changed(s view.SyncStatus) {
 	case s.Online && !prev.Online && s.Pending > 0: // the connection came back with work to send (D10)
 		v.syncing = true
 		announce = lang.Translate(textSyncing, s.Pending, plural(s.Pending, textChange, textChanges)).String() + "…"
+	case s.Online && !prev.Online && prev.Pending > 0 && s.Pending == 0:
+		kind, announce = msgtype.Success, lang.Translate(textAllSynced).String()
 	case v.syncing && s.Online && s.Pending == 0:
 		v.syncing = false
 		kind, announce = msgtype.Success, lang.Translate(textAllSynced).String()

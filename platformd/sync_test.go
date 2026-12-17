@@ -57,6 +57,20 @@ func TestSyncSaysWhenTheConnectionComesBack(t *testing.T) {
 	}
 }
 
+func TestSyncSaysAllSyncedWhenDeliveredInSameTransition(t *testing.T) {
+	src := &fakeSync{st: view.SyncStatus{Online: false, Pending: 2}}
+	var said []msgtype.Type
+	var msgs []string
+	newSyncView(src, nil, func(kind msgtype.Type, msg string) {
+		said = append(said, kind)
+		msgs = append(msgs, msg)
+	})
+	src.set(view.SyncStatus{Online: true, Pending: 0})
+	if len(said) != 1 || said[0] != msgtype.Success || msgs[0] != "All synced" {
+		t.Fatalf("messages = (%v, %v), want [Success: All synced]", said, msgs)
+	}
+}
+
 type fakeServerConnection struct {
 	connected bool
 	listeners []func(bool)
