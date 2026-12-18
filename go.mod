@@ -16,7 +16,7 @@ require (
 	webtyp.com/files v0.0.4
 	webtyp.com/filetype v0.1.5
 	webtyp.com/fmt v1.0.5
-	webtyp.com/form v0.4.95
+	webtyp.com/form v0.4.99
 	webtyp.com/gamepad v0.0.4
 	webtyp.com/html v0.0.42
 	webtyp.com/icons v0.0.62
