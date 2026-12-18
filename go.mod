@@ -4,12 +4,12 @@ go 1.27.4
 
 require (
 	webtyp.com/calendar v0.1.1
-	webtyp.com/components v0.8.103
+	webtyp.com/components v0.8.104
 	webtyp.com/crud v0.0.55
 	webtyp.com/css v0.4.44
 	webtyp.com/ddl v0.0.68
 	webtyp.com/document v0.0.7
-	webtyp.com/dom v0.13.47
+	webtyp.com/dom v0.13.48
 	webtyp.com/erd v0.0.86
 	webtyp.com/events v0.1.23
 	webtyp.com/fetch v0.1.34
@@ -30,13 +30,13 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.35
 	webtyp.com/router v0.5.28
-	webtyp.com/rpc v0.2.63
+	webtyp.com/rpc v0.2.64
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
 	webtyp.com/view v0.6.136
 	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.11
+	webtyp.com/widgetstyle v0.0.12
 )
 
 require (

@@ -2,7 +2,9 @@ package platformd
 
 import (
 	"webtyp.com/msgtype"
+	"webtyp.com/rpc"
 
+	"webtyp.com/components/busybar"
 	"webtyp.com/components/languagepicker"
 	"webtyp.com/components/themetoggle"
 	"webtyp.com/components/usermenu"
@@ -230,6 +232,7 @@ type Platform struct {
 	navIcon             *SignalNodes
 	navStowed           *SignalBool
 	idle                *idleGuard
+	busy                *busybar.BusyBar // the one waiting stripe at the top edge, fed by every rpc request
 	groupActiveIcons    []groupIconSlot
 	helpOpen            *SignalBool
 	helpSlot            *SignalNodes
@@ -307,6 +310,8 @@ func (p *Platform) Init(ctx Ctx) {
 	p.helpSlot = NewNodes()
 	p.helpPanel = NewNodes()
 	p.alertStrip = NewNodes()
+	p.busy = &busybar.BusyBar{}
+	rpc.WatchInFlight(p.busy.Track)
 	if (p.Sync != nil || p.ServerConnection != nil) && p.connStatus == nil { // once: the subscription lives as long as the page
 		p.connStatus = newConnectionStatus(p.Sync, p.ServerConnection, func(t msgtype.Type, msg string) { p.Notify(t, msg, Auto()) })
 	}
@@ -651,6 +656,8 @@ func (p *Platform) Render() *Element {
 	root.OnTouchEnd(func(Event) {
 		touchStartY = 0
 	})
+
+	root.Child(p.busy)
 
 	// ── header ───────────────────────────────────────────────────────────────
 	header := Header().Set(clsHeader.AsAttr()).
