@@ -16,16 +16,16 @@ require (
 	webtyp.com/files v0.0.4
 	webtyp.com/filetype v0.1.5
 	webtyp.com/fmt v1.0.5
-	webtyp.com/form v0.4.99
+	webtyp.com/form v0.4.100
 	webtyp.com/gamepad v0.0.4
 	webtyp.com/html v0.0.42
 	webtyp.com/icons v0.0.62
-	webtyp.com/image v0.1.30
+	webtyp.com/image v0.1.35
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.13
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/media v0.0.54
+	webtyp.com/media v0.0.55
 	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.35
