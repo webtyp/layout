@@ -196,6 +196,11 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Interactive(widgetstyle.Panel),
 			widgetstyle.Round(widgetstyle.RadiusSm),
 		).
+		// The × is a glyph, not the text character: a text × sits where the font's metrics put it (low), a glyph is
+		// centred by the box. Smaller than the square around it, so the square keeps its 16px and the cross breathes.
+		Within(widget.Part("msg-close"), widget.Part("msg-close-icon"),
+			widgetstyle.IconBox(widgetstyle.IconSm),
+		).
 		Part(widget.Part("header-right"),
 			widgetstyle.Row(widgetstyle.Space2),
 			widgetstyle.KeepSize(),

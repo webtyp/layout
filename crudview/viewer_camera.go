@@ -1,10 +1,9 @@
 package crudview
 
 import (
-	photocapture "webtyp.com/components/photocapture/frontend"
+	"webtyp.com/components/photocapture"
 	"webtyp.com/dom"
 	"webtyp.com/media"
-	mediafrontend "webtyp.com/media/frontend"
 )
 
 // In the browser the viewer can show the live camera: the first one the browser finds, a webcam or a capture card
@@ -16,13 +15,13 @@ func init() {
 	}
 	findCamera = func(found func(bool)) {
 		go func() {
-			devices, err := mediafrontend.Devices()
+			devices, err := media.Devices()
 			if err != nil {
 				found(false)
 				return
 			}
 			for _, d := range devices {
-				if d.Kind == mediafrontend.KindCamera {
+				if d.Kind == media.KindCamera {
 					found(true)
 					return
 				}

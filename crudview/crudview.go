@@ -4,14 +4,11 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
+	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/modaldialog"
 	"webtyp.com/components/targetlist"
 	"webtyp.com/fmt"
 	"webtyp.com/form"
-	"webtyp.com/icons/pencil"
-	"webtyp.com/icons/plus"
-	"webtyp.com/icons/trash"
-	"webtyp.com/icons/undo"
 	"webtyp.com/lang"
 	"webtyp.com/layout"
 	"webtyp.com/model"
@@ -26,12 +23,6 @@ const NameCrudView widget.Name = "crudview"
 
 var (
 	clsBoxContent          = NameCrudView.Class("fields")
-	clsBtnCrud             = NameCrudView.Class("action")
-	clsBtnCrudDelete       = NameCrudView.Class("action-delete")
-	clsBtnCrudEdit         = NameCrudView.Class("action-edit")
-	clsBtnCrudDeleteIcon   = NameCrudView.Class("action-delete-icon")
-	clsBtnCrudEditIcon     = NameCrudView.Class("action-edit-icon")
-	clsFooter              = NameCrudView.Class("footer")
 	clsListaBox            = NameCrudView.Class("list")
 	clsMoreBtn             = NameCrudView.Class("more-btn")
 	clsNoMoreText          = NameCrudView.Class("no-more-text")
@@ -63,16 +54,6 @@ const (
 	textPressEnter lang.Text = "Press Enter to search"
 )
 
-const (
-	// The single toggle button swaps between these two glyphs reactively — see
-	// the "toggle" block in Render(). All four crud glyphs come from
-	// webtyp/icons; trash/pencil are also drawn by the list marks
-	// (targetlist/targetdate) from the same package, so the buttons and the
-	// rows they act on can never draw a different shape.
-	iconCrudNew    = plus.Ref // "+"  — nothing selected
-	iconCrudCancel = undo.Ref // "↺" — a row is selected / draft in progress (undo)
-)
-
 // crudMode is the single source of truth for which chrome the footer shows and
 // what a tap on a row means. A closed set, in one signal: three booleans would
 // make "menu open AND selecting" representable, and it is not a state — it is
@@ -80,9 +61,9 @@ const (
 type crudMode string
 
 const (
-	modeNormal   crudMode = ""       // "+" plus the two bulk entries, 🗑 and ✏
-	modeDeleting crudMode = "delete" // ↺ + 🗑 N, rows show checks
-	modeEditing  crudMode = "edit"   // ↺ + ✏ N, rows show checks
+	modeNormal   crudMode = crudfooter.ModeNormal // "+" plus the two bulk entries, 🗑 and ✏
+	modeDeleting crudMode = crudfooter.ModeDelete // ↺ + 🗑 N, rows show checks
+	modeEditing  crudMode = crudfooter.ModeEdit   // ↺ + ✏ N, rows show checks
 )
 
 // ListView is the row-rendering half of a CrudView. targetlist.TargetList
@@ -1498,137 +1479,24 @@ func (v *CrudView) Render() *Element {
 		_, hasDeleter := v.deleter()
 		_, hasUpdater := v.updater()
 		canBulkEdit := hasUpdater && !v.isChosenOnly()
-		readOnly := !hasSaver && !hasDeleter && !canBulkEdit
 
-		toggle := Button().Set(clsBtnCrud.AsAttr()).
-			Attr("name", "cv-crudtoggle").
-			BindStateFunc(widget.Open, func() bool { return v.mode.Get() != string(modeNormal) || v.active() }).
-			// Dead in normal mode when there is nothing to create: a Deleter-
-			// or Updater-only view still needs this button as the "↺" that
-			// leaves selection mode, so it stays — just disabled while it
-			// would only mean "+".
-			BindAttrBool("disabled", DeriveBool(func() bool {
-				return !hasSaver && v.mode.Get() == string(modeNormal) && !v.active()
-			})).
-			Child(
-				iconCrudNew.Render(string(NameCrudView.Class("action-new"))).
-					BindStateFunc(widget.Open, func() bool { return v.mode.Get() != string(modeNormal) || v.active() }),
-				iconCrudCancel.Render(string(NameCrudView.Class("action-cancel"))).
-					BindStateFunc(widget.Open, func() bool { return v.mode.Get() != string(modeNormal) || v.active() }),
-			)
-		toggle.OnClick(func(Event) {
-			if v.mode.Get() != string(modeNormal) {
-				v.setMode(modeNormal)
-			} else {
-				v.toggleAction()
-			}
-		})
-
-		// The footer's Open state is the delete-mode tone: WhenWithin
-		// paints the delete button red only while it holds (see css.go).
-		// Footer order is [delete][toggle][edit]: delete sits at the leading
-		// edge of add, every button sharing the same box (see css.go).
-		footer := Div().Set(clsFooter.AsAttr()).
-			BindStateFunc(widget.Open, func() bool { return v.mode.Get() == string(modeDeleting) })
-
-		if _, ok := v.deleter(); ok {
-			btnDelete := Button().Set(clsBtnCrudDelete.AsAttr()).
-				Attr("name", "cv-cruddelete").
-				// Shown while deleting (the commit button) OR, in normal mode,
-				// only when there is a record to act on: rows exist and we are
-				// not mid-drafting a new one. Composing collapses the footer to
-				// just "↺" (nothing to delete yet, the only exits are finish or
-				// cancel), and an empty list shows only "+" — same spirit as
-				// the two selection modes, which already hide the button they
-				// are not.
-				BindStateFunc(widget.Open, func() bool {
-					mode := v.mode.Get()
-					composing := v.composing.Get()
-					hasRows := v.hasRows.Get()
-					if mode == string(modeDeleting) {
-						return true
-					}
-					return mode == string(modeNormal) && !composing && hasRows
-				}).
-				// In delete mode the button leans red with the rows it will
-				// act on (see css.go); everywhere else it stays Primary.
-				// The tone rides the FOOTER's Open state, not the button's:
-				// this sheet's Disclosure kind admits no other state, and
-				// the button's own Open already means "visible", which is
-				// true in normal mode too.
-				BindAttrBool("disabled", DeriveBool(func() bool {
-					mode := v.mode.Get()
-					composing := v.composing.Get()
-					hasChecked := v.hasChecked.Get()
-					if mode == string(modeNormal) {
-						// A loaded record deletes directly (its own confirm
-						// dialog); only an unsaved draft — nothing to name
-						// in the dialog — keeps the button dead.
-						return composing
-					}
-					return !hasChecked
-				})).
-				// No count badge here: listselect.Header's "k / N" strip
-				// already shows how many are marked, right above the list —
-				// a second count bubble on this button duplicated it.
-				Child(trash.Ref.Render(string(clsBtnCrudDeleteIcon)))
-			btnDelete.OnClick(func(Event) { v.deleteEntryAction() })
-			footer.Child(btnDelete)
+		// The footer is the shared crudfooter piece: it decides when each button shows, when it is dead and what a press
+		// asks for; this screen only says what the asks mean. The same piece draws the footer of every record screen.
+		footer := &crudfooter.CrudFooter{
+			Host: NameCrudView, NamePrefix: "cv-crud",
+			Mode:      v.mode,
+			Composing: v.composing, HasRows: v.hasRows, HasMultiRows: v.hasMultiRows,
+			HasChecked: v.hasChecked, HasEdits: v.hasEdits,
+			Active: v.active, Loaded: v.selected.Get,
+			CanCreate: hasSaver, CanDelete: hasDeleter, CanBulkEdit: canBulkEdit,
+			SetMode:      func(m string) { v.setMode(crudMode(m)) },
+			Toggle:       v.toggleAction,
+			DeleteLoaded: v.deleteRequest,
+			BulkDelete:   v.bulkDeleteAction,
+			BulkEdit:     v.bulkEditAction,
 		}
 
-		if !readOnly {
-			footer.Child(toggle)
-		}
-
-		if canBulkEdit {
-			btnEdit := Button().Set(clsBtnCrudEdit.AsAttr()).
-				Attr("name", "cv-crudedit").
-				// Shown while editing (the apply button) OR, in normal mode,
-				// only when a bulk edit could start: rows exist and nothing is
-				// loaded or being drafted (active()), since entering selection
-				// mode would discard the form. Empty list → hidden (nothing to
-				// patch); composing/loaded → hidden (was a dead disabled
-				// button).
-				BindStateFunc(widget.Open, func() bool {
-					mode := v.mode.Get()
-					active := v.active()
-					hasMulti := v.hasMultiRows.Get()
-					if mode == string(modeEditing) {
-						return true
-					}
-					// ✏ is always a bulk patch — hidden below 2 rows (a single
-					// row is edited by tapping it + the form, master plan §4).
-					return mode == string(modeNormal) && !active && hasMulti
-				}).
-				BindAttrBool("disabled", DeriveBool(func() bool {
-					mode := v.mode.Get()
-					active := v.active()
-					hasChecked := v.hasChecked.Get()
-					hasEdits := v.hasEdits.Get()
-					if mode == string(modeNormal) {
-						return active
-					}
-					// Marked rows AND something to write. Without the second
-					// half, pressing apply with an untouched form called
-					// nothing and reported nothing — a dead button that looked
-					// alive. An unpressable button needs no error message.
-					return !hasChecked || !hasEdits
-				})).
-				// No count badge here either — see btnDelete above.
-				Child(pencil.Ref.Render(string(clsBtnCrudEditIcon)))
-			btnEdit.OnClick(func(Event) {
-				if v.mode.Get() == string(modeNormal) {
-					if !v.active() {
-						v.setMode(modeEditing)
-					}
-				} else if v.mode.Get() == string(modeEditing) {
-					v.bulkEditAction()
-				}
-			})
-			footer.Child(btnEdit)
-		}
-
-		v.asideFooter = footer
+		v.asideFooter = footer.Render()
 	}
 
 	root := boxContent

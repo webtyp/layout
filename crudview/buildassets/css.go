@@ -1,6 +1,8 @@
 package buildassets
 
 import (
+	"webtyp.com/components/crudfooter"
+	crudfooterbuildassets "webtyp.com/components/crudfooter/buildassets"
 	"webtyp.com/css"
 	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
@@ -34,7 +36,7 @@ const formGap = widgetstyle.Space3
 
 // RenderSheet returns the style Sheet containing the rules for crudview.
 func RenderSheet() *widgetstyle.Sheet {
-	return widgetstyle.For(crudviewWidget{}).
+	s := widgetstyle.For(crudviewWidget{}).
 		// crudview paints no frame: platformd owns the frame, the cards and
 		// the mobile strip. What remains here are the widgets this controller
 		// puts INTO those slots.
@@ -114,103 +116,7 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Pad(widgetstyle.Space1),
 			widgetstyle.CenterContent(),
 			widgetstyle.RevealedBy(widget.Open),
-		). // The footer is a Row of equal buttons: delete leads, add follows
-		// (see Render). Every button answers to --control-height — the same
-		// token the search bar measures by — so the two ends of the column
-		// agree by construction instead of by hand-tuned padding. Grow, not
-		// Full: each button takes its share of the free space and yields to
-		// its siblings. Glyph IconMd + Pad Space2 = 40px of content, so the
-		// ControlBox floor lands the bar at exactly 50px on every
-		// breakpoint — no mobile bump (the old IconLg overrides inflated the
-		// bar to 64 on phones, matching nothing).
-		// Button() carries the surface, the control box and the radius, so the
-		// As+Round+Pad+ControlBox quartet this rule used to spell out is gone —
-		// it was the hand-composition Button's doc warns about, and it is why the
-		// confirm modal below could drift to a different radius without anything
-		// noticing. Grow() stays: it is this footer's own decision that the bar
-		// fills the row, not part of what a button is.
-		Part(widget.Part("action"),
-			widgetstyle.Button(widgetstyle.Primary),
-			widgetstyle.Grow(),
-			widgetstyle.CenterContent(),
 		).
-		// Same box as action, same surface: delete reads as the footer's
-		// leading button, not as an alarm. No MediaBox: a square chip next
-		// to a growing bar can never measure equal. Anchor: the button is
-		// the positioning reference for its countbadge bubble, which rides
-		// the top-end corner out of the flow — relative costs nothing visual.
-		//
-		// Row(SpaceNone) is not cosmetic: this part carries RevealedBy(Open),
-		// so its base rule ends `display:none` and the @layer states reveal
-		// re-emits only `display: <displayFor(flowType)>`. Without a flow that
-		// is `block`, and CenterContent()'s flex centring goes inert on the
-		// shown button — the glyph strands at the leading edge. A flow makes
-		// the reveal restore `display:flex`, so CenterContent applies in every
-		// mode. Same fix, same reason as components/listselect/css.go:23-31.
-		// (action, above, needs no flow: it is never display:none, so its
-		// CenterContent flex always stands.)
-		Part(widget.Part("action-delete"),
-			widgetstyle.Button(widgetstyle.Primary),
-			widgetstyle.Grow(),
-			widgetstyle.Row(widgetstyle.SpaceNone),
-			widgetstyle.CenterContent(),
-			widgetstyle.Anchor(),
-			widgetstyle.RevealedBy(widget.Open),
-		).
-		Part(widget.Part("action-edit"),
-			widgetstyle.Button(widgetstyle.Primary),
-			widgetstyle.Grow(),
-			widgetstyle.Row(widgetstyle.SpaceNone),
-			widgetstyle.CenterContent(),
-			widgetstyle.Anchor(),
-			widgetstyle.RevealedBy(widget.Open),
-		).
-		Part(widget.Part("footer"),
-			widgetstyle.Row(widgetstyle.Space1),
-			widgetstyle.Fill(),
-			widgetstyle.Width(widgetstyle.Full),
-		).
-		// No As(): action-new is the icon INSIDE the Primary "action" button, not
-		// a surface of its own. As(Primary) gave it a second Primary box —
-		// background + border-radius + (under css.SetGradient) its own gradient
-		// slice — a visible square over the button. It inherits the button's
-		// white currentColor, exactly like action-cancel below.
-		Part(widget.Part("action-new"),
-			widgetstyle.IconBox(widgetstyle.IconMd),
-		).
-		Part(widget.Part("action-cancel"),
-			widgetstyle.RevealedBy(widget.Open),
-			widgetstyle.IconBox(widgetstyle.IconMd),
-		).
-		// Boxed like action-new/cancel above: a bare <svg> paints at its
-		// intrinsic size and dwarfs the button. Same token, so all three
-		// footer glyphs measure equal on every breakpoint.
-		Part(widget.Part("action-delete-icon"),
-			widgetstyle.IconBox(widgetstyle.IconMd),
-		).
-		Part(widget.Part("action-edit-icon"),
-			widgetstyle.IconBox(widgetstyle.IconMd),
-		).
-		// On a phone the footer travels as ONE row: platformd already docks
-		// the aside-footer slot (see platformd/css.go), so docking a single
-		// button here as well would rip it out of the row and strand its
-		// siblings at full width. No per-button Docked, on any breakpoint:
-		// every footer button keeps the same Grow box it has on desktop.
-		// ControlBox's min-height stays on everywhere, so the row keeps the
-		// control token as its measure instead of hugging the glyphs. The
-		// glyphs stay IconMd on every breakpoint too: the old mobile IconLg
-		// bump inflated the bar to 64px on phones, matching nothing.
-		//
-		// Exact 50px squares on mobile from the same pair as every square
-		// control (FontSize TextLg + IconBox Lg = 2.5em of 1.25rem): the
-		// docked slot is shrink-to-fit, so Grow has no free space to share
-		// and the buttons would render content-sized (40px) — the IconBox
-		// owns the 50 instead. Desktop keeps the Grow bars (static parent,
-		// height already 50 via ControlBox). border-box keeps Pad inside
-		// the 50; the Md glyphs ride 30px inside on the buttons' 20px type.
-		On(css.Mobile, widget.Part("action"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
-		On(css.Mobile, widget.Part("action-delete"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
-		On(css.Mobile, widget.Part("action-edit"), widgetstyle.FontSize(widgetstyle.TextLg), widgetstyle.IconBox(widgetstyle.IconLg)).
 		// Bare, not Inset, on a phone: the grey card + border of fields/list
 		// adds nothing over the panel's own page surface, and the list is
 		// where the user first wants whitespace to breathe. Bare strips
@@ -250,26 +156,6 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Pad(cardInset),
 			widgetstyle.FloatingChrome(widgetstyle.EdgeBottom, widgetstyle.IconMd, widgetstyle.Space4),
 		).
-		// Amber while open, matching the selection language the list already
-		// uses: the button IS what is currently "selected" in the sense that
-		// its own panel is the one on screen. Cancelling (closing) drops it
-		// back to Primary blue, since at that point nothing is active anymore.
-		When(widget.Open, widget.Part("action"),
-			widgetstyle.As(widgetstyle.AccentInverse),
-		).
-		// Red while deleting, matching the rows it will act on: the rule
-		// selects Within the footer's Open state, which holds exactly in
-		// delete mode (see Render) — normal mode stays Primary blue. A When
-		// on the button itself cannot say this: the button's own Open means
-		// "visible", true in normal mode too, and Disclosure admits no
-		// other state. Solid Danger (not DangerWash): the commit button is
-		// itself a destructive surface, so it carries the white glyph
-		// (--color-on-danger) instead of the wash's dark text.
-		WhenWithin(widget.Open, widget.Part("footer"), widget.Part("action-delete"),
-			widgetstyle.As(widgetstyle.Danger),
-		).
-		// The delete-confirmation modal's holder must not cost the frame a flex
-		// share: as a plain in-flow child of platformd's card split it would take a
 		// third of the width (the split's `.pd__cards-split > *` grow beats this sheet's
 		// KeepSize across sheets). Pinning it fixed to the viewport corner takes
 		// it out of the flow entirely; it is 0x0 while the modal is closed, and
@@ -341,10 +227,9 @@ func RenderSheet() *widgetstyle.Sheet {
 		).
 		Part(widget.Part("chosen-action-btn"),
 			widgetstyle.Button(widgetstyle.Primary),
-		).
-		When(widget.Open, widget.Part("action-new"),
-			widgetstyle.RevealedBy(widget.Open),
 		)
+	// The footer fills the chassis band it is drawn in.
+	return crudfooterbuildassets.Apply(s).Part(crudfooter.PartFooter, widgetstyle.Fill())
 }
 
 // RenderCSS implements the visual contract for crudview using the style DSL.

@@ -1,9 +1,8 @@
-
 package app
 
 import (
 	"webtyp.com/components/modaldialog"
-	peripheralcheck "webtyp.com/components/peripheralcheck/frontend"
+	"webtyp.com/components/peripheralcheck"
 	"webtyp.com/components/usermenu"
 	"webtyp.com/icons/camera"
 	"webtyp.com/lang"

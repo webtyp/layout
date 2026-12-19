@@ -9,6 +9,7 @@ import (
 	"webtyp.com/components/themetoggle"
 	"webtyp.com/components/usermenu"
 	"webtyp.com/icons/circleinfo"
+	"webtyp.com/icons/close"
 	"webtyp.com/icons/pushpin"
 	"webtyp.com/lang"
 	"webtyp.com/layout"
@@ -48,6 +49,7 @@ var (
 	clsMsgTrack         = NamePlatform.Class("msg-track")
 	clsMsg              = NamePlatform.Class("msg")
 	clsMsgClose         = NamePlatform.Class("msg-close")
+	clsMsgCloseIcon     = NamePlatform.Class("msg-close-icon")
 	clsHeaderRight      = NamePlatform.Class("header-right")
 	clsBody             = NamePlatform.Class("body")
 	clsStage            = NamePlatform.Class("stage")
@@ -1066,7 +1068,7 @@ func (p *Platform) toastNodes(suffix string) []*Element {
 			Child(Span().Text(n.Msg)).
 			Child(Button().Set(clsMsgClose.AsAttr()).
 				Attr("aria-label", lang.Translate(textMsgClose).String()).
-				Text("×").
+				Child(close.Ref.Render(string(clsMsgCloseIcon))).
 				OnClick(func(e Event) {
 					e.StopPropagation()
 					p.dismiss(id)

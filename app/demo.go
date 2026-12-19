@@ -1,4 +1,3 @@
-
 package app
 
 import (
@@ -8,11 +7,11 @@ import (
 	. "webtyp.com/dom"
 	filesmem "webtyp.com/files/mem"
 	"webtyp.com/fmt"
-	gamepadfrontend "webtyp.com/gamepad/frontend"
+	"webtyp.com/gamepad"
 	. "webtyp.com/html"
 	"webtyp.com/lang"
 	"webtyp.com/layout/platformd"
-	mediafrontend "webtyp.com/media/frontend"
+	"webtyp.com/media"
 	"webtyp.com/model"
 	"webtyp.com/time"
 	"webtyp.com/unixid"
@@ -49,10 +48,10 @@ func Demo(build func() (view.Demo, error)) {
 	open := openCase(len(d.Cases))
 	c := d.Cases[open]
 	if c.Devices.SimulatesCamera {
-		mediafrontend.SimulateCamera()
+		media.SimulateCamera()
 	}
 	if c.Devices.SimulatesJoystick {
-		gamepadfrontend.SimulateJoystick()
+		gamepad.SimulateJoystick()
 	}
 	caller := view.NewRecords().Caller(crud.LoopbackActingAs(nil, c.ActingAs, d.Modules...))
 	everyoneCan := func(model.Resource, model.Action) bool { return true } // a module's demo has no sign-in: it shows every action
