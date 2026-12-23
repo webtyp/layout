@@ -3,9 +3,9 @@
 package crudview
 
 import (
-	"syscall/js"
 	"testing"
 	gotime "time"
+	"webtyp.com/js"
 
 	"webtyp.com/input"
 	"webtyp.com/model"

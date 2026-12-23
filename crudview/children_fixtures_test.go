@@ -173,7 +173,9 @@ func (r *Chart) Item() model.Item                 { return model.Item{ID: r.Id, 
 func (*Chart) Children() []model.Child {
 	return []model.Child{{Definition: &noteModel, ParentField: "chart_id", NewList: func() model.TableSlice { return &noteList{} }}}
 }
-func (r *Chart) ShowsChild(c model.Child) bool { return c.Definition != &noteModel || r.Status == "done" }
+func (r *Chart) ShowsChild(c model.Child) bool {
+	return c.Definition != &noteModel || r.Status == "done"
+}
 
 type Note struct{ Id, ChartId, Text string }
 
@@ -189,16 +191,6 @@ func (r *Note) EncodeFields(w model.FieldWriter) {
 func (r *Note) DecodeFields(model.FieldReader) {}
 func (r *Note) Item() model.Item               { return model.Item{ID: r.Id, Label: r.Text} }
 
-type chartList []*Chart
-
-func (l *chartList) Allow() model.Action            { return chartModel.Allow }
-func (l *chartList) IsNil() bool                    { return l == nil }
-func (l *chartList) Len() int                       { return len(*l) }
-func (l *chartList) At(i int) model.Fielder         { return (*l)[i] }
-func (l *chartList) Append() model.Fielder          { r := &Chart{}; *l = append(*l, r); return r }
-func (l *chartList) EncodeFields(model.FieldWriter) {}
-func (l *chartList) DecodeFields(model.FieldReader) {}
-
 type noteList []*Note
 
 func (l *noteList) Allow() model.Action            { return noteModel.Allow }
@@ -208,20 +200,3 @@ func (l *noteList) At(i int) model.Fielder         { return (*l)[i] }
 func (l *noteList) Append() model.Fielder          { r := &Note{}; *l = append(*l, r); return r }
 func (l *noteList) EncodeFields(model.FieldWriter) {}
 func (l *noteList) DecodeFields(model.FieldReader) {}
-
-// chartCaller lists an open chart and a done one, and keeps the note it is asked to create.
-type chartCaller struct{ created *Note }
-
-func (c *chartCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(err error)) {
-	if op.Action == model.Read {
-		if l, ok := into.(*chartList); ok {
-			*l.Append().(*Chart) = Chart{Id: "c1", Reason: "open", Status: "open"}
-			*l.Append().(*Chart) = Chart{Id: "c2", Reason: "done", Status: "done"}
-		}
-	}
-	if op.Action == model.Create {
-		c.created = args.(*crud.CreateArgs).Records[0].(*Note)
-	}
-	done(nil)
-}
-func (c *chartCaller) Dispatch(router.Operation, model.Encodable) {}

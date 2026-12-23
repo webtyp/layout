@@ -6,6 +6,7 @@ import (
 
 	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/modaldialog"
+	"webtyp.com/components/rowmenu"
 	"webtyp.com/components/targetlist"
 	"webtyp.com/fmt"
 	"webtyp.com/form"
@@ -299,6 +300,12 @@ func (v *CrudView) Init(ctx Ctx) {
 		}
 	}
 	v.list = buildList(v.selected, v.selectAction)
+	// The ⋮ of every row, the same on every screen: a list that can draw it (capability, not a requirement) is given the base.
+	if h, ok := v.list.(interface {
+		SetRowMenu(func(model.Item) *rowmenu.RowMenu)
+	}); ok {
+		h.SetRowMenu(v.rowMenu)
+	}
 	v.list.OnCheckedChange(func(n int) {
 		v.hasChecked.Set(n > 0)
 	})
@@ -655,6 +662,68 @@ func itemChanged(prev []model.Item, cur model.Item) bool {
 // person is about to write one opens it for them, such as a booking with no visit yet.
 func (v *CrudView) New() {
 	v.newAction()
+}
+
+// NewWith starts a new record, as New does, with the fields in start already written (Key is a field name of the
+// presenter's entity): another screen opens this form with what it already knows, such as the RUT it searched for
+// (view.BrowserDeps.OpenForm). Those fields count as typed: the first commit of any other field saves them too. A
+// name the form does not have is an error and nothing is written.
+func (v *CrudView) NewWith(start []fmt.KeyValue) error {
+	if v.form == nil {
+		return fmt.Errf("crudview.NewWith: no form: build the view with crudview.New")
+	}
+	if v.selected == nil {
+		v.Init(noopCtx{})
+	}
+	for _, kv := range start {
+		if v.form.Input(kv.Key) == nil {
+			return fmt.Errf("crudview.NewWith: the form has no field %q", kv.Key)
+		}
+	}
+	v.newAction()
+	for _, kv := range start {
+		v.form.SetValues(kv.Key, kv.Value)
+	}
+	return nil
+}
+
+// EditID opens the record id in the form, ready to edit, bringing it from the server when no list holds it
+// (view.Fetcher): another screen opens this form on a record it already knows, such as the patient chosen in a
+// booking (view.BrowserDeps.OpenRecord). done gets view.ErrRecordNotFound when the record is not there.
+func (v *CrudView) EditID(id string, done func(error)) {
+	if done == nil {
+		done = func(error) {}
+	}
+	if v.form == nil {
+		done(fmt.Errf("crudview.EditID: no form: build the view with crudview.New"))
+		return
+	}
+	if v.selected == nil {
+		v.Init(noopCtx{})
+	}
+	open := func(err error) {
+		if err != nil {
+			done(err)
+			return
+		}
+		rec := v.Presenter.Select(id) // straight from the shared copy: a search on the menu screen may hide it from Items
+		if rec == nil {
+			done(view.ErrRecordNotFound)
+			return
+		}
+		v.selectAction(rec.Item())
+		done(nil)
+	}
+	if v.Presenter.Select(id) != nil {
+		open(nil)
+		return
+	}
+	f, ok := v.Presenter.(view.Fetcher)
+	if !ok {
+		open(view.ErrRecordNotFound)
+		return
+	}
+	f.Fetch(id, open)
 }
 
 // SelectID opens the record matching id in the form (used by the D14 result card's "View" button).
@@ -1484,16 +1553,14 @@ func (v *CrudView) Render() *Element {
 		// asks for; this screen only says what the asks mean. The same piece draws the footer of every record screen.
 		footer := &crudfooter.CrudFooter{
 			Host: NameCrudView, NamePrefix: "cv-crud",
-			Mode:      v.mode,
-			Composing: v.composing, HasRows: v.hasRows, HasMultiRows: v.hasMultiRows,
+			Mode:       v.mode,
 			HasChecked: v.hasChecked, HasEdits: v.hasEdits,
-			Active: v.active, Loaded: v.selected.Get,
+			Active:    v.active,
 			CanCreate: hasSaver, CanDelete: hasDeleter, CanBulkEdit: canBulkEdit,
-			SetMode:      func(m string) { v.setMode(crudMode(m)) },
-			Toggle:       v.toggleAction,
-			DeleteLoaded: v.deleteRequest,
-			BulkDelete:   v.bulkDeleteAction,
-			BulkEdit:     v.bulkEditAction,
+			SetMode:    func(m string) { v.setMode(crudMode(m)) },
+			Toggle:     v.toggleAction,
+			BulkDelete: v.bulkDeleteAction,
+			BulkEdit:   v.bulkEditAction,
 		}
 
 		v.asideFooter = footer.Render()
@@ -1556,7 +1623,7 @@ func (v *CrudView) showChildren() {
 	if v.recordStored != nil {
 		v.recordStored.Set(v.Presenter.Selected() != "")
 	}
-	var rec model.Model = v.draft
+	rec := v.draft
 	if id := v.Presenter.Selected(); id != "" {
 		rec = v.Presenter.Select(id)
 	}
@@ -1587,4 +1654,22 @@ func (v *CrudView) showsOneRow() bool {
 		}
 	}
 	return false
+}
+
+// rowMenu is the ⋮ of a row: mark several (Select) and delete it, each only when the person may; nil when neither (no
+// ⋮ at all). Opening the record is the row's own press, never a menu item. The delete keeps the screen's one
+// confirmation (askDelete): a record is deleted for real, unlike a status change.
+func (v *CrudView) rowMenu(it model.Item) *rowmenu.RowMenu {
+	m := &rowmenu.RowMenu{}
+	if _, ok := v.deleter(); ok {
+		m.Delete = func() { v.deleteRequest(it.ID) }
+		m.Select = func() { v.setMode(modeDeleting) }
+	}
+	if _, ok := v.updater(); ok {
+		m.Select = func() { v.setMode(modeEditing) }
+	}
+	if m.Select == nil && m.Delete == nil {
+		return nil
+	}
+	return m
 }

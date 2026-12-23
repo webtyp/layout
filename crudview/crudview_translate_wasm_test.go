@@ -5,8 +5,8 @@ package crudview
 
 import (
 	"os"
-	"syscall/js"
 	"testing"
+	"webtyp.com/js"
 
 	"webtyp.com/dom"
 	"webtyp.com/fmt"

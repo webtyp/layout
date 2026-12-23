@@ -3,11 +3,11 @@
 package schemaview
 
 import (
-	"syscall/js"
 	"testing"
 	. "webtyp.com/dom"
 	"webtyp.com/erd"
 	. "webtyp.com/html"
+	"webtyp.com/js"
 	"webtyp.com/lang"
 )
 

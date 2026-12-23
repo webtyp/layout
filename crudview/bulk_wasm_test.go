@@ -3,8 +3,8 @@
 package crudview
 
 import (
-	"syscall/js"
 	"testing"
+	"webtyp.com/js"
 
 	"webtyp.com/view"
 	"webtyp.com/view/conformance"
@@ -215,8 +215,9 @@ func rowAttr(t *testing.T, doc js.Value, key, attr string) string {
 	return v.String()
 }
 
-// The same click that opens selection mode with nothing loaded confirms the
-// loaded record directly: no mode change, then one single delete call.
+// Single-record delete lives exclusively in the row's ⋮ menu (never duplicated
+// in the footer): loading a record keeps footer 🗑 hidden, and triggering delete
+// from the row confirms and ships one delete call without entering bulk mode.
 func TestSingleDelete_ClickConfirmsLoadedRecord(t *testing.T) {
 	v, backend, doc := mountBulk(t, false)
 	lsd := backend.(*listSaveDeleteBackend)
@@ -226,7 +227,12 @@ func TestSingleDelete_ClickConfirmsLoadedRecord(t *testing.T) {
 		t.Fatalf("expected id-2 loaded, got %q", v.selected.Get())
 	}
 
-	clickFooterButton(t, doc, "cv-cruddelete")
+	delBtn := doc.Call("querySelector", `button[name="cv-cruddelete"]`)
+	if !delBtn.IsNull() && delBtn.Call("getAttribute", "data-open").String() == "true" {
+		t.Fatalf("footer delete must stay hidden for a loaded record in normal mode")
+	}
+
+	v.deleteRequest("id-2") // triggered by the row's ⋮ Delete item
 
 	if v.mode.Get() != string(modeNormal) {
 		t.Fatalf("a single delete must not enter selection mode, got %q", v.mode.Get())
@@ -248,9 +254,9 @@ func TestSingleDelete_ClickConfirmsLoadedRecord(t *testing.T) {
 // The danger tone, live: a tapped row in delete mode carries data-invalid
 // (red wash) and never data-selected; untapping drops it again.
 func TestDeleteMode_TappedRowTurnsInvalidRed(t *testing.T) {
-	_, _, doc := mountBulk(t, false)
+	v, _, doc := mountBulk(t, false)
 
-	clickFooterButton(t, doc, "cv-cruddelete") // nothing loaded: enters selection
+	v.setMode(modeDeleting) // the way in is a row's ⋮ («Select several…»), never the footer
 
 	clickRow(t, doc, "tl-id-1")
 	if got := rowAttr(t, doc, "tl-id-1", "data-invalid"); got != "true" {
@@ -268,9 +274,9 @@ func TestDeleteMode_TappedRowTurnsInvalidRed(t *testing.T) {
 
 // Edit mode keeps the plain blue marks: red would lie about the action.
 func TestEditMode_TappedRowStaysSelectedBlue(t *testing.T) {
-	_, _, doc := mountBulk(t, true)
+	v, _, doc := mountBulk(t, true)
 
-	clickFooterButton(t, doc, "cv-crudedit") // nothing loaded: enters edit mode
+	v.setMode(modeEditing) // the way in is a row's ⋮ («Select several…»), never the footer
 
 	clickRow(t, doc, "tl-id-1")
 	if got := rowAttr(t, doc, "tl-id-1", "data-selected"); got != "true" {

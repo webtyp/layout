@@ -69,7 +69,7 @@ type childSection struct {
 	save    view.FileSaver // keeps each photo the camera takes as a new row, like a dropped file
 
 	extraTiles []func() *Element // tiles other sections add after «File» (the «Report» of a printable row, report.go); built again each time the zone is laid out: an element has one parent
-	afterPaint []func()   // told after each paint of the rows: the report shown in the viewer is drawn again
+	afterPaint []func()          // told after each paint of the rows: the report shown in the viewer is drawn again
 	// askDelete is the screen's delete confirmation (CrudView.askDelete): a row is removed only after it.
 	askDelete func(label string, run func())
 	// whenSaved runs its function once the parent's save in flight ends (CrudView.whenSaved): a file chosen while

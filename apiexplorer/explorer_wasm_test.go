@@ -5,9 +5,9 @@ package apiexplorer
 
 import (
 	"strings"
-	"syscall/js"
 	"testing"
 	. "webtyp.com/dom"
+	"webtyp.com/js"
 	"webtyp.com/router"
 )
 

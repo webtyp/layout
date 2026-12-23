@@ -297,12 +297,11 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Fill(),
 			widgetstyle.EdgeToEdge(),
 		).
-		// ScrollCue: the scrollbar is an overlay that takes no room, so the edge that still hides content fades out
+		// Scroll() fades its edges: the scrollbar is an overlay that takes no room, so the edge that still hides content fades out
 		// — the content, inside the card; the card's own surface and border stay whole.
 		Part(widget.Part("card-body"),
 			widgetstyle.Stack(widgetstyle.Space2),
 			widgetstyle.Scroll(),
-			widgetstyle.ScrollCue(),
 		).
 		Part(widget.Part("card-aside"),
 			widgetstyle.Stack(cardGutter),
@@ -319,7 +318,6 @@ func RenderSheet() *widgetstyle.Sheet {
 		Part(widget.Part("aside-list"),
 			widgetstyle.Stack(widgetstyle.SpaceNone),
 			widgetstyle.Scroll(),
-			widgetstyle.ScrollCue(),
 		).
 		Part(widget.Part("aside-footer"),
 			widgetstyle.Row(widgetstyle.Space1),
@@ -432,7 +430,6 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Stack(widgetstyle.Space1),
 			widgetstyle.Fill(),
 			widgetstyle.Scroll(),
-			widgetstyle.ScrollCue(),
 		).
 		On(css.Mobile, widget.Part("navbar"), widgetstyle.Stack(widgetstyle.SpaceNone)).
 		On(css.Mobile, widget.Part("drawer-panel"), widgetstyle.Pad(widgetstyle.SpaceNone)).

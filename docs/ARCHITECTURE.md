@@ -34,7 +34,7 @@ The outline of every screen and its cards have exactly one owner: `platformd`. A
 each card — `view.Screen{Main, Aside{Controls, List, Footer}, Focus}` — and `platformd` draws the frame
 (`pd__screen`: exactly the panel, never scrolls) and the cards inside it: one (`pd__cards`) or two side by side
 (`pd__cards-split`, a strip of one card at a time on a phone, `Focus` slides between them). Each card scrolls inside
-itself with `ScrollCue`, never the frame. No module draws a frame, a card or a scroll area: the content changes, the
+itself (`Scroll()`, which always fades the edge that still hides content), never the frame. No module draws a frame, a card or a scroll area: the content changes, the
 outline never does. `tests/screen_fits_test.go` proves it in headless Chrome with the real stylesheet.
 
 `crudview` draws NO card: it is a CRUD controller whose `Cards()` hands `platformd` the form (main card) and

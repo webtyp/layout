@@ -1,7 +1,7 @@
 # layout
 <img src="docs/img/badges.svg">
 
-Predefined UI layouts for webtyp modules
+The framework's one panel layout (`layout/app`): every app draws its screens with it and configures it with data, never replaces it (ARCHITECTURE D97)
 
 ## Docs
 
@@ -46,7 +46,7 @@ Each subpackage keeps its runtime UI in the package root and its build-time CSS/
 The `layout` package defines the root chassis contracts: `UIModule` (identity, presentation, activation), `GroupModule` (nested children), and `Described` (help strings and steps). These allow a module to declare its capabilities without importing a specific shell.
 
 The `webtyp.com/layout/app` subpackage (`layoutapp`) owns the browser entry points:
-- **Run the app's browser** → `appkit.Browser(config.App, layoutapp.New(devtools.Menu()))` (generated into `web/browser/main.go`). It queries `authority.me` for the profile, routes to first-setup, login, or the platform chassis, and manages user session and idle timeouts.
+- **Run the app's browser** → `browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu()))` (generated into `web/browser/main.go` by `appkitc`; the app does not write it). It queries `authority.me` for the profile, routes to first-setup, login, or the platform chassis, and manages user session and idle timeouts.
 - **A module's demo** → the module returns `view.Demo` from `seed.Demo`; the daemon calls `layoutapp.Demo(seed.Demo)`. The address picks the case (`?case=1`, the first by default): who it acts as and the devices it simulates (`view.DemoDevices`); with several cases the person's menu lists them ([app/demo.go](app/demo.go)). A module's wasm test runs `demotest.EveryCase(t, seed.Demo)`: every case must open ([app/demotest](app/demotest/demotest.go)).
 - **«Peripherals»** in the person's menu, with no module configuring it: added when one view offers the camera (`Menu.OffersCamera`), it opens the [peripheral check](https://github.com/webtyp/components/blob/main/peripheralcheck/README.md) full screen, saving nothing ([app/peripherals.go](app/peripherals.go)).
 - `app.BuildMenu`: turns a tree of `view.Screen` into a layout-agnostic `[]layout.UIModule` plus a `CanView` rule for visibility based on user permissions.

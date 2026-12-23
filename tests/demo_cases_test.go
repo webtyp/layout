@@ -4,9 +4,9 @@ package tests
 
 import (
 	"strings"
-	"syscall/js"
 	"testing"
 	"time"
+	"webtyp.com/js"
 
 	"webtyp.com/components/usermenu"
 	"webtyp.com/crud"

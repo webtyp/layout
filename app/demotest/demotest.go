@@ -6,9 +6,9 @@
 package demotest
 
 import (
-	"syscall/js"
 	"testing"
 	"time"
+	"webtyp.com/js"
 
 	"webtyp.com/fmt"
 	layoutapp "webtyp.com/layout/app"

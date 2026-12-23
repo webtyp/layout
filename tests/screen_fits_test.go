@@ -199,7 +199,7 @@ func TestScreen_TallListScrollsInsideTheSideCard(t *testing.T) {
 	}
 }
 
-// scrollCueEnd is the length widget/style's ScrollCue() animates to fade the bottom edge of a scroll area: above
+// scrollCueEnd is the length widgetstyle's Scroll() animates to fade the bottom edge of a scroll area: above
 // 0px while there is more content below, 0px at the very bottom.
 const scrollCueEnd = "--scroll-cue-end"
 

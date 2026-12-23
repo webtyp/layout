@@ -200,7 +200,7 @@ func New(cfg Config) (*CrudView, error) {
 		// docs/ROADMAP.md "Save: auto-save". On a chosen-only screen (ChosenButtons
 		// without Saver) editable fields are inputs for the chosen button, not
 		// auto-saved on blur.
-		if !(hasChosen && !canSave) {
+		if !hasChosen || canSave {
 			f.OnFieldChange(func() { v.autoSaveAction() })
 		}
 		// A file field (input.FileKind): each file dropped or picked is a new record of the entity, with the

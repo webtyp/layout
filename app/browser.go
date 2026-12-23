@@ -1,4 +1,3 @@
-
 package app
 
 import (
@@ -25,15 +24,19 @@ const defaultIdleSeconds = 30 * 60
 // New is the layout an app hands to browser.Run: it draws the Session that appkit built.
 //
 //	func main() { browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu())) }
-func New(tools Tools) view.Layout { return appLayout{tools: tools} }
+func New(tools Tools) view.Layout { return &appLayout{tools: tools} }
 
-type appLayout struct{ tools Tools }
+type appLayout struct {
+	tools    Tools
+	platform *platformd.Platform // the chassis once Show drew it: NewRecordForm tells the person through it
+}
 
 // Show draws the Session: the server-down notice, the entry screens of the sign-in modes, or the chassis with the
 // screens the user may open. It never asks the server who the user is: appkit already did (D75).
-func (l appLayout) Show(s view.Session) {
+func (l *appLayout) Show(s view.Session) {
 	st := buildSession(s, l.tools)
 	st.platform.Init(nil)
+	l.platform = st.platform
 	Render("app", st)
 }
 
@@ -60,9 +63,9 @@ type session struct {
 	name     string
 	blocked  view.Blocked
 	signedIn bool
-	entries    []view.Entry
-	platform   *platformd.Platform
-	check      *peripheralCheck // nil when no screen offers the camera
+	entries  []view.Entry
+	platform *platformd.Platform
+	check    *peripheralCheck // nil when no screen offers the camera
 }
 
 func (s *session) Render() *Element {
@@ -130,8 +133,8 @@ func buildSession(s view.Session, tools Tools) *session {
 		Sync:             s.Sync,
 		ServerConnection: s.ServerConnection,
 		User:             userIdentity{user: user},
-		Assistant: tools.Assistant,
-		UserRows:  check.rows,
+		Assistant:        tools.Assistant,
+		UserRows:         check.rows,
 		UserActions: func() Component {
 			out := Button().Text(lang.Translate(textLogOut).String()).
 				Set(usermenu.NameUserMenu.Class(usermenu.PartAction).AsAttr()).

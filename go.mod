@@ -4,14 +4,14 @@ go 1.27.4
 
 require (
 	webtyp.com/calendar v0.1.1
-	webtyp.com/components v0.8.105
-	webtyp.com/crud v0.0.55
-	webtyp.com/css v0.4.44
-	webtyp.com/ddl v0.0.68
+	webtyp.com/components v0.8.109
+	webtyp.com/crud v0.0.59
+	webtyp.com/css v0.4.45
+	webtyp.com/ddl v0.0.69
 	webtyp.com/document v0.0.7
 	webtyp.com/dom v0.13.48
-	webtyp.com/erd v0.0.86
-	webtyp.com/events v0.1.23
+	webtyp.com/erd v0.0.92
+	webtyp.com/events v0.1.24
 	webtyp.com/fetch v0.1.34
 	webtyp.com/files v0.0.4
 	webtyp.com/filetype v0.1.5
@@ -19,41 +19,41 @@ require (
 	webtyp.com/form v0.4.103
 	webtyp.com/gamepad v0.0.5
 	webtyp.com/html v0.0.42
-	webtyp.com/icons v0.0.64
-	webtyp.com/image v0.1.37
+	webtyp.com/icons v0.0.66
+	webtyp.com/image v0.1.38
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.14
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.25
-	webtyp.com/media v0.0.58
-	webtyp.com/model v0.2.37
+	webtyp.com/media v0.0.60
+	webtyp.com/model v0.2.38
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/preferences v0.0.35
-	webtyp.com/router v0.5.28
-	webtyp.com/rpc v0.2.64
+	webtyp.com/preferences v0.0.39
+	webtyp.com/router v0.5.30
+	webtyp.com/rpc v0.2.68
 	webtyp.com/svg v0.3.56
-	webtyp.com/time v0.6.8
-	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.136
+	webtyp.com/time v0.6.9
+	webtyp.com/unixid v0.3.8
+	webtyp.com/view v0.6.139
 	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.12
+	webtyp.com/widgetstyle v0.0.14
 )
 
 require (
 	webtyp.com/await v0.1.3 // indirect
-	webtyp.com/backoff v0.2.5 // indirect
+	webtyp.com/backoff v0.2.6 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
-	webtyp.com/color v0.1.20 // indirect
+	webtyp.com/color v0.1.21 // indirect
 	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/country v0.0.6 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.18 // indirect
+	webtyp.com/definitioncheck v0.0.20 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/font v0.0.8 // indirect
 	webtyp.com/jsvalue v0.1.29 // indirect
 	webtyp.com/print v0.0.6 // indirect
-	webtyp.com/securityevent v0.0.12 // indirect
-	webtyp.com/storage v0.2.16 // indirect
+	webtyp.com/securityevent v0.0.14 // indirect
+	webtyp.com/storage v0.2.17 // indirect
 )

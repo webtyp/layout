@@ -38,37 +38,53 @@ const (
 var (
 	clsLanding = NameLanding.Root()
 
-	partHeader   = widget.Part("header")
-	partSection  = widget.Part("section")
-	partFooter   = widget.Part("footer")
-	partSplit    = widget.Part("split")
-	partCards    = widget.Part("cards")
-	partForm     = widget.Part("form")
-	partHours    = widget.Part("hours")
-	partMap      = widget.Part("map")
-	partTitle    = widget.Part("title")
-	partSubtitle = widget.Part("subtitle")
-	partBody     = widget.Part("body")
-	partMedia    = widget.Part("media")
-	partGrid     = widget.Part("grid")
-	partBadge    = widget.Part("badge")
-	partBrand    = widget.Part("brand")
+	partHeader    = widget.Part("header")
+	partSection   = widget.Part("section")
+	partFooter    = widget.Part("footer")
+	partSplit     = widget.Part("split")
+	partCards     = widget.Part("cards")
+	partForm      = widget.Part("form")
+	partHours     = widget.Part("hours")
+	partMap       = widget.Part("map")
+	partTitle     = widget.Part("title")
+	partCardTitle = widget.Part("card-title")
+	partSubtitle  = widget.Part("subtitle")
+	partBody      = widget.Part("body")
+	partMedia     = widget.Part("media")
+	partGrid      = widget.Part("grid")
+	// partGridCompact: a grid of text-only cards (a team without photos) packs
+	// narrower columns, so five names read as a roster instead of five
+	// full-width slabs.
+	partGridCompact = widget.Part("grid-compact")
+	// partSectionTinted: every other content band after the hero, on the page
+	// surface instead of the secondary one, so the eye sees where one section
+	// ends and the next begins.
+	partSectionTinted = widget.Part("section-tinted")
+	partBadge         = widget.Part("badge")
+	partBrand         = widget.Part("brand")
+	partFooterNav     = widget.Part("footer-nav")
+	partFooterLink    = widget.Part("footer-link")
 
-	clsHeader   = NameLanding.Class(partHeader)
-	clsSection  = NameLanding.Class(partSection)
-	clsFooter   = NameLanding.Class(partFooter)
-	clsSplit    = NameLanding.Class(partSplit)
-	clsCards    = NameLanding.Class(partCards)
-	clsForm     = NameLanding.Class(partForm)
-	clsHours    = NameLanding.Class(partHours)
-	clsMap      = NameLanding.Class(partMap)
-	clsTitle    = NameLanding.Class(partTitle)
-	clsSubtitle = NameLanding.Class(partSubtitle)
-	clsBody     = NameLanding.Class(partBody)
-	clsMedia    = NameLanding.Class(partMedia)
-	clsGrid     = NameLanding.Class(partGrid)
-	clsBadge    = NameLanding.Class(partBadge)
-	clsBrand    = NameLanding.Class(partBrand)
+	clsHeader        = NameLanding.Class(partHeader)
+	clsSection       = NameLanding.Class(partSection)
+	clsFooter        = NameLanding.Class(partFooter)
+	clsSplit         = NameLanding.Class(partSplit)
+	clsCards         = NameLanding.Class(partCards)
+	clsForm          = NameLanding.Class(partForm)
+	clsHours         = NameLanding.Class(partHours)
+	clsMap           = NameLanding.Class(partMap)
+	clsTitle         = NameLanding.Class(partTitle)
+	clsCardTitle     = NameLanding.Class(partCardTitle)
+	clsSubtitle      = NameLanding.Class(partSubtitle)
+	clsBody          = NameLanding.Class(partBody)
+	clsMedia         = NameLanding.Class(partMedia)
+	clsGrid          = NameLanding.Class(partGrid)
+	clsGridCompact   = NameLanding.Class(partGridCompact)
+	clsSectionTinted = NameLanding.Class(partSectionTinted)
+	clsBadge         = NameLanding.Class(partBadge)
+	clsBrand         = NameLanding.Class(partBrand)
+	clsFooterNav     = NameLanding.Class(partFooterNav)
+	clsFooterLink    = NameLanding.Class(partFooterLink)
 )
 
 // Brand defines the site identity parameters for headers and footers.
@@ -158,6 +174,11 @@ type Section struct {
 	id    string
 	kind  sectionKind
 	build func(brand Brand) dom.Component
+	// bare renders the component straight into the page column, without a
+	// band around it. The site header needs it: StickyGlass pins an element
+	// only inside its own parent, and a band exactly as tall as the bar would
+	// give it nowhere to stick.
+	bare bool
 }
 
 // At sets the navigation anchor ID explicitly for this section.
@@ -219,6 +240,7 @@ func Header(menu ...Link) *Section {
 
 	return &Section{
 		kind: kindChrome,
+		bare: true,
 		build: func(brand Brand) dom.Component {
 			return (&sitenav.SiteNav{
 				Links:          navItems,
@@ -247,11 +269,15 @@ func Hero(title, subtitle string, ctas []Link, slides ...Slide) *Section {
 		kind: kindContent,
 		build: func(Brand) dom.Component {
 			var actions []dom.Component
-			for _, cta := range ctas {
+			for i, cta := range ctas {
 				if cta.Label == "" && cta.Href == "" {
 					continue
 				}
-				actions = append(actions, html.A(cta.Href).Text(cta.Label))
+				if i == 0 {
+					actions = append(actions, herobanner.PrimaryAction(cta.Label, cta.Href))
+				} else {
+					actions = append(actions, herobanner.SecondaryAction(cta.Label, cta.Href))
+				}
 			}
 			return (&herobanner.HeroBanner{
 				Title:    title,
@@ -301,19 +327,26 @@ func Cards(title string, cards ...Card) *Section {
 				container.Child(html.H2().Set(clsTitle.AsAttr()).Text(title))
 			}
 
-			grid := html.Div().Set(clsGrid.AsAttr())
+			gridCls := clsGridCompact
+			for _, c := range cards {
+				if c.Image != "" {
+					gridCls = clsGrid
+					break
+				}
+			}
+			grid := html.Div().Set(gridCls.AsAttr())
 			for _, c := range cards {
 				var head dom.Component
 				if c.Image != "" {
 					head = image.Responsive(c.Image, c.Title).Sizes(SizesCard).Lazy().AsElement()
 				}
 
-				body := html.Div()
+				body := html.Div().Set(clsBody.AsAttr())
 				if c.Badge != "" {
 					body.Child(html.Span().Set(clsBadge.AsAttr()).Text(c.Badge))
 				}
 				if c.Title != "" {
-					body.Child(html.H3().Text(c.Title))
+					body.Child(html.H3().Set(clsCardTitle.AsAttr()).Text(c.Title))
 				}
 				if c.Description != "" {
 					body.Child(html.P().Text(c.Description))
@@ -445,9 +478,9 @@ func Footer(menu ...Link) *Section {
 	return &Section{
 		kind: kindFooter,
 		build: func(Brand) dom.Component {
-			nav := html.Nav()
+			nav := html.Nav().Set(clsFooterNav.AsAttr())
 			for _, item := range menu {
-				a := html.A(item.Href).Text(item.Label)
+				a := html.A(item.Href).Set(clsFooterLink.AsAttr()).Text(item.Label)
 				if item.Active {
 					a.Attr("aria-current", "page")
 				}
@@ -519,6 +552,7 @@ func (p *Page) brandMark() *dom.Element {
 func (p *Page) Render() *dom.Element {
 	root := html.Div().Set(clsLanding.AsAttr())
 
+	contentIndex := 0
 	for _, s := range p.Sections {
 		if s == nil {
 			continue
@@ -529,10 +563,25 @@ func (p *Page) Render() *dom.Element {
 			content = s.build(p.Brand)
 		}
 
+		if s.bare {
+			if content != nil {
+				root.Child(content)
+			}
+			continue
+		}
+
 		// The band owns the rhythm; the section content owns its own class, so
 		// the same class never lands twice on nested elements. Chrome bands
 		// stay a div because infobar and sitenav bring their own <header>.
 		cls, tag := clsSection, "section"
+		if s.kind == kindContent {
+			// The first content band is the hero and is covered by its photo;
+			// tinting starts with the one after it and alternates.
+			if contentIndex%2 == 1 {
+				cls = clsSectionTinted
+			}
+			contentIndex++
+		}
 		switch s.kind {
 		case kindChrome:
 			cls, tag = clsHeader, "div"

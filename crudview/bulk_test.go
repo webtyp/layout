@@ -373,58 +373,39 @@ func buttonOpenTag(html, name string) string {
 // A loaded existing row → 🗑 (delete it) but not ✏ (bulk would discard the
 // form). Same spirit as the two selection modes, which already hide the button
 // they are not.
-func TestFooterHidesBulkActionsWhenNothingToActOn(t *testing.T) {
+func TestFooterOffersNoSelectionModeAtRest(t *testing.T) {
 	v, _ := setupBulkTest(t, true) // 3 seeded devices, Deleter+Updater
 
 	shown := func(name string) bool {
 		return strings.Contains(buttonOpenTag(screenHTML(v), name), "data-open='true'")
 	}
 
-	// Rows exist, nothing loaded: both bulk actions offered.
-	if !shown("cv-cruddelete") || !shown("cv-crudedit") {
-		t.Fatalf("with rows and nothing loaded, 🗑 and ✏ must both show")
-	}
-
-	// Empty list: only "+".
-	v.search.Set("no-such-device-xyz")
-	v.filter()
+	// Rows exist, nothing loaded: the footer offers only "+". Entering a selection mode is a row's ⋮.
 	if shown("cv-cruddelete") || shown("cv-crudedit") {
-		t.Errorf("an empty list must hide 🗑 and ✏ (only + / ↺ remain)")
+		t.Errorf("at rest the footer must not offer 🗑 or ✏: «Select several…» lives in each row's ⋮")
 	}
 	if !strings.Contains(screenHTML(v), "name='cv-crudtoggle'") {
 		t.Errorf("the + toggle must always be present")
 	}
 
-	// Exactly ONE row: 🗑 stays (single delete is real), ✏ hides (bulk edit
-	// needs a set).
-	v.search.Set("Device One") // the seeded label — filters to a single row
-	v.filter()
-	if v.list.Count() != 1 {
-		t.Fatalf("precondition: expected exactly 1 row, got %d", v.list.Count())
-	}
-	if !shown("cv-cruddelete") {
-		t.Errorf("with one row 🗑 must still show (single delete is valid)")
-	}
-	if shown("cv-crudedit") {
-		t.Errorf("with one row ✏ must hide — bulk edit needs 2+ rows")
-	}
-
-	// Back to a populated list, then compose a new record.
-	v.search.Set("")
-	v.filter()
-	v.newAction()
-	if shown("cv-cruddelete") || shown("cv-crudedit") {
-		t.Errorf("composing a new record must hide 🗑 and ✏ (only ↺ remains)")
-	}
-
-	// Cancel the draft, load an existing row.
-	v.undoAction()
+	// A loaded record: single-record delete lives solely in the row's ⋮ menu, so both 🗑 and ✏ stay hidden in normal mode.
 	v.selectAction(model.Item{ID: "id-1"})
-	if !shown("cv-cruddelete") {
-		t.Errorf("a loaded existing row must still offer 🗑 to delete it")
+	if shown("cv-cruddelete") {
+		t.Errorf("a loaded row must hide footer 🗑 — single-record delete lives only in the row's ⋮ menu")
 	}
 	if shown("cv-crudedit") {
 		t.Errorf("a loaded row must hide ✏ — bulk edit would discard the form")
+	}
+
+	// Inside the modes the footer carries their commit.
+	v.undoAction()
+	v.setMode(modeDeleting)
+	if !shown("cv-cruddelete") {
+		t.Errorf("delete mode must show 🗑 as its commit")
+	}
+	v.setMode(modeEditing)
+	if !shown("cv-crudedit") {
+		t.Errorf("edit mode must show ✔ as its commit")
 	}
 }
 

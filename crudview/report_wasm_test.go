@@ -3,8 +3,8 @@
 package crudview
 
 import (
-	"syscall/js"
 	"testing"
+	"webtyp.com/js"
 
 	"webtyp.com/document"
 	"webtyp.com/model"
