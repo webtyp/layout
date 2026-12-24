@@ -153,14 +153,14 @@ func (v *CrudView) runChosenButton(b view.ChosenButton) {
 	var target model.Model = rec
 	if v.form != nil {
 		if err := v.form.Validate(); err != nil {
-			v.notifyError(b.Label, err)
+			v.NotifyError(b.Label, err)
 			v.reportAction(b.Operation, err)
 			return
 		}
 		scratch := v.Presenter.Record()
 		model.WriteValues(rec.Schema(), scratch.Pointers(), model.ReadValues(rec.Schema(), rec.Pointers()))
 		if err := v.form.SyncValues(scratch); err != nil {
-			v.notifyError(b.Label, err)
+			v.NotifyError(b.Label, err)
 			v.reportAction(b.Operation, err)
 			return
 		}
@@ -170,7 +170,7 @@ func (v *CrudView) runChosenButton(b view.ChosenButton) {
 	ca.RunForChosen(b.Operation, target, func(err error) {
 		v.actionRunning.Set("")
 		if err != nil {
-			v.notifyError(b.Label, err)
+			v.NotifyError(b.Label, err)
 		} else {
 			if v.itemsLoaded != nil {
 				v.itemsLoaded.Set(len(v.Presenter.Items()) > 0)

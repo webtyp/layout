@@ -103,7 +103,7 @@ func (s *oneRowSection) show(rec model.Model) {
 	}
 	s.presenter.Reload(func(err error) {
 		if err != nil {
-			s.report(actionLoad, err)
+			s.report(ActionLoad, err)
 			return
 		}
 		s.load()

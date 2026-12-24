@@ -3,6 +3,8 @@
 package crudview
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"webtyp.com/dom"
@@ -228,4 +230,16 @@ type countNotifier struct {
 func (n *countNotifier) Notify(_ msgtype.Type, msg string, _ view.Duration) {
 	n.count++
 	n.last = msg
+}
+
+// A screen's own read beside the list (C18: the doctor's agenda) reports its
+// error through the same notifier as the list, never an empty view in silence.
+func TestCrudView_NotifyErrorReachesTheChassis(t *testing.T) {
+	n := &mockNotifier{}
+	v := &CrudView{can: everyoneCan}
+	v.UseNotifier(n)
+	v.NotifyError(ActionLoad, errors.New("loopback: 404 record not found"))
+	if n.lastType != msgtype.Error || !strings.Contains(n.lastMsg, "loopback: 404 record not found") {
+		t.Fatalf("notice = %v %q, want an error naming the cause", n.lastType, n.lastMsg)
+	}
 }

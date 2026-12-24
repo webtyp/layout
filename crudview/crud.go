@@ -150,7 +150,7 @@ func New(cfg Config) (*CrudView, error) {
 	}
 
 	// The child tables the record shows in its form (model.Field.ShownInParentForm): drawn under the fields.
-	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.notifyError)
+	children, err := newChildSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.NotifyError)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +159,7 @@ func New(cfg Config) (*CrudView, error) {
 		c.askDelete = v.askDelete // the ✕ of a row asks first, with the screen's one confirmation
 		c.whenSaved = v.whenSaved // a file chosen while the record is being created waits for its id
 	}
-	oneRows, err := newOneRowSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.notifyError)
+	oneRows, err := newOneRowSections(cfg.ParentID, cfg.Presenter, cfg.IDs, cfg.Can, v.NotifyError)
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +167,7 @@ func New(cfg Config) (*CrudView, error) {
 	v.recordStored = dom.NewBool(false)
 	selected := cfg.Presenter.Selected
 	if src, ok := recordSource(v, v.recordStored); ok {
-		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.notifyError)
+		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.NotifyError)
 		if err != nil {
 			return nil, err
 		}
@@ -180,7 +180,7 @@ func New(cfg Config) (*CrudView, error) {
 		if !ok {
 			continue
 		}
-		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.notifyError)
+		rp, err := newReportPreview(src, selected, children, cfg.Documents, v.NotifyError)
 		if err != nil {
 			return nil, err
 		}

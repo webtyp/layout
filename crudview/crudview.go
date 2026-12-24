@@ -554,7 +554,7 @@ func (v *CrudView) deleteMarked() {
 		if err != nil {
 			Log(err.Error())
 			if v.notifier != nil {
-				v.notifyError(actionDelete, err)
+				v.NotifyError(actionDelete, err)
 			}
 		} else {
 			v.setMode(modeNormal)
@@ -597,7 +597,7 @@ func (v *CrudView) Reload(done func(error)) {
 		}
 		if err != nil {
 			Log(err.Error())
-			v.notifyError(actionLoad, err) // a list that could not be read says so, never an empty list in silence
+			v.NotifyError(ActionLoad, err) // a list that could not be read says so, never an empty list in silence
 			if v.OnLoadError != nil {
 				v.OnLoadError(err)
 			}
@@ -1023,10 +1023,6 @@ func (v *CrudView) runSaveWaiters() {
 	}
 }
 
-// notifyError tells the person what failed, then why: the bare cause
-// ("tenant_id required") names a field and no action, so it is prefixed with
-// the action that did not happen. Errors stay on screen until dismissed
-// (platformd.Notify), and an identical one is not stacked again.
 func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 	dirty := v.form.DirtyFields()
 	if len(dirty) == 0 {
@@ -1084,7 +1080,16 @@ func isMFAChallenge(err error) bool {
 	return false
 }
 
-func (v *CrudView) notifyError(action lang.Text, err error) {
+// NotifyError tells the person, through the chassis notifier, what failed,
+// then why: the bare cause ("tenant_id required") names a field and no
+// action, so it is prefixed with the action that did not happen («Could not
+// load: …»). Errors stay on screen until dismissed (platformd.Notify), and an
+// identical one is not stacked again. A screen that makes calls of its own
+// beside the list (a picker it fills, a read on open) reports their errors
+// here: a failed call never leaves an empty view in silence.
+//
+//	if err != nil { list.NotifyError(crudview.ActionLoad, err); return }
+func (v *CrudView) NotifyError(action lang.Text, err error) {
 	if v.notifier == nil {
 		return
 	}
@@ -1103,7 +1108,7 @@ func (v *CrudView) reportSave(err error) {
 	if err != nil {
 		Log(err.Error())
 		if v.notifier != nil {
-			v.notifyError(lang.Text("save"), err)
+			v.NotifyError(lang.Text("save"), err)
 		}
 	} else {
 		view.NotifySaved(v.notifier)
@@ -1150,7 +1155,7 @@ func (v *CrudView) autoSaveAction() {
 		// A new draft that is not complete yet is not a failed save: it saves itself once valid, and a field holding a
 		// wrong value already shows its own error. Only a saved record that turns invalid gets the notice.
 		if v.notifier != nil && v.selected.Get() != "" {
-			v.notifyError(lang.Text("save"), err)
+			v.NotifyError(lang.Text("save"), err)
 		}
 		if v.OnSaved != nil {
 			v.OnSaved(err)
@@ -1180,7 +1185,7 @@ func (v *CrudView) deleteAction(deleter view.Deleter, id string) {
 		if err != nil {
 			Log(err.Error())
 			if v.notifier != nil {
-				v.notifyError(actionDelete, err)
+				v.NotifyError(actionDelete, err)
 			}
 		} else {
 			v.selected.Set("")
@@ -1226,7 +1231,7 @@ func (v *CrudView) filter() {
 	v.Presenter.Search(v.search.Get(), func(err error) {
 		if err != nil {
 			Log(err.Error())
-			v.notifyError(actionLoad, err) // a list that could not be read says so, never an empty list in silence
+			v.NotifyError(ActionLoad, err) // a list that could not be read says so, never an empty list in silence
 			if v.OnLoadError != nil {
 				v.OnLoadError(err)
 			}
@@ -1352,7 +1357,7 @@ func (v *CrudView) bulkEditAction() {
 	if err := v.form.SyncValues(record); err != nil {
 		Log(err.Error())
 		if v.notifier != nil {
-			v.notifyError(lang.Text("update"), err)
+			v.NotifyError(lang.Text("update"), err)
 		}
 		return
 	}
@@ -1360,7 +1365,7 @@ func (v *CrudView) bulkEditAction() {
 		if err != nil {
 			Log(err.Error())
 			if v.notifier != nil {
-				v.notifyError(lang.Text("update"), err)
+				v.NotifyError(lang.Text("update"), err)
 			}
 		} else {
 			v.setMode(modeNormal)

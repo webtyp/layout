@@ -25,11 +25,12 @@ const (
 	textAddRow          lang.Text = "Add"
 )
 
-// actionOpen, actionDelete and actionLoad name what failed ("Could not open: …").
+// actionOpen, actionDelete, ActionLoad and actionSave name what failed ("Could not open: …").
+// ActionLoad is exported for a screen's own reads (NotifyError).
 const (
 	actionOpen   lang.Text = "open"
 	actionDelete lang.Text = "delete"
-	actionLoad   lang.Text = "load"
+	ActionLoad   lang.Text = "load"
 	actionSave   lang.Text = "save"
 )
 
