@@ -6,24 +6,24 @@ replace webtyp.com/layout => ..
 
 require (
 	webtyp.com/components v0.8.109
-	webtyp.com/crud v0.0.61
-	webtyp.com/css v0.4.47
+	webtyp.com/crud v0.0.62
+	webtyp.com/css v0.4.48
 	webtyp.com/ddl v0.0.69
 	webtyp.com/devbrowser v0.6.57
 	webtyp.com/dom v0.13.48
-	webtyp.com/erd v0.0.94
+	webtyp.com/erd v0.0.95
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.42
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
-	webtyp.com/lang v0.1.28
-	webtyp.com/layout v0.3.207
+	webtyp.com/lang v0.1.29
+	webtyp.com/layout v0.3.208
 	webtyp.com/model v0.2.38
 	webtyp.com/router v0.5.31
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
-	webtyp.com/view v0.6.141
+	webtyp.com/view v0.6.142
 )
 
 require (
@@ -32,9 +32,9 @@ require (
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
-	webtyp.com/color v0.1.23 // indirect
+	webtyp.com/color v0.1.24 // indirect
 	webtyp.com/context v0.0.23 // indirect
-	webtyp.com/country v0.0.8 // indirect
+	webtyp.com/country v0.0.9 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/definitioncheck v0.0.20 // indirect
 	webtyp.com/document v0.0.7 // indirect
@@ -52,9 +52,9 @@ require (
 	webtyp.com/jsvalue v0.1.29 // indirect
 	webtyp.com/media v0.0.62 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/preferences v0.0.41 // indirect
+	webtyp.com/preferences v0.0.42 // indirect
 	webtyp.com/print v0.0.6 // indirect
-	webtyp.com/rpc v0.2.70 // indirect
+	webtyp.com/rpc v0.2.71 // indirect
 	webtyp.com/securityevent v0.0.15 // indirect
 	webtyp.com/storage v0.2.17 // indirect
 	webtyp.com/unixid v0.3.9 // indirect

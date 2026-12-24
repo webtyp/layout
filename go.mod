@@ -5,12 +5,12 @@ go 1.27.4
 require (
 	webtyp.com/calendar v0.1.1
 	webtyp.com/components v0.8.109
-	webtyp.com/crud v0.0.61
-	webtyp.com/css v0.4.47
+	webtyp.com/crud v0.0.62
+	webtyp.com/css v0.4.48
 	webtyp.com/ddl v0.0.69
 	webtyp.com/document v0.0.7
 	webtyp.com/dom v0.13.48
-	webtyp.com/erd v0.0.94
+	webtyp.com/erd v0.0.95
 	webtyp.com/events v0.1.24
 	webtyp.com/fetch v0.1.36
 	webtyp.com/files v0.0.4
@@ -24,17 +24,17 @@ require (
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
-	webtyp.com/lang v0.1.28
+	webtyp.com/lang v0.1.29
 	webtyp.com/media v0.0.62
 	webtyp.com/model v0.2.38
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/preferences v0.0.41
+	webtyp.com/preferences v0.0.42
 	webtyp.com/router v0.5.31
-	webtyp.com/rpc v0.2.70
+	webtyp.com/rpc v0.2.71
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
 	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.6.141
+	webtyp.com/view v0.6.142
 	webtyp.com/widget v0.6.61
 	webtyp.com/widgetstyle v0.0.14
 )
@@ -44,9 +44,9 @@ require (
 	webtyp.com/backoff v0.2.7 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
-	webtyp.com/color v0.1.23 // indirect
+	webtyp.com/color v0.1.24 // indirect
 	webtyp.com/context v0.0.23 // indirect
-	webtyp.com/country v0.0.8 // indirect
+	webtyp.com/country v0.0.9 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/definitioncheck v0.0.20 // indirect
 	webtyp.com/escape v0.1.0 // indirect
