@@ -64,6 +64,30 @@ var (
 	partBrand         = widget.Part("brand")
 	partFooterNav     = widget.Part("footer-nav")
 	partFooterLink    = widget.Part("footer-link")
+	// partCardIcon: the round chip a card's own drawing sits in (a specialty's icon), above its title.
+	partCardIcon = widget.Part("card-icon")
+	partCardHead = widget.Part("card-head")
+	// partPerson, partAvatar, partPersonName, partPersonRole: one member of a Team section — a round avatar (photo or
+	// initials) beside the name and role.
+	partPerson     = widget.Part("person")
+	partAvatar     = widget.Part("avatar")
+	partPersonName = widget.Part("person-name")
+	partPersonRole = widget.Part("person-role")
+	partRoster     = widget.Part("roster")
+	// partContact, partContactItem, partContactIcon: the contact column of an Hours section, one row per way in.
+	partContact     = widget.Part("contact")
+	partContactItem = widget.Part("contact-item")
+	partContactIcon = widget.Part("contact-icon")
+	// partSchedule, partScheduleRow, partScheduleDays, partScheduleHours: the opening hours as a two-column table, the
+	// days at the start edge and the hours at the end edge of the same row.
+	partSchedule      = widget.Part("schedule")
+	partScheduleRow   = widget.Part("schedule-row")
+	partScheduleDays  = widget.Part("schedule-days")
+	partScheduleHours = widget.Part("schedule-hours")
+	partLead          = widget.Part("lead")
+	partHoursGrid     = widget.Part("hours-grid")
+	partFooterBody    = widget.Part("footer-body")
+	partFooterContact = widget.Part("footer-contact")
 
 	clsHeader        = NameLanding.Class(partHeader)
 	clsSection       = NameLanding.Class(partSection)
@@ -85,6 +109,24 @@ var (
 	clsBrand         = NameLanding.Class(partBrand)
 	clsFooterNav     = NameLanding.Class(partFooterNav)
 	clsFooterLink    = NameLanding.Class(partFooterLink)
+	clsCardIcon      = NameLanding.Class(partCardIcon)
+	clsCardHead      = NameLanding.Class(partCardHead)
+	clsPerson        = NameLanding.Class(partPerson)
+	clsAvatar        = NameLanding.Class(partAvatar)
+	clsPersonName    = NameLanding.Class(partPersonName)
+	clsPersonRole    = NameLanding.Class(partPersonRole)
+	clsRoster        = NameLanding.Class(partRoster)
+	clsContact       = NameLanding.Class(partContact)
+	clsContactItem   = NameLanding.Class(partContactItem)
+	clsContactIcon   = NameLanding.Class(partContactIcon)
+	clsSchedule      = NameLanding.Class(partSchedule)
+	clsScheduleRow   = NameLanding.Class(partScheduleRow)
+	clsScheduleDays  = NameLanding.Class(partScheduleDays)
+	clsScheduleHours = NameLanding.Class(partScheduleHours)
+	clsLead          = NameLanding.Class(partLead)
+	clsHoursGrid     = NameLanding.Class(partHoursGrid)
+	clsFooterBody    = NameLanding.Class(partFooterBody)
+	clsFooterContact = NameLanding.Class(partFooterContact)
 )
 
 // Brand defines the site identity parameters for headers and footers.
@@ -125,12 +167,23 @@ type Card struct {
 	Href        string
 	Badge       string
 
+	// Icon is the address of a small drawing shown in a round chip above the title — a specialty's own icon. It is
+	// drawn as an <img>, so an SVG there never runs anything; a data: URL is accepted.
+	Icon string
+
 	// LinkLabel is what the footer link reads. It defaults to Title, which
 	// is the shape a card catalogue usually wants — but a card whose heading
 	// is already the first thing in the box then repeats itself two lines
 	// later ("Medicina General … Medicina General"), which reads as a
 	// templating slip rather than as a call to action.
 	LinkLabel string
+}
+
+// Person is one member of a Team section. Photo is optional: without one the avatar shows the initials of Name.
+type Person struct {
+	Name  string
+	Role  string
+	Photo string
 }
 
 // Stat represents a numerical metric and its descriptive label.
@@ -189,33 +242,7 @@ func (s *Section) At(id string) *Section {
 
 // InfoBar wraps infobar.InfoBar component into a page section.
 func InfoBar(contact Contact) *Section {
-	var items []infobar.InfoItem
-	if contact.Phone != "" {
-		items = append(items, infobar.InfoItem{
-			Icon: infobar.IconPhone,
-			Text: contact.Phone,
-			Href: "tel:" + contact.Phone,
-		})
-	}
-	if contact.Email != "" {
-		items = append(items, infobar.InfoItem{
-			Icon: infobar.IconMail,
-			Text: contact.Email,
-			Href: "mailto:" + contact.Email,
-		})
-	}
-	if contact.Address != "" {
-		items = append(items, infobar.InfoItem{
-			Icon: infobar.IconPin,
-			Text: contact.Address,
-		})
-	}
-	if contact.Hours != "" {
-		items = append(items, infobar.InfoItem{
-			Icon: infobar.IconClock,
-			Text: contact.Hours,
-		})
-	}
+	items := contactItems(contact)
 
 	// Components are embedded through Render(): a component handed to Child()
 	// as itself serializes from its zero embedded Element — an empty <></>.
@@ -291,15 +318,18 @@ func Hero(title, subtitle string, ctas []Link, slides ...Slide) *Section {
 
 // Split creates a two-column story/content section with title, image, and paragraphs.
 func Split(title string, imageSrc string, paragraphs ...string) *Section {
+	return SplitLed(title, "", imageSrc, paragraphs...)
+}
+
+// SplitLed is Split with a lead sentence under the title, in the subdued voice the other sections use.
+func SplitLed(title, lead, imageSrc string, paragraphs ...string) *Section {
 	return &Section{
 		kind: kindContent,
 		build: func(Brand) dom.Component {
 			container := html.Div().Set(clsSplit.AsAttr())
 
 			content := html.Div().Set(clsBody.AsAttr())
-			if title != "" {
-				content.Child(html.H2().Set(clsTitle.AsAttr()).Text(title))
-			}
+			titled(content, title, lead)
 			for _, p := range paragraphs {
 				if p != "" {
 					content.Child(html.P().Text(p))
@@ -319,13 +349,16 @@ func Split(title string, imageSrc string, paragraphs ...string) *Section {
 
 // Cards wraps contentcard.ContentCard instances in a responsive card grid section.
 func Cards(title string, cards ...Card) *Section {
+	return CardsLed(title, "", cards...)
+}
+
+// CardsLed is Cards with a lead: one sentence under the title that says what the cards are.
+func CardsLed(title, lead string, cards ...Card) *Section {
 	return &Section{
 		kind: kindContent,
 		build: func(Brand) dom.Component {
 			container := html.Div().Set(clsCards.AsAttr())
-			if title != "" {
-				container.Child(html.H2().Set(clsTitle.AsAttr()).Text(title))
-			}
+			titled(container, title, lead)
 
 			gridCls := clsGridCompact
 			for _, c := range cards {
@@ -344,6 +377,13 @@ func Cards(title string, cards ...Card) *Section {
 				body := html.Div().Set(clsBody.AsAttr())
 				if c.Badge != "" {
 					body.Child(html.Span().Set(clsBadge.AsAttr()).Text(c.Badge))
+				}
+				if c.Icon != "" {
+					// The chip sits in a row of its own: a flex row never stretches it across the card the way the
+					// card's column would.
+					body.Child(html.Div().Set(clsCardHead.AsAttr()).
+						Child(html.Span().Set(clsCardIcon.AsAttr()).
+							Child(dom.NewElement("img").Attr("src", c.Icon).Attr("alt", "").Attr("width", "24").Attr("height", "24"))))
 				}
 				if c.Title != "" {
 					body.Child(html.H3().Set(clsCardTitle.AsAttr()).Text(c.Title))
@@ -371,6 +411,94 @@ func Cards(title string, cards ...Card) *Section {
 			return container
 		},
 	}
+}
+
+// titled adds a section's heading and, when there is one, its lead sentence.
+func titled(container *dom.Element, title, lead string) {
+	if title != "" {
+		container.Child(html.H2().Set(clsTitle.AsAttr()).Text(title))
+	}
+	if lead != "" {
+		container.Child(html.P().Set(clsLead.AsAttr()).Text(lead))
+	}
+}
+
+// Team draws the people of an organization as a roster: a round avatar — the photo, or the initials of the name —
+// beside the name and the role. Names are shown as given: format them for display before (input.FormatName).
+func Team(title, lead string, people ...Person) *Section {
+	return &Section{
+		kind: kindContent,
+		build: func(Brand) dom.Component {
+			container := html.Div().Set(clsCards.AsAttr())
+			titled(container, title, lead)
+			roster := html.Ul().Set(clsRoster.AsAttr())
+			for _, p := range people {
+				avatar := html.Span().Set(clsAvatar.AsAttr())
+				if p.Photo != "" {
+					avatar.Child(dom.NewElement("img").Attr("src", p.Photo).Attr("alt", "").Attr("loading", "lazy"))
+				} else {
+					avatar.Attr("aria-hidden", "true").Text(Initials(p.Name))
+				}
+				text := html.Div().Set(clsBody.AsAttr())
+				text.Child(html.P().Set(clsPersonName.AsAttr()).Text(p.Name))
+				if p.Role != "" {
+					text.Child(html.P().Set(clsPersonRole.AsAttr()).Text(p.Role))
+				}
+				roster.Child(html.Li().Set(clsPerson.AsAttr()).Child(avatar).Child(text))
+			}
+			container.Child(roster)
+			return container
+		},
+	}
+}
+
+// Initials is what an avatar without a photo shows: the first letter of the first two words of name that are not a
+// title ("Dr.", "Dra."), upper-cased. "dr. luis nunez" → "LN".
+func Initials(name string) string {
+	var out []rune
+	word := []rune{}
+	flush := func() {
+		if len(word) == 0 || len(out) == 2 {
+			word = word[:0]
+			return
+		}
+		if word[len(word)-1] == '.' { // a title or an abbreviation, not a name
+			word = word[:0]
+			return
+		}
+		out = append(out, upper(word[0]))
+		word = word[:0]
+	}
+	for _, r := range name {
+		if r == ' ' {
+			flush()
+			continue
+		}
+		word = append(word, r)
+	}
+	flush()
+	return string(out)
+}
+
+// upper upper-cases one letter of the alphabets a name in Spanish uses, without the unicode tables in the bundle.
+func upper(r rune) rune {
+	switch {
+	case r >= 'a' && r <= 'z':
+		return r - 'a' + 'A'
+	case r == 'á':
+		return 'Á'
+	case r == 'é':
+		return 'É'
+	case r == 'í':
+		return 'Í'
+	case r == 'ó':
+		return 'Ó'
+	case r == 'ú':
+		return 'Ú'
+	case r == 'ñ':
+		return 'Ñ'
+	}
+	return r
 }
 
 // Stats wraps statgrid.StatGrid component into a metric grid section.
@@ -432,38 +560,44 @@ func MapEmbed(title string, mapURL string) *Section {
 	}
 }
 
-// Hours creates an operational hours and contact section.
+// Hours creates an operational hours and contact section: the ways to reach the place, each with its icon, beside
+// the opening hours as a two-column table (days at the start, hours at the end of the same row). A column with
+// nothing to show is left out, so hours alone fill the band instead of sitting beside an empty half.
 func Hours(title string, contact Contact, schedules ...Schedule) *Section {
+	return HoursLed(title, "", contact, schedules...)
+}
+
+// HoursLed is Hours with a lead sentence under the title.
+func HoursLed(title, lead string, contact Contact, schedules ...Schedule) *Section {
 	return &Section{
 		kind: kindContent,
 		build: func(Brand) dom.Component {
 			container := html.Div().Set(clsHours.AsAttr())
-			if title != "" {
-				container.Child(html.H2().Set(clsTitle.AsAttr()).Text(title))
-			}
+			titled(container, title, lead)
 
-			grid := html.Div().Set(clsGrid.AsAttr())
-
-			contactCol := html.Div().Set(clsBody.AsAttr())
-			if contact.Address != "" {
-				contactCol.Child(html.P().Text(contact.Address))
+			grid := html.Div().Set(clsHoursGrid.AsAttr())
+			if items := contactItems(contact); len(items) > 0 {
+				col := html.Ul().Set(clsContact.AsAttr())
+				for _, it := range items {
+					li := html.Li().Set(clsContactItem.AsAttr()).Child(it.Icon.Render(string(clsContactIcon)))
+					if it.Href != "" {
+						li.Child(html.A(it.Href).Text(it.Text))
+					} else {
+						li.Child(html.Span().Text(it.Text))
+					}
+					col.Child(li)
+				}
+				grid.Child(col)
 			}
-			if contact.Phone != "" {
-				contactCol.Child(html.P().Child(html.A("tel:" + contact.Phone).Text(contact.Phone)))
-			}
-			if contact.Email != "" {
-				contactCol.Child(html.P().Child(html.A("mailto:" + contact.Email).Text(contact.Email)))
-			}
-			grid.Child(contactCol)
 
 			if len(schedules) > 0 {
-				schedCol := html.Div().Set(clsBody.AsAttr())
-				ul := html.Ul()
+				table := dom.NewElement("dl").Set(clsSchedule.AsAttr())
 				for _, s := range schedules {
-					ul.Child(html.Li().Text(s.Days + ": " + s.Hours))
+					table.Child(html.Div().Set(clsScheduleRow.AsAttr()).
+						Child(dom.NewElement("dt").Set(clsScheduleDays.AsAttr()).Text(s.Days)).
+						Child(dom.NewElement("dd").Set(clsScheduleHours.AsAttr()).Text(s.Hours)))
 				}
-				schedCol.Child(ul)
-				grid.Child(schedCol)
+				grid.Child(table)
 			}
 
 			container.Child(grid)
@@ -472,12 +606,61 @@ func Hours(title string, contact Contact, schedules ...Schedule) *Section {
 	}
 }
 
+// telHref is the tel: link of a phone shown with spaces ("+56 9 3544 2203"): "+" and digits only.
+func telHref(phone string) string {
+	out := []byte("tel:")
+	for i := 0; i < len(phone); i++ {
+		if c := phone[i]; c == '+' || (c >= '0' && c <= '9') {
+			out = append(out, c)
+		}
+	}
+	return string(out)
+}
+
+// contactItems lists the ways to reach the place, in the order a visitor looks for them.
+func contactItems(c Contact) []infobar.InfoItem {
+	var items []infobar.InfoItem
+	if c.Address != "" {
+		items = append(items, infobar.InfoItem{Icon: infobar.IconPin, Text: c.Address})
+	}
+	if c.Phone != "" {
+		items = append(items, infobar.InfoItem{Icon: infobar.IconPhone, Text: c.Phone, Href: telHref(c.Phone)})
+	}
+	if c.Email != "" {
+		items = append(items, infobar.InfoItem{Icon: infobar.IconMail, Text: c.Email, Href: "mailto:" + c.Email})
+	}
+	if c.Hours != "" {
+		items = append(items, infobar.InfoItem{Icon: infobar.IconClock, Text: c.Hours})
+	}
+	return items
+}
+
 // Footer creates a site footer section with navigation menu links. The brand
 // line is added by the page, which is the only place that knows the Brand.
 func Footer(menu ...Link) *Section {
+	return FooterContact(Contact{}, menu...)
+}
+
+// FooterContact is Footer with the ways to reach the place under the brand line, so the bottom of the page answers
+// "where and how" without scrolling back up.
+func FooterContact(contact Contact, menu ...Link) *Section {
 	return &Section{
 		kind: kindFooter,
 		build: func(Brand) dom.Component {
+			wrap := html.Div().Set(clsFooterBody.AsAttr())
+			if items := contactItems(contact); len(items) > 0 {
+				row := html.Ul().Set(clsFooterContact.AsAttr())
+				for _, it := range items {
+					li := html.Li().Set(clsContactItem.AsAttr()).Child(it.Icon.Render(string(clsContactIcon)))
+					if it.Href != "" {
+						li.Child(html.A(it.Href).Text(it.Text))
+					} else {
+						li.Child(html.Span().Text(it.Text))
+					}
+					row.Child(li)
+				}
+				wrap.Child(row)
+			}
 			nav := html.Nav().Set(clsFooterNav.AsAttr())
 			for _, item := range menu {
 				a := html.A(item.Href).Set(clsFooterLink.AsAttr()).Text(item.Label)
@@ -486,7 +669,7 @@ func Footer(menu ...Link) *Section {
 				}
 				nav.Child(a)
 			}
-			return nav
+			return wrap.Child(nav)
 		},
 	}
 }
