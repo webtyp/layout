@@ -611,6 +611,7 @@ func (v *CrudView) Reload(done func(error)) {
 			v.itemsLoaded.Set(len(v.Presenter.Items()) > 0)
 		}
 		v.paint()
+		v.openTheOneRecord()
 		if v.OnAfterReload != nil && v.list != nil {
 			v.OnAfterReload(v.list)
 		}
@@ -1592,8 +1593,8 @@ func (v *CrudView) Render() *Element {
 //	layout.NewUIModule(id, label, icon, v.Cards(), activate)
 func (v *CrudView) Cards() layout.Cards {
 	c := layout.Cards{PrimaryCard: v, Focus: v.cardFocus()}
-	if v.Presenter == nil {
-		return c
+	if v.Presenter == nil || v.oneRecordOnly() {
+		return c // one record per organization: its form alone, no list to pick from and no «+»
 	}
 	c.SecondaryCard = view.SecondaryCard{
 		List:   layout.BuildWhenDrawn(func() Component { return v.asideList }),
@@ -1603,6 +1604,27 @@ func (v *CrudView) Cards() layout.Cards {
 		c.SecondaryCard.Controls = layout.BuildWhenDrawn(func() Component { return v.asideControls })
 	}
 	return c
+}
+
+// oneRecordOnly reports whether the presenter's table keeps one record per organization (model.OneRecordPerTenant):
+// the screen is that record's form, already open.
+func (v *CrudView) oneRecordOnly() bool {
+	return v.Presenter != nil && model.HasOneRecordPerTenant(v.Presenter.Record())
+}
+
+// openTheOneRecord opens, after a read, the one record of a table that keeps one per organization, or its new draft
+// when the organization has none yet, so the screen never waits for a pick from a list it does not show.
+func (v *CrudView) openTheOneRecord() {
+	if !v.oneRecordOnly() || v.selected.Get() != "" || v.composing.Get() {
+		return
+	}
+	if items := v.Presenter.Items(); len(items) > 0 {
+		v.selectAction(items[0])
+		return
+	}
+	if _, canCreate := v.Presenter.(view.Saver); canCreate {
+		v.newAction()
+	}
 }
 
 // cardFocus is the one focus the chassis connects (through Cards) and the controller moves (ShowPrimary when a

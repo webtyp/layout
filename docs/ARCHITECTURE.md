@@ -379,6 +379,13 @@ As a policy established in this layer (C4), no public high-level API should be p
 
 ---
 
+**One record per organization.** When the presenter's model declares `OneRecordPerTenant`, `crudview` shows no list
+and no «+»: after loading it opens the one record in the form, or the empty form to create it when there is none.
+
+**Buttons on the open record (`view.ChosenButton`).** While one runs, the button is `widget.Busy` (pulsing, disabled)
+and the message bar shows its `WhileRunning` text, then `WhenDone` on success. Its `Args` receive the open record with
+its key kept even when the form does not send it (a `ServerOnly` id).
+
 ## Chat Layout (`chatview`)
 
 `chatview` arranges four chat components (`inboxlist`, `presencelist`, `bubblethread`, `composebar`) in the cards platformd draws (`Cards()`):

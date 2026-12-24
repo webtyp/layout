@@ -18,12 +18,12 @@ require (
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.29
-	webtyp.com/layout v0.3.211
-	webtyp.com/model v0.2.38
+	webtyp.com/layout v0.3.212
+	webtyp.com/model v0.2.39
 	webtyp.com/router v0.5.31
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
-	webtyp.com/view v0.6.143
+	webtyp.com/view v0.6.144
 )
 
 require (

@@ -227,7 +227,8 @@ func RenderSheet() *widgetstyle.Sheet {
 		).
 		Part(widget.Part("chosen-action-btn"),
 			widgetstyle.Button(widgetstyle.Primary),
-		)
+		).
+		When(widget.Busy, widget.Part("chosen-action-btn"), widgetstyle.Pulse()) // its operation is running
 	// The footer fills the chassis band it is drawn in.
 	return crudfooterbuildassets.Apply(s).Part(crudfooter.PartFooter, widgetstyle.Fill())
 }

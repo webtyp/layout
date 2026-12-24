@@ -8,6 +8,7 @@ import (
 	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/model"
+	"webtyp.com/msgtype"
 	"webtyp.com/router"
 	"webtyp.com/view"
 	"webtyp.com/widget"
@@ -164,14 +165,17 @@ func (v *CrudView) runChosenButton(b view.ChosenButton) {
 			v.reportAction(b.Operation, err)
 			return
 		}
+		keepKey(rec, scratch)
 		target = scratch
 	}
 	v.actionRunning.Set(b.Operation.String())
+	v.tell(msgtype.Info, b.WhileRunning)
 	ca.RunForChosen(b.Operation, target, func(err error) {
 		v.actionRunning.Set("")
 		if err != nil {
 			v.NotifyError(b.Label, err)
 		} else {
+			v.tell(msgtype.Success, b.WhenDone)
 			if v.itemsLoaded != nil {
 				v.itemsLoaded.Set(len(v.Presenter.Items()) > 0)
 			}
@@ -187,6 +191,27 @@ func (v *CrudView) runChosenButton(b view.ChosenButton) {
 		}
 		v.reportAction(b.Operation, err)
 	})
+}
+
+// tell says text to the person through the chassis notifier; an empty text says nothing.
+func (v *CrudView) tell(t msgtype.Type, text lang.Text) {
+	if text == "" || v.notifier == nil {
+		return
+	}
+	v.notifier.Notify(t, lang.Translate(text).String(), view.Auto())
+}
+
+// keepKey copies the key of the chosen record into the synced copy: a form drops the key it never sends (a
+// server-only id), but a button acts on that record and its Args need to say which one.
+func keepKey(chosen, synced model.Model) {
+	schema := chosen.Schema()
+	from, to := model.ReadValues(schema, chosen.Pointers()), model.ReadValues(schema, synced.Pointers())
+	for i, f := range schema {
+		if f.IsPK() {
+			to[i] = from[i]
+		}
+	}
+	model.WriteValues(schema, synced.Pointers(), to)
 }
 
 func (v *CrudView) renderChosenActions() (*Element, bool) {
@@ -205,7 +230,8 @@ func (v *CrudView) renderChosenActions() (*Element, bool) {
 				_ = v.selected.Get()
 				_ = v.actionRunning.Get()
 				return !v.chosenButtonEnabled(b.Operation)
-			}))
+			})).
+			BindStateFunc(widget.Busy, func() bool { return v.actionRunning.Get() == b.Operation.String() })
 		btn.OnClick(func(Event) { v.chosenButtonRequest(b) })
 		bar.Child(btn)
 	}
