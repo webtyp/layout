@@ -26,6 +26,7 @@ const (
 	partSectionTinted = widget.Part("section-tinted")
 	partBadge         = widget.Part("badge")
 	partBrand         = widget.Part("brand")
+	partBrandTagline  = widget.Part("brand-tagline")
 	partFooterNav     = widget.Part("footer-nav")
 	partFooterLink    = widget.Part("footer-link")
 	partCardIcon      = widget.Part("card-icon")
@@ -63,6 +64,8 @@ func sectionBand(extra ...widgetstyle.Option) []widgetstyle.Option {
 		widgetstyle.Pad(widgetstyle.Space12),
 		widgetstyle.KeepSize(),
 		widgetstyle.Anchor(),
+		// Reached from the sticky menu, the section stops below the bar instead of under it.
+		widgetstyle.ScrollClear(widgetstyle.Space12, widgetstyle.Space4),
 	}, extra...)
 }
 
@@ -73,6 +76,8 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Stack(widgetstyle.SpaceNone),
 			widgetstyle.FillAndGrow(),
 			widgetstyle.As(widgetstyle.Secondary),
+			// A menu link glides to its section instead of cutting to it.
+			widgetstyle.SmoothScroll(),
 		).
 		Part(partHeader,
 			widgetstyle.Stack(widgetstyle.SpaceNone),
@@ -181,8 +186,15 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Glyph(widgetstyle.Primary),
 		).
 		Part(partBrand,
+			widgetstyle.Stack(widgetstyle.SpaceNone),
 			widgetstyle.FontSize(widgetstyle.TextLg),
 			widgetstyle.FontWeight(widgetstyle.WeightBold),
+		).
+		// The second name the place is known by, under the brand in the footer.
+		Part(partBrandTagline,
+			widgetstyle.FontSize(widgetstyle.TextSm),
+			widgetstyle.FontWeight(widgetstyle.WeightRegular),
+			widgetstyle.Glyph(widgetstyle.Subtle),
 		).
 		// The sentence under a section title: what the section is, in the subdued voice.
 		Part(partLead,

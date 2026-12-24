@@ -62,6 +62,7 @@ var (
 	partSectionTinted = widget.Part("section-tinted")
 	partBadge         = widget.Part("badge")
 	partBrand         = widget.Part("brand")
+	partBrandTagline  = widget.Part("brand-tagline")
 	partFooterNav     = widget.Part("footer-nav")
 	partFooterLink    = widget.Part("footer-link")
 	// partCardIcon: the round chip a card's own drawing sits in (a specialty's icon), above its title.
@@ -107,6 +108,7 @@ var (
 	clsSectionTinted = NameLanding.Class(partSectionTinted)
 	clsBadge         = NameLanding.Class(partBadge)
 	clsBrand         = NameLanding.Class(partBrand)
+	clsBrandTagline  = NameLanding.Class(partBrandTagline)
 	clsFooterNav     = NameLanding.Class(partFooterNav)
 	clsFooterLink    = NameLanding.Class(partFooterLink)
 	clsCardIcon      = NameLanding.Class(partCardIcon)
@@ -131,7 +133,9 @@ var (
 
 // Brand defines the site identity parameters for headers and footers.
 type Brand struct {
-	Name           string
+	Name string
+	// Tagline is another name the place is known by, drawn under the brand in the header.
+	Tagline        string
 	WideLogoSrc    string
 	CompactLogoSrc string
 	LogoAlt        string
@@ -274,6 +278,7 @@ func Header(menu ...Link) *Section {
 				WideLogoSrc:    brand.WideLogoSrc,
 				CompactLogoSrc: brand.CompactLogoSrc,
 				LogoAlt:        brand.LogoAlt,
+				Tagline:        brand.Tagline,
 			}).Render()
 		},
 	}
@@ -719,16 +724,22 @@ func (p *Page) AddSubPage(subpage SubPage) *Page {
 }
 
 // brandMark renders the site identity shown in the footer: the name, linked to
-// Brand.Href when the site declares a home URL. Returns nil when unnamed.
+// Brand.Href when the site declares a home URL, and the tagline under it.
+// Returns nil when unnamed.
 func (p *Page) brandMark() *dom.Element {
 	if p.Brand.Name == "" {
 		return nil
 	}
 	mark := html.Div().Set(clsBrand.AsAttr())
 	if p.Brand.Href != "" {
-		return mark.Child(html.A(p.Brand.Href).Text(p.Brand.Name))
+		mark.Child(html.A(p.Brand.Href).Text(p.Brand.Name))
+	} else {
+		mark.Child(html.Span().Text(p.Brand.Name))
 	}
-	return mark.Child(html.Span().Text(p.Brand.Name))
+	if p.Brand.Tagline != "" {
+		mark.Child(html.Span().Set(clsBrandTagline.AsAttr()).Text(p.Brand.Tagline))
+	}
+	return mark
 }
 
 // Render compiles the Page DOM structure.
