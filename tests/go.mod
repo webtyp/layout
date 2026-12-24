@@ -11,14 +11,14 @@ require (
 	webtyp.com/ddl v0.0.69
 	webtyp.com/devbrowser v0.6.57
 	webtyp.com/dom v0.13.48
-	webtyp.com/erd v0.0.97
+	webtyp.com/erd v0.0.98
 	webtyp.com/fmt v1.0.6
 	webtyp.com/html v0.0.42
 	webtyp.com/input v0.2.24
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.3.214
+	webtyp.com/layout v0.3.215
 	webtyp.com/model v0.2.39
 	webtyp.com/router v0.5.31
 	webtyp.com/svg v0.3.56
@@ -36,7 +36,7 @@ require (
 	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/country v0.0.10 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.20 // indirect
+	webtyp.com/definitioncheck v0.0.21 // indirect
 	webtyp.com/document v0.0.7 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.24 // indirect

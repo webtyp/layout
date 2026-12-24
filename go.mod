@@ -10,7 +10,7 @@ require (
 	webtyp.com/ddl v0.0.69
 	webtyp.com/document v0.0.7
 	webtyp.com/dom v0.13.48
-	webtyp.com/erd v0.0.97
+	webtyp.com/erd v0.0.98
 	webtyp.com/events v0.1.24
 	webtyp.com/fetch v0.1.36
 	webtyp.com/files v0.0.4
@@ -48,7 +48,7 @@ require (
 	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/country v0.0.10 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.20 // indirect
+	webtyp.com/definitioncheck v0.0.21 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/font v0.0.8 // indirect
