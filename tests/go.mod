@@ -5,12 +5,12 @@ go 1.27.4
 replace webtyp.com/layout => ..
 
 require (
-	webtyp.com/components v0.9.0
+	webtyp.com/components v0.9.2
 	webtyp.com/crud v0.1.1
-	webtyp.com/css v0.4.53
+	webtyp.com/css v0.4.54
 	webtyp.com/ddl v0.0.70
-	webtyp.com/devbrowser v0.6.57
-	webtyp.com/dom v0.13.48
+	webtyp.com/devbrowser v0.6.61
+	webtyp.com/dom v0.13.49
 	webtyp.com/erd v0.0.100
 	webtyp.com/fmt v1.0.6
 	webtyp.com/html v0.0.42
@@ -18,13 +18,13 @@ require (
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.4.1
+	webtyp.com/layout v0.4.2
 	webtyp.com/model v0.3.0
 	webtyp.com/pwa v0.3.0
 	webtyp.com/router v0.5.32
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
-	webtyp.com/view v0.7.1
+	webtyp.com/view v0.7.2
 )
 
 require (
@@ -46,7 +46,7 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/font v0.0.8 // indirect
-	webtyp.com/form v0.4.108 // indirect
+	webtyp.com/form v0.4.109 // indirect
 	webtyp.com/gamepad v0.0.6 // indirect
 	webtyp.com/icons v0.0.69 // indirect
 	webtyp.com/image v0.1.40 // indirect
@@ -59,6 +59,6 @@ require (
 	webtyp.com/securityevent v0.0.16 // indirect
 	webtyp.com/storage v0.2.18 // indirect
 	webtyp.com/unixid v0.3.9 // indirect
-	webtyp.com/widget v0.6.61 // indirect
-	webtyp.com/widgetstyle v0.0.17 // indirect
+	webtyp.com/widget v0.6.62 // indirect
+	webtyp.com/widgetstyle v0.0.18 // indirect
 )

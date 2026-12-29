@@ -223,6 +223,7 @@ type CrudView struct {
 	// one item" — NOT hasRows, which is the FILTERED list: a search term that
 	// hides every row must not disable an action over the whole list.
 	itemsLoaded     *SignalBool
+	order           *orderBar     // the open record's place in a list ordered by hand; nil = not that kind of list
 	actionRunning   *SignalString // op currently running ("" = none)
 	pendingAction   view.Action   // the action whose confirmation is open
 	pendingChosen   *view.ChosenButton
@@ -284,6 +285,7 @@ func (v *CrudView) Init(ctx Ctx) {
 	v.hasMultiRows = NewBool(false)
 	v.itemsLoaded = NewBool(false)
 	v.actionRunning = NewString("")
+	v.order = newOrderBar(v.Presenter)
 	v.confirmQuestion = NewString("")
 	v.confirmLabel = NewString("")
 
@@ -782,6 +784,7 @@ func (v *CrudView) newAction() {
 		v.draft = v.NewRecord()
 	}
 	v.showChildren()
+	v.composing.Set(true) // before the focus: a screen that shows its form only while a record is open shows it now
 	if v.form != nil {
 		if v.NewRecord != nil {
 			_ = v.form.LoadValues(v.draft)
@@ -790,7 +793,6 @@ func (v *CrudView) newAction() {
 		}
 		v.form.Focus()
 	}
-	v.composing.Set(true)
 	// Focus before ShowPrimary, both synchronous, is deliberate: iOS Safari only
 	// opens the keyboard for a focus() that happens inside the call stack of
 	// the user gesture, so deferring it by any amount (tried at several
@@ -1269,6 +1271,7 @@ func (v *CrudView) paint() {
 		items = filtered
 	}
 	v.list.SetItems(items)
+	v.refreshOrder()
 	if v.hasMore != nil {
 		v.hasMore.Set(v.Presenter.HasMore())
 	}
@@ -1450,7 +1453,11 @@ func (v *CrudView) Render() *Element {
 			for _, r := range v.oneRows {
 				boxContent.Child(r.Render())
 			}
-			boxContent.Child(v.Form)
+			if v.order != nil {
+				boxContent.Child(v.renderOrder(v.Form))
+			} else {
+				boxContent.Child(v.Form)
+			}
 		}
 	} else {
 		for _, r := range v.oneRows {
@@ -1645,8 +1652,10 @@ func (v *CrudView) hasControls() bool {
 	return ok && len(actioner.Actions()) > 0
 }
 
-// showChildren makes every child table follow the presenter's selected record (or the new draft).
+// showChildren makes every child table, and the place in the order, follow the presenter's selected record (or the new
+// draft).
 func (v *CrudView) showChildren() {
+	v.refreshOrder()
 	if v.recordStored != nil {
 		v.recordStored.Set(v.Presenter.Selected() != "")
 	}

@@ -263,8 +263,14 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	vChosen.actionRunning.Set(opOf("settle").String()) // its button drawn while it runs (data-busy)
 	htmlChosen := screenHTML(vChosen)
 
+	// A list people put in order draws the open record's place over its form (manual_order.go).
+	vRooms := newRooms(t)
+	vRooms.Init(&fakeCtx{})
+	vRooms.Reload(nil)
+	vRooms.SelectID("Centre")
+
 	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML + " " + cameraHTML + " " + viewerHTML + " " + htmlChosen +
-		" " + floatingEditorHTML(t) // a list and form drawn over a stage (floating.go)
+		" " + screenHTML(vRooms) + " " + floatingEditorHTML(t) // a list and form drawn over a stage (floating.go)
 
 	// Extract classes from HTML
 	importMatches := func() map[string]bool {

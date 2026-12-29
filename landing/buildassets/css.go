@@ -47,6 +47,9 @@ const (
 	partHoursGrid     = widget.Part("hours-grid")
 	partFooterBody    = widget.Part("footer-body")
 	partFooterContact = widget.Part("footer-contact")
+	partEdit          = widget.Part("edit")
+	partEditIcon      = widget.Part("edit-icon")
+	partEditFrame     = widget.Part("edit-frame")
 )
 
 // sectionBand is the rhythm every content band shares, plain or tinted.
@@ -64,8 +67,9 @@ func sectionBand(extra ...widgetstyle.Option) []widgetstyle.Option {
 		widgetstyle.Pad(widgetstyle.Space12),
 		widgetstyle.KeepSize(),
 		widgetstyle.Anchor(),
-		// Reached from the sticky menu, the section stops below the bar instead of under it.
-		widgetstyle.ScrollClear(widgetstyle.Space12, widgetstyle.Space4),
+		// Reached from the sticky menu, the section stops below the bar instead of under it: the bar is two rows high
+		// where the menu does not fit beside the brand.
+		widgetstyle.ScrollClear(widgetstyle.Space12, widgetstyle.Space12, widgetstyle.Space6),
 	}, extra...)
 }
 
@@ -277,7 +281,27 @@ func RenderSheet() *widgetstyle.Sheet {
 		Part(partScheduleHours,
 			widgetstyle.PushEnd(),
 			widgetstyle.Glyph(widgetstyle.Subtle),
-		)
+		).
+		// The editor's own marks: a frame over the section being edited and a pencil in its corner.
+		Part(partEdit,
+			widgetstyle.Docked(widgetstyle.Parent, widgetstyle.EdgeTop, widgetstyle.SideEnd, widgetstyle.Space3),
+			widgetstyle.Button(widgetstyle.Editing),
+			widgetstyle.IconCap(),
+			widgetstyle.Round(widgetstyle.RadiusFull),
+			widgetstyle.Raise(widgetstyle.Floating),
+			widgetstyle.KeepSize(),
+		).
+		Part(partEditIcon,
+			widgetstyle.IconBox(widgetstyle.IconMd),
+		).
+		Part(partEditFrame,
+			widgetstyle.Backdrop(widgetstyle.Parent),
+			widgetstyle.PassThrough(),
+		).
+		When(widget.Current, partEditFrame, widgetstyle.As(widgetstyle.EditingOutline)).
+		// A draft (Section.AsDraft) that is not being edited.
+		When(widget.Hidden, partSection, widgetstyle.Hide()).
+		When(widget.Hidden, partSectionTinted, widgetstyle.Hide())
 }
 
 // RenderCSS implements visual contract for landing layout.

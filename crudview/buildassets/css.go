@@ -201,6 +201,21 @@ func RenderSheet() *widgetstyle.Sheet {
 		Part(widget.Part("action-bar-btn"),
 			widgetstyle.Button(widgetstyle.Secondary),
 		).
+		// The open record's place and the buttons that move it (manual_order.go), over its form.
+		Part(widget.Part("ordered"),
+			widgetstyle.Stack(formGap),
+		).
+		Part(widget.Part("order"),
+			widgetstyle.Row(widgetstyle.Space2),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("order-place"),
+			widgetstyle.As(widgetstyle.Subtle),
+			widgetstyle.Grow(),
+		).
+		Part(widget.Part("order-btn"),
+			widgetstyle.Button(widgetstyle.Secondary),
+		).
 		// Chosen-record detail, optional widget form and action buttons (chosen.go).
 		Part(widget.Part("chosen-detail"),
 			widgetstyle.Stack(widgetstyle.Space2),
@@ -229,16 +244,65 @@ func RenderSheet() *widgetstyle.Sheet {
 			widgetstyle.Button(widgetstyle.Primary),
 		).
 		When(widget.Busy, widget.Part("chosen-action-btn"), widgetstyle.Pulse()). // its operation is running
-		// Floating SideDrawer body: stacked list + form with optional companion tab switcher (floating.go).
+		// Floating SideDrawer (floating.go): the list or the form, one at a time. Each keeps its natural height: the
+		// drawer's body is the one scroller, and what stays in sight is in the drawer's top.
 		Part(widget.Part("floating"),
 			widgetstyle.Stack(widgetstyle.Space3),
+			widgetstyle.KeepSize(),
 		).
 		Part(widget.Part("floating-pane"),
 			widgetstyle.Stack(widgetstyle.Space3),
+			widgetstyle.ScrollClear(widgetstyle.Space3), // brought to the top, it keeps the air the drawer's body gives it
 			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.KeepSize(),
 		).
 		Part(widget.Part("floating-list"),
 			widgetstyle.Stack(widgetstyle.Space2),
+			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.KeepSize(),
+		).
+		Part(widget.Part("floating-form"),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.KeepSize(),
+		).
+		Part(widget.Part("floating-note"),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.KeepSize(),
+		).
+		Part(widget.Part("floating-foot"),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.RevealedBy(widget.Open),
+			widgetstyle.KeepSize(),
+		).
+		Part(widget.Part("floating-add"),
+			widgetstyle.Button(widgetstyle.Primary),
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.CenterContent(),
+			widgetstyle.Width(widgetstyle.Full),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("floating-top"),
+			widgetstyle.Stack(widgetstyle.Space3),
+		).
+		// The open record wears the colour its row had in the list: the row became the title.
+		Part(widget.Part("floating-open"),
+			widgetstyle.Row(widgetstyle.Space3),
+			widgetstyle.OneLine(),
+			widgetstyle.As(widgetstyle.Accent),
+			widgetstyle.Round(widgetstyle.RadiusMd),
+			widgetstyle.Pad(widgetstyle.Space1),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("floating-back"),
+			widgetstyle.Button(widgetstyle.Field),
+			widgetstyle.KeepSize(),
+		).
+		Part(widget.Part("floating-name"),
+			widgetstyle.Truncate(),
+			widgetstyle.Grow(),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
 		)
 	// The footer fills the chassis band it is drawn in.
 	return crudfooterbuildassets.Apply(s).Part(crudfooter.PartFooter, widgetstyle.Fill())

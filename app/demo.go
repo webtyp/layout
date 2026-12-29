@@ -53,7 +53,7 @@ func Demo(build func() (view.Demo, error)) {
 	if c.Devices.SimulatesJoystick {
 		gamepad.SimulateJoystick()
 	}
-	caller := view.NewRecords().Caller(crud.LoopbackActingAs(nil, c.ActingAs, d.Modules...))
+	caller := view.NewRecords().Caller(crud.LoopbackActingAs(d.Events, c.ActingAs, d.Modules...))
 	everyoneCan := func(model.Resource, model.Action) bool { return true } // a module's demo has no sign-in: it shows every action
 	documents := document.NewCatalog(d.Letterhead, d.DocumentEngines...)
 	screens := d.Screens(view.BrowserDeps{Caller: caller, Zone: zone, Countries: d.Countries, IDs: ids, Can: everyoneCan, Documents: documents})

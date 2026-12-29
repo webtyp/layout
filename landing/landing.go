@@ -3,6 +3,7 @@ package landing
 import (
 	"webtyp.com/dom"
 	"webtyp.com/html"
+	"webtyp.com/icons/pencil"
 	"webtyp.com/image"
 	"webtyp.com/widget"
 
@@ -89,7 +90,15 @@ var (
 	partHoursGrid     = widget.Part("hours-grid")
 	partFooterBody    = widget.Part("footer-body")
 	partFooterContact = widget.Part("footer-contact")
+	// partEdit, partEditIcon, partEditFrame: the pencil of a section shown in an editor (Section.OnEdit) and the frame
+	// drawn over the one being edited.
+	partEdit      = widget.Part("edit")
+	partEditIcon  = widget.Part("edit-icon")
+	partEditFrame = widget.Part("edit-frame")
 
+	clsEdit          = NameLanding.Class(partEdit)
+	clsEditIcon      = NameLanding.Class(partEditIcon)
+	clsEditFrame     = NameLanding.Class(partEditFrame)
 	clsHeader        = NameLanding.Class(partHeader)
 	clsSection       = NameLanding.Class(partSection)
 	clsFooter        = NameLanding.Class(partFooter)
@@ -201,6 +210,7 @@ type Stat struct {
 // and silently dropped. Captions are added when herobanner grows them upstream.
 type Slide struct {
 	Image string
+	Alt   string // what the photo shows; the hero reads the first one for its whole set
 }
 
 // SubPage represents a detail page in a multi-page site.
@@ -228,10 +238,12 @@ const (
 // rendered once per page of a multi-page site, and a dom element has exactly
 // one parent — sharing it across pages panics.
 type Section struct {
-	id      string
-	kind    sectionKind
-	build   func(brand Brand) dom.Component
-	onClick func()
+	id    string
+	kind  sectionKind
+	build func(brand Brand) dom.Component
+	edit  *sectionEdit
+	draft bool         // AsDraft
+	drawn *dom.Element // the band Render drew, for Reveal
 	// bare renders the component straight into the page column, without a
 	// band around it. The site header needs it: StickyGlass pins an element
 	// only inside its own parent, and a band exactly as tall as the bar would
@@ -245,10 +257,39 @@ func (s *Section) At(id string) *Section {
 	return s
 }
 
-// OnClick attaches a click handler to the rendered section band (e.g. click-to-edit in an admin preview).
-func (s *Section) OnClick(fn func()) *Section {
-	s.onClick = fn
+// sectionEdit is what OnEdit declares for a section.
+type sectionEdit struct {
+	label  string
+	chosen func() bool
+	open   func()
+}
+
+// OnEdit lets an app that shows the page in its editor choose the section by pressing it: open runs on every press, and
+// a link inside does not leave the page being edited. The page looks as its visitors see it, with no mark of the
+// editor, except on the section chosen says is being edited (a signal read inside keeps it up to date): that one is
+// framed and carries a pencil named by label ("Edit: Our story").
+//
+//	landing.Split("Our story", "", text).OnEdit("Edit: Our story", isChosen, openEditor)
+func (s *Section) OnEdit(label string, chosen func() bool, open func()) *Section {
+	s.edit = &sectionEdit{label: label, chosen: chosen, open: open}
 	return s
+}
+
+// AsDraft marks a section the published page does not carry yet: the editor shows it, in its place, only while it is
+// the one being edited. Call it after OnEdit.
+func (s *Section) AsDraft() *Section {
+	s.draft = true
+	return s
+}
+
+// Reveal scrolls the page to the section. It does nothing before the page is on screen.
+func (s *Section) Reveal() {
+	if s.drawn == nil {
+		return
+	}
+	if ref, ok := s.drawn.Ref(); ok {
+		ref.ScrollToTop()
+	}
 }
 
 // InfoBar wraps infobar.InfoBar component into a page section.
@@ -298,9 +339,13 @@ func Header(menu ...Link) *Section {
 // every landing page. Pass nil for a hero with no buttons.
 func Hero(title, subtitle string, ctas []Link, slides ...Slide) *Section {
 	var images []string
+	alt := ""
 	for _, slide := range slides {
 		if slide.Image != "" {
 			images = append(images, slide.Image)
+			if alt == "" {
+				alt = slide.Alt
+			}
 		}
 	}
 
@@ -322,6 +367,7 @@ func Hero(title, subtitle string, ctas []Link, slides ...Slide) *Section {
 				Title:    title,
 				Subtitle: subtitle,
 				Images:   images,
+				ImageAlt: alt,
 				Actions:  actions,
 			}).Render()
 		},
@@ -787,7 +833,9 @@ func (p *Page) Render() *dom.Element {
 			if contentIndex%2 == 1 {
 				cls = clsSectionTinted
 			}
-			contentIndex++
+			if !s.draft { // the bands around a draft alternate as they do once published
+				contentIndex++
+			}
 		}
 		switch s.kind {
 		case kindChrome:
@@ -800,10 +848,6 @@ func (p *Page) Render() *dom.Element {
 		if s.id != "" {
 			secEl.Attr("id", s.id)
 		}
-		if s.onClick != nil {
-			fn := s.onClick
-			secEl.OnClick(func(dom.Event) { fn() })
-		}
 
 		if s.kind == kindFooter {
 			if brand := p.brandMark(); brand != nil {
@@ -814,6 +858,25 @@ func (p *Page) Render() *dom.Element {
 		if content != nil {
 			secEl.Child(content)
 		}
+		if edit := s.edit; edit != nil {
+			// The frame goes after the content, or a full-bleed photo covers it. The pencil has no handler of its own:
+			// its press reaches the section's.
+			secEl.Child(
+				html.Div().Set(clsEditFrame.AsAttr()).BindStateFunc(widget.Current, edit.chosen),
+				dom.Show(dom.DeriveBool(edit.chosen), func() *dom.Element {
+					return html.Button().Set(clsEdit.AsAttr()).
+						Attr("type", "button").Attr("aria-label", edit.label).Attr("title", edit.label).
+						Child(pencil.Ref.Render(string(clsEditIcon)))
+				}),
+			).OnClick(func(ev dom.Event) {
+				ev.PreventDefault()
+				edit.open()
+			})
+			if s.draft {
+				secEl.BindStateFunc(widget.Hidden, func() bool { return !edit.chosen() })
+			}
+		}
+		s.drawn = secEl
 		root.Child(secEl)
 	}
 

@@ -3,6 +3,7 @@ package app
 import (
 	"webtyp.com/crud"
 	"webtyp.com/ddl"
+	"webtyp.com/dom"
 	"webtyp.com/erd"
 	"webtyp.com/events"
 	"webtyp.com/fmt"
@@ -274,18 +275,26 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 		}
 	}
 
-	var compView *crudview.CrudView
-	if s.FloatingOver != nil && s.FloatingOver.Companion != nil {
-		compView, err = crudview.New(crudview.Config{
-			ParentID:  s.ID + ".companion",
-			Presenter: s.FloatingOver.Companion.Presenter,
-			IDs:       ids,
-			Can:       can,
-		})
-		if err != nil {
-			return nil, err
+	var companions []dom.Component     // the content of each tab, in the order the screen declares them
+	var compViews []*crudview.CrudView // the ones that list records
+	if s.FloatingOver != nil {
+		for i, c := range s.FloatingOver.Companions {
+			if c.Presenter == nil {
+				companions = append(companions, c.Card)
+				continue
+			}
+			compView, err := crudview.New(crudview.Config{
+				ParentID:  s.ID + ".companion" + fmt.Sprint(i),
+				Presenter: c.Presenter,
+				IDs:       ids,
+				Can:       can,
+			})
+			if err != nil {
+				return nil, err
+			}
+			companions, compViews = append(companions, compView), append(compViews, compView)
+			*leaves = append(*leaves, leafView{view: compView, pres: c.Presenter})
 		}
-		*leaves = append(*leaves, leafView{view: compView, pres: s.FloatingOver.Companion.Presenter})
 	}
 
 	activated := false
@@ -308,7 +317,7 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 			}
 		}
 		v.Activate()
-		if compView != nil {
+		for _, compView := range compViews {
 			compView.Activate()
 		}
 		if s.FloatingOver != nil {
@@ -325,8 +334,8 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 				}
 			})
 		}
-		if compView != nil {
-			if topic := crud.EntityChangedTopic(s.FloatingOver.Companion.Presenter.Record().ModelName()); topic != "" {
+		for _, compView := range compViews {
+			if topic := crud.EntityChangedTopic(compView.Presenter.Record().ModelName()); topic != "" {
 				notices.Subscribe(topic, func(events.Event) {
 					if activated {
 						compView.ReloadExternal(nil)
@@ -339,7 +348,7 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 	*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})
 	cards := v.Cards()
 	if s.FloatingOver != nil {
-		cards = layout.Cards{PrimaryCard: crudview.FloatingEditor(v, s.FloatingOver, compView)}
+		cards = layout.Cards{PrimaryCard: crudview.FloatingEditor(v, s.FloatingOver, companions...)}
 	}
 	m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), cards, activate)
 	if desc := s.Presenter.Description(); desc != "" {
