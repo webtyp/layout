@@ -228,7 +228,18 @@ func RenderSheet() *widgetstyle.Sheet {
 		Part(widget.Part("chosen-action-btn"),
 			widgetstyle.Button(widgetstyle.Primary),
 		).
-		When(widget.Busy, widget.Part("chosen-action-btn"), widgetstyle.Pulse()) // its operation is running
+		When(widget.Busy, widget.Part("chosen-action-btn"), widgetstyle.Pulse()). // its operation is running
+		// Floating SideDrawer body: stacked list + form with optional companion tab switcher (floating.go).
+		Part(widget.Part("floating"),
+			widgetstyle.Stack(widgetstyle.Space3),
+		).
+		Part(widget.Part("floating-pane"),
+			widgetstyle.Stack(widgetstyle.Space3),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(widget.Part("floating-list"),
+			widgetstyle.Stack(widgetstyle.Space2),
+		)
 	// The footer fills the chassis band it is drawn in.
 	return crudfooterbuildassets.Apply(s).Part(crudfooter.PartFooter, widgetstyle.Fill())
 }

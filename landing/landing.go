@@ -228,9 +228,10 @@ const (
 // rendered once per page of a multi-page site, and a dom element has exactly
 // one parent — sharing it across pages panics.
 type Section struct {
-	id    string
-	kind  sectionKind
-	build func(brand Brand) dom.Component
+	id      string
+	kind    sectionKind
+	build   func(brand Brand) dom.Component
+	onClick func()
 	// bare renders the component straight into the page column, without a
 	// band around it. The site header needs it: StickyGlass pins an element
 	// only inside its own parent, and a band exactly as tall as the bar would
@@ -241,6 +242,12 @@ type Section struct {
 // At sets the navigation anchor ID explicitly for this section.
 func (s *Section) At(id string) *Section {
 	s.id = id
+	return s
+}
+
+// OnClick attaches a click handler to the rendered section band (e.g. click-to-edit in an admin preview).
+func (s *Section) OnClick(fn func()) *Section {
+	s.onClick = fn
 	return s
 }
 
@@ -321,13 +328,19 @@ func Hero(title, subtitle string, ctas []Link, slides ...Slide) *Section {
 	}
 }
 
-// Split creates a two-column story/content section with title, image, and paragraphs.
+// Split creates a two-column story/content section with title, image, and plain-text paragraphs.
 func Split(title string, imageSrc string, paragraphs ...string) *Section {
-	return SplitLed(title, "", imageSrc, paragraphs...)
+	blocks := make([]*dom.Element, 0, len(paragraphs))
+	for _, p := range paragraphs {
+		if p != "" {
+			blocks = append(blocks, html.P().Text(p))
+		}
+	}
+	return SplitLed(title, "", imageSrc, blocks...)
 }
 
-// SplitLed is Split with a lead sentence under the title, in the subdued voice the other sections use.
-func SplitLed(title, lead, imageSrc string, paragraphs ...string) *Section {
+// SplitLed is Split with a lead sentence under the title and rich block elements (e.g. from webtyp/markdowntext).
+func SplitLed(title, lead, imageSrc string, blocks ...*dom.Element) *Section {
 	return &Section{
 		kind: kindContent,
 		build: func(Brand) dom.Component {
@@ -335,9 +348,9 @@ func SplitLed(title, lead, imageSrc string, paragraphs ...string) *Section {
 
 			content := html.Div().Set(clsBody.AsAttr())
 			titled(content, title, lead)
-			for _, p := range paragraphs {
-				if p != "" {
-					content.Child(html.P().Text(p))
+			for _, b := range blocks {
+				if b != nil {
+					content.Child(b)
 				}
 			}
 			container.Child(content)
@@ -786,6 +799,10 @@ func (p *Page) Render() *dom.Element {
 		secEl := dom.NewElement(tag).Set(cls.AsAttr())
 		if s.id != "" {
 			secEl.Attr("id", s.id)
+		}
+		if s.onClick != nil {
+			fn := s.onClick
+			secEl.OnClick(func(dom.Event) { fn() })
 		}
 
 		if s.kind == kindFooter {

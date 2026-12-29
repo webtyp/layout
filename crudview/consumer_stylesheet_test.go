@@ -263,7 +263,8 @@ func TestConsumer_StylesheetAsserts(t *testing.T) {
 	vChosen.actionRunning.Set(opOf("settle").String()) // its button drawn while it runs (data-busy)
 	htmlChosen := screenHTML(vChosen)
 
-	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML + " " + cameraHTML + " " + viewerHTML + " " + htmlChosen
+	allHTML := html1 + " " + html2 + " " + html3 + " " + confirmHTML + " " + cameraHTML + " " + viewerHTML + " " + htmlChosen +
+		" " + floatingEditorHTML(t) // a list and form drawn over a stage (floating.go)
 
 	// Extract classes from HTML
 	importMatches := func() map[string]bool {

@@ -862,8 +862,9 @@ func TestPlatform_Render_Status(t *testing.T) {
 	if menu >= 0 && status > menu {
 		t.Fatalf("status must come before the user menu (status %d, menu %d)", status, menu)
 	}
-	if n := count(html, "status-probe"); n != 1 {
-		t.Fatalf("status rendered %d times, want 1", n)
+	// Once in the header and once in the drawer: a phone hides the header's right group.
+	if n := count(html, "status-probe"); n != 2 {
+		t.Fatalf("status rendered %d times, want 2", n)
 	}
 }
 

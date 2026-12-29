@@ -274,6 +274,20 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 		}
 	}
 
+	var compView *crudview.CrudView
+	if s.FloatingOver != nil && s.FloatingOver.Companion != nil {
+		compView, err = crudview.New(crudview.Config{
+			ParentID:  s.ID + ".companion",
+			Presenter: s.FloatingOver.Companion.Presenter,
+			IDs:       ids,
+			Can:       can,
+		})
+		if err != nil {
+			return nil, err
+		}
+		*leaves = append(*leaves, leafView{view: compView, pres: s.FloatingOver.Companion.Presenter})
+	}
+
 	activated := false
 	activate := func() {
 		activated = true
@@ -294,6 +308,14 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 			}
 		}
 		v.Activate()
+		if compView != nil {
+			compView.Activate()
+		}
+		if s.FloatingOver != nil {
+			if a, ok := s.FloatingOver.Stage.(interface{ Activate() }); ok {
+				a.Activate()
+			}
+		}
 	}
 	if notices != nil {
 		if topic := crud.EntityChangedTopic(s.Presenter.Record().ModelName()); topic != "" {
@@ -303,10 +325,23 @@ func buildScreen(s view.Screen, ids model.IDGenerator, can func(model.Resource, 
 				}
 			})
 		}
+		if compView != nil {
+			if topic := crud.EntityChangedTopic(s.FloatingOver.Companion.Presenter.Record().ModelName()); topic != "" {
+				notices.Subscribe(topic, func(events.Event) {
+					if activated {
+						compView.ReloadExternal(nil)
+					}
+				})
+			}
+		}
 	}
 
 	*perms = append(*perms, screenPerm{id: s.ID, permission: s.Permission})
-	m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), v.Cards(), activate)
+	cards := v.Cards()
+	if s.FloatingOver != nil {
+		cards = layout.Cards{PrimaryCard: crudview.FloatingEditor(v, s.FloatingOver, compView)}
+	}
+	m := layout.NewUIModule(s.ID, lang.Translate(s.Label).String(), svg.Icon(s.Icon), cards, activate)
 	if desc := s.Presenter.Description(); desc != "" {
 		m = layout.Describe(m, desc)
 	}

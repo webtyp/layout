@@ -1013,6 +1013,9 @@ func (p *Platform) Render() *Element {
 	if p.connStatus != nil {
 		drawerPanel.Child(Div().Set(clsDrawerSync.AsAttr()).Child(p.connStatus.button()))
 	}
+	if p.Status != nil { // the header's right group is hidden on a phone
+		drawerPanel.Child(Div().Set(clsDrawerSync.AsAttr()).Child(p.Status()))
+	}
 	if p.User != nil {
 		drawerPanel.Child(Div().Set(clsDrawerIdentity.AsAttr()).Child(p.userMenu()))
 	}

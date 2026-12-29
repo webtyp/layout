@@ -7,6 +7,7 @@ import (
 	"webtyp.com/lang"
 	"webtyp.com/layout/login"
 	"webtyp.com/layout/platformd"
+	"webtyp.com/pwa"
 	"webtyp.com/unixid"
 	"webtyp.com/view"
 )
@@ -126,12 +127,22 @@ func buildSession(s view.Session, tools Tools) *session {
 		tools.Assistant.BindOpenRecord(menu.OpenRecord)
 	}
 
+	if s.ServerConnection != nil {
+		// Installing a new version restarts the server, so the connection coming back is when there may be one.
+		s.ServerConnection.OnConnectionChange(func(connected bool) {
+			if connected {
+				pwa.LookForUpdate()
+			}
+		})
+	}
+
 	check := newPeripheralCheck(menu)
 	p := &platformd.Platform{
 		Brand:            appBrand{name: s.Name},
 		Modules:          menu.Modules,
 		Sync:             s.Sync,
 		ServerConnection: s.ServerConnection,
+		Status:           pwa.UpdatePrompt,
 		User:             userIdentity{user: user},
 		Assistant:        tools.Assistant,
 		UserRows:         check.rows,
