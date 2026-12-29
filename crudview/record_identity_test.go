@@ -490,6 +490,92 @@ func TestRecordIdentity_CloseWhileCreatingKeepsQueuedField(t *testing.T) {
 	}
 }
 
+// What is typed while the create is in flight and not committed yet (the person is still in the field) is not taken as
+// saved when the answer lands: leaving the field saves it (H-ENCOUNTER-09).
+func TestRecordIdentity_TypedWhileSavingIsStillSaved(t *testing.T) {
+	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
+	v, err := New(Config{Can: everyoneCan, ParentID: "typed-while-saving", Presenter: view.New(backend, &Device{}), IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "Monday")
+	v.autoSaveAction()                 // create in flight
+	v.form.SetValues("ip", "10.0.0.2") // typing the next field
+	createdID := backend.saved[0].Id
+	backend.pending(nil)
+	v.autoSaveAction() // the person leaves the field
+	if len(backend.updatedIDs) != 1 || backend.updatedIDs[0] != createdID || !containsField(backend.updatedFields[0], "ip") {
+		t.Fatalf("leaving the field must save it on %q, got updates %v of %v", createdID, backend.updatedIDs, backend.updatedFields)
+	}
+}
+
+// Picking another row, or starting a new record, while a change waits behind a save in flight keeps the change on the
+// record it was written on, as closing the form does.
+func TestRecordIdentity_LeavingWhileSavingKeepsQueuedField(t *testing.T) {
+	for name, leave := range map[string]func(v *CrudView){
+		"another row": func(v *CrudView) { v.selectAction(model.Item{ID: "b1"}) },
+		"new record":  func(v *CrudView) { v.newAction() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{rows: []Device{{Id: "b1", Name: "Beta", Ip: "10.0.0.9"}}}}}
+			p := view.New(backend, &Device{})
+			v, err := New(Config{Can: everyoneCan, ParentID: "leave-while-saving", Presenter: p, IDs: testIDs})
+			if err != nil {
+				t.Fatal(err)
+			}
+			v.Init(&fakeCtx{})
+			v.Activate()
+			p.Reload(nil)
+
+			v.newAction()
+			v.form.SetValues("name", "Monday")
+			v.autoSaveAction() // create in flight
+			v.form.SetValues("ip", "10.0.0.2")
+			v.autoSaveAction() // queued behind the create
+			leave(v)
+
+			createdID := backend.saved[0].Id
+			backend.pending(nil)
+			if len(backend.updatedIDs) != 1 || backend.updatedIDs[0] != createdID || !containsField(backend.updatedFields[0], "ip") {
+				t.Fatalf("the waiting field must update %q, got updates %v of %v", createdID, backend.updatedIDs, backend.updatedFields)
+			}
+		})
+	}
+}
+
+// A second new record typed while the first is still being created is its own record: the first one's answer does not
+// turn it into an edit of the first, and leaving it too creates it.
+func TestRecordIdentity_SecondDraftWhileTheFirstIsSaved(t *testing.T) {
+	backend := &asyncCreateBackend{updatingBackend: updatingBackend{memoryBackend: &memoryBackend{}}}
+	v, err := New(Config{Can: everyoneCan, ParentID: "second-draft", Presenter: view.New(backend, &Device{}), IDs: testIDs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Init(&fakeCtx{})
+	v.Activate()
+
+	v.newAction()
+	v.form.SetValues("name", "First")
+	v.autoSaveAction() // create in flight
+	v.newAction()
+	v.form.SetValues("name", "Second")
+	v.autoSaveAction() // waits for it
+	v.undoAction()     // and is left too
+
+	backend.pending(nil)
+	if len(backend.saved) != 2 || backend.saved[1].Name != "Second" || backend.saved[1].Id == backend.saved[0].Id {
+		t.Fatalf("the second draft is created as its own record, got %+v", backend.saved)
+	}
+	backend.pending(nil)
+	if len(backend.updatedIDs) != 0 || v.selected.Get() != "" {
+		t.Fatalf("nothing else is saved nor opened, got updates %v selected %q", backend.updatedIDs, v.selected.Get())
+	}
+}
+
 func containsField(fields []string, name string) bool {
 	for _, f := range fields {
 		if f == name {

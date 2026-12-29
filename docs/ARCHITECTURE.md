@@ -366,6 +366,8 @@ list (`onerow.go`):
 - A new parent that shows such a child is a draft: the row is shown started from it (`model.StartsFromParent`) and
   nothing is saved until the first change, which saves the parent and then creates the row with what the form holds.
   After that every change is auto-saved, field by field, like the parent.
+  Opening another record while a save travels keeps what still has to be saved on its own record (`closed_edit.go`,
+  `oneRowSection.leave`), and what is typed meanwhile stays to be saved (`form.StartSave`).
 - Every record that prints a document (`view.PrintableRecord`) — the record on screen itself and each such row — adds
   a tile named by its `DocumentName()` to the file tiles, the record's first (`report.go`). A tap draws
   `Document(parent, photos)` (`parent` nil for the record itself) with the record's pictures through `Config.Documents`

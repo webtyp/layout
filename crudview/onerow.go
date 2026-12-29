@@ -24,9 +24,9 @@ type oneRowSection struct {
 	stored    *SignalBool // the record on screen shows this child and is saved (it has an id): its row can exist
 	rowID     string      // the row of the record on screen; "" while it has none
 	of        model.Model // the record on screen (selected or draft): what a new row starts from
-	saving    bool
-	queued    bool // a change arrived while saving: saved when the save ends
-	pending   bool // a change arrived on a draft parent: saved once the parent has its id
+	inFlight  *rowSave    // the save travelling for the row on screen; nil when none
+	queued    bool        // a change arrived while saving: saved when the save ends
+	pending   bool        // a change arrived on a draft parent: saved once the parent has its id
 	mayCreate bool
 	mayUpdate bool
 	report    func(action lang.Text, err error)
@@ -101,6 +101,11 @@ func (s *oneRowSection) show(rec model.Model) {
 		s.save()
 		return
 	}
+	s.reload()
+}
+
+// reload asks the server for the record's row and puts it in the fields.
+func (s *oneRowSection) reload() {
 	s.presenter.Reload(func(err error) {
 		if err != nil {
 			s.report(ActionLoad, err)
@@ -144,9 +149,17 @@ func (s *oneRowSection) commit() {
 	s.save()
 }
 
+// rowSave is one save travelling. The person may open another record before it answers: then it no longer touches the
+// screen, and carries what still has to be saved on its own row.
+type rowSave struct {
+	parentID string
+	after    model.Model // the row with the change that waited for this save; nil when none
+	fields   []string    // the fields of that change
+}
+
 // save creates the row or updates the fields that changed.
 func (s *oneRowSection) save() {
-	if s.saving {
+	if s.inFlight != nil {
 		s.queued = true
 		return
 	}
@@ -156,41 +169,22 @@ func (s *oneRowSection) save() {
 	rec := s.presenter.NewRecord() // carries the parent's id
 	key := parentKey(rec, s.child.ParentField)
 	parentID := *key
-	if err := s.form.SyncValues(rec); err != nil {
+	saved, err := s.form.StartSave(rec)
+	if err != nil {
 		s.report(actionSave, err)
 		return
 	}
 	*key = parentID // the parent's id, never the form's copy: a row started on a draft holds the draft's empty key
-	done := func(err error) {
-		s.saving = false
-		if err != nil {
-			s.report(actionSave, err)
-		} else if !s.queued {
-			s.form.MarkPristine()
-		}
-		if s.queued {
-			s.queued = false
-			s.save()
-			return
-		}
-		if err == nil && s.saved != nil {
-			s.saved()
-		}
-	}
+	this := &rowSave{parentID: parentID}
 	if s.rowID == "" {
 		saver, ok := s.presenter.(view.Saver)
 		if !ok || !s.mayCreate {
 			return
 		}
-		s.saving = true
+		s.inFlight = this
 		saver.Save([]model.Model{rec}, func(err error) {
-			if err == nil { // the server answers the row it stored, with what its Create rule filled
-				s.rowID = rec.Item().ID
-				if !s.queued {
-					_ = s.form.LoadValues(rec)
-				}
-			}
-			done(err)
+			// the server answers the row it stored, with what its Create rule filled
+			s.saveEnded(this, rec.Item().ID, err, func() { saved(rec) })
 		})
 		return
 	}
@@ -199,8 +193,102 @@ func (s *oneRowSection) save() {
 	if len(dirty) == 0 || !ok || !s.mayUpdate {
 		return
 	}
-	s.saving = true
-	updater.Update([]string{s.rowID}, rec, dirty, done)
+	s.inFlight = this
+	rowID := s.rowID
+	updater.Update([]string{rowID}, rec, dirty, func(err error) {
+		s.saveEnded(this, rowID, err, func() { saved(nil) })
+	})
+}
+
+// saveEnded runs when a save answers: rowID is the row it saved, saved tells the form.
+func (s *oneRowSection) saveEnded(this *rowSave, rowID string, err error, saved func()) {
+	if err != nil {
+		s.report(actionSave, err)
+	}
+	if s.inFlight != this { // its record left the screen
+		s.saveAfter(this, rowID)
+		return
+	}
+	s.inFlight = nil
+	if err == nil {
+		s.rowID = rowID
+		saved()
+	}
+	queued := s.queued
+	s.queued = false
+	if queued && s.form.IsDirty() {
+		s.save()
+		return
+	}
+	if err == nil && s.saved != nil {
+		s.saved()
+	}
+}
+
+// saveAfter saves the change that waited for a save whose record left the screen. Without a row (its create failed,
+// the person already knows) there is nothing to update.
+func (s *oneRowSection) saveAfter(this *rowSave, rowID string) {
+	updater, ok := s.presenter.(view.Updater)
+	if this.after == nil || rowID == "" || !ok || !s.mayUpdate {
+		s.refresh(this.parentID)
+		return
+	}
+	updater.Update([]string{rowID}, this.after, this.fields, func(err error) {
+		if err != nil {
+			s.report(actionSave, err)
+		}
+		s.refresh(this.parentID)
+	})
+}
+
+// refresh loads the row again when its parent is back on screen and the person changed nothing there yet.
+func (s *oneRowSection) refresh(parentID string) {
+	if s.shown.Get() && s.parent.Selected() == parentID && s.inFlight == nil && !s.form.IsDirty() {
+		s.reload()
+	}
+}
+
+// leave runs before the screen holds another record: the save travelling keeps the change that waited for it.
+func (s *oneRowSection) leave() {
+	if s.inFlight != nil && s.queued && s.form.IsDirty() {
+		rec := s.presenter.NewRecord()
+		err := s.form.Validate()
+		if err == nil {
+			err = s.form.SyncValues(rec)
+		}
+		if err != nil {
+			s.report(actionSave, err)
+		} else {
+			*parentKey(rec, s.child.ParentField) = s.inFlight.parentID
+			s.inFlight.after, s.inFlight.fields = rec, s.form.DirtyFields()
+		}
+	}
+	s.inFlight = nil
+	s.queued = false
+	s.pending = false
+}
+
+// takePending answers the function that creates the row typed on a draft once the draft has its id; nil when nothing
+// was typed, or it is not valid.
+func (s *oneRowSection) takePending() func(parentID string) {
+	saver, ok := s.presenter.(view.Saver)
+	if !s.pending || !ok || !s.mayCreate || s.form.Validate() != nil {
+		return nil
+	}
+	rec := s.presenter.NewRecord()
+	if err := s.form.SyncValues(rec); err != nil {
+		s.report(actionSave, err)
+		return nil
+	}
+	return func(parentID string) {
+		*parentKey(rec, s.child.ParentField) = parentID
+		saver.Save([]model.Model{rec}, func(err error) {
+			if err != nil {
+				s.report(actionSave, err)
+			}
+			s.refresh(parentID)
+		})
+	}
 }
 
 // row is the row on screen, as the form holds it now (what the person typed included); nil when the record has none.

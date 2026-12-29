@@ -198,7 +198,9 @@ type CrudView struct {
 	saving                 bool          // a create or single-record update is in flight
 	saveQueued             bool          // another field committed while saving: run autoSaveAction again on finish
 	saveWaiters            []func()      // whenSaved's functions waiting for the save in flight to end
-	pendingClosed          *closedEdit   // the queued edit of a form closed while saving (see closed_edit.go)
+	turn                   int           // counts the records put on screen: a save knows whether its record is still there
+	savingTurn             int           // the turn the save in flight belongs to (see startSaving)
+	closedEdits            []*closedEdit // what records left while saving still have to save, in order (see closed_edit.go)
 	mode                   *SignalString // single source of truth for mode (crudMode)
 	// hasChecked and hasEdits are what the commit buttons READ. The count
 	// itself has no display here — listselect.Header's "k / N" strip is the
@@ -749,6 +751,7 @@ func (v *CrudView) SelectID(id string) {
 // strip) it also snaps the viewport to the form panel; a no-op on desktop,
 // where both columns are already visible.
 func (v *CrudView) selectAction(it model.Item) {
+	v.leaveRecord()
 	v.selected.Set(it.ID)
 	v.canDelete.Set(it.ID != "")
 	if it.ID != "" {
@@ -776,6 +779,7 @@ func (v *CrudView) selectAction(it model.Item) {
 // (until saved-and-cancelled or explicitly undone), the same as selecting an
 // existing row does — see active().
 func (v *CrudView) newAction() {
+	v.leaveRecord()
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.Presenter.Deselect()
@@ -844,8 +848,8 @@ func (v *CrudView) setMode(m crudMode) {
 			v.list.SetDanger(m == modeDeleting)
 		}
 		if m == modeEditing && v.form != nil {
+			v.leaveRecord()
 			v.form.Reset()
-			v.form.MarkPristine()
 			v.hasEdits.Set(false) // a blank form has nothing to apply yet
 		}
 	} else {
@@ -858,15 +862,12 @@ func (v *CrudView) setMode(m crudMode) {
 }
 
 func (v *CrudView) clearSelection() {
+	v.leaveRecord()
 	v.draft = nil
 	v.setMode(modeNormal)
 	v.selected.Set("")
 	v.canDelete.Set(false)
 	v.composing.Set(false)
-	if v.saving && v.saveQueued && v.form != nil {
-		v.keepQueuedEdit()
-	}
-	v.saveQueued = false
 	if v.Presenter != nil {
 		v.Presenter.Deselect()
 	}
@@ -953,54 +954,33 @@ func (v *CrudView) saveAction(saver view.Saver) {
 		// Clear stale ServerOnly fields (id, updated_at, revision) left in the shared record from a prior create/edit.
 		zeroRecord(record)
 	}
-	if err := v.form.SyncValues(record); err != nil {
+	saved, err := v.form.StartSave(record)
+	if err != nil {
 		v.reportSave(err)
 		return
 	}
-	v.saving = true
+	v.startSaving(v.turn)
 	saver.Save([]model.Model{record}, func(err error) {
-		v.saving = false
-		defer v.runSaveWaiters()
-		queued := v.saveQueued
-		v.saveQueued = false
-		if v.pendingClosed != nil {
-			v.applyClosedEdit(err)
-			if err != nil {
-				v.reportSave(err)
+		id := record.Item().ID
+		v.saveEnded(err, id, func() {
+			saved(nil)
+			if v.composing.Get() {
+				v.composing.Set(false)
+				// The record now exists (Save filled its id): what the person types next updates IT. Without an
+				// Updater there is no way to change it, so the form starts a fresh record as before.
+				if _, canUpdate := v.updater(); canUpdate && id != "" {
+					v.selected.Set(id)
+					v.Presenter.Select(id) // the presenter edits the record it just created: its children hang from it
+					v.showChildren()
+					v.canDelete.Set(true)
+				} else {
+					v.selected.Set("")
+					v.canDelete.Set(false)
+					v.Presenter.Deselect()
+					v.form.Reset()
+				}
 			}
-			return
-		}
-		if err != nil {
-			v.reportSave(err)
-			if queued {
-				v.autoSaveAction()
-			}
-			return
-		}
-		if !queued {
-			v.form.MarkPristine() // a later untouched commit isn't dirty again
-		}
-		if v.composing.Get() {
-			v.composing.Set(false)
-			// The record now exists (Save filled its id): what the person types next updates IT. Without an
-			// Updater there is no way to change it, so the form starts a fresh record as before.
-			_, canUpdate := v.updater()
-			if id := record.Item().ID; canUpdate && id != "" {
-				v.selected.Set(id)
-				v.Presenter.Select(id) // the presenter edits the record it just created: its children hang from it
-				v.showChildren()
-				v.canDelete.Set(true)
-			} else {
-				v.selected.Set("")
-				v.canDelete.Set(false)
-				v.Presenter.Deselect()
-				v.form.Reset()
-			}
-		}
-		v.reportSave(nil)
-		if queued {
-			v.autoSaveAction()
-		}
+		})
 	})
 }
 
@@ -1038,38 +1018,17 @@ func (v *CrudView) updateOneAction(updater view.Updater, id string) {
 		return
 	}
 	record := v.Presenter.Record()
-	if err := v.form.SyncValues(record); err != nil {
+	saved, err := v.form.StartSave(record)
+	if err != nil {
 		v.reportSave(err)
 		return
 	}
-	v.saving = true
+	v.startSaving(v.turn)
 	updater.Update([]string{id}, record, dirty, func(err error) {
-		v.saving = false
-		defer v.runSaveWaiters()
-		queued := v.saveQueued
-		v.saveQueued = false
-		if v.pendingClosed != nil {
-			v.applyClosedEdit(err)
-			if err != nil {
-				v.reportSave(err)
-			}
-			return
-		}
-		if err != nil {
-			v.reportSave(err)
-			if queued {
-				v.autoSaveAction()
-			}
-			return
-		}
-		if !queued {
-			v.form.MarkPristine()
-		}
-		v.Presenter.Reload(func(error) {})
-		v.reportSave(nil)
-		if queued {
-			v.autoSaveAction()
-		}
+		v.saveEnded(err, id, func() {
+			saved(nil)
+			v.Presenter.Reload(func(error) {})
+		})
 	})
 }
 

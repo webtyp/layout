@@ -142,13 +142,15 @@ func (l *examReportList) Append() model.Fielder          { r := &ExamReport{}; *
 func (l *examReportList) EncodeFields(model.FieldWriter) {}
 func (l *examReportList) DecodeFields(model.FieldReader) {}
 
-// examCaller answers two exams (e1 a procedure, e2 a consultation) and the reports in reports; it keeps every
+// examCaller answers three exams (e1 and e3 procedures, e2 a consultation) and the reports in reports; it keeps every
 // report created and every report update (the ids and the fields sent).
 type examCaller struct {
 	reports []ExamReport
 	exams   []Exam // exams created
 	created []ExamReport
-	updated [][]string // the fields of each update
+	updated [][]string          // the fields of each update
+	changed []ExamReport        // what each update carried, under the id it was sent to
+	hold    func(answer func()) // set: the server answers a write only when hold calls answer
 }
 
 func (c *examCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(err error)) {
@@ -158,6 +160,7 @@ func (c *examCaller) Call(op router.Operation, args model.Encodable, into model.
 		case *examList:
 			*l.Append().(*Exam) = Exam{Id: "e1", Kind: examKindProcedure, Notes: "Panendoscopy"}
 			*l.Append().(*Exam) = Exam{Id: "e2", Notes: "Control"}
+			*l.Append().(*Exam) = Exam{Id: "e3", Kind: examKindProcedure, Notes: "Colonoscopy"}
 		case *examReportList:
 			exam := args.(*crud.ReadArgs).Filter.(*ExamReport).ExamId
 			for _, r := range c.reports {
@@ -187,7 +190,16 @@ func (c *examCaller) Call(op router.Operation, args model.Encodable, into model.
 	case model.Update:
 		if a, ok := args.(*crud.UpdateArgs); ok {
 			c.updated = append(c.updated, a.Fields)
+			if r, ok := a.Record.(*ExamReport); ok {
+				sent := *r
+				sent.Id = a.IDs[0]
+				c.changed = append(c.changed, sent)
+			}
 		}
+	}
+	if c.hold != nil && op.Action != model.Read {
+		c.hold(func() { done(nil) })
+		return
 	}
 	done(nil)
 }

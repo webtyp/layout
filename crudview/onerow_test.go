@@ -227,3 +227,103 @@ func TestOneRow_ExistingExamWithoutReportShowsItStarted(t *testing.T) {
 		t.Fatalf("showing it saves nothing, got %+v", caller.created)
 	}
 }
+
+// heldWrites makes the caller keep each write unanswered; the function it gives answers the oldest one.
+func heldWrites(caller *examCaller) (answer func()) {
+	var waiting []func()
+	caller.hold = func(a func()) { waiting = append(waiting, a) }
+	return func() {
+		next := waiting[0]
+		waiting = waiting[1:]
+		next()
+	}
+}
+
+// What the person types while the row is being created stays in the field when the server answers, and leaving the
+// field saves it (H-ENCOUNTER-09: the conclusion vanished, the answer had filled the form again).
+func TestOneRow_TypedWhileCreatingStaysAndIsSaved(t *testing.T) {
+	caller := &examCaller{}
+	answer := heldWrites(caller)
+	v := newExamView(t, caller, document.NewCatalog(document.Letterhead{}, &printEngine{}))
+	r := v.oneRows[0]
+	v.selectAction(model.Item{ID: "e1"})
+	r.form.SetValues("findings", "Gastritis")
+	r.commit() // the create is in flight
+
+	r.form.SetValues("findings", "Gastritis, mild") // typing: the field was not left yet
+	answer()
+	if got := r.row().(*ExamReport).Findings; got != "Gastritis, mild" {
+		t.Fatalf("the answer must not erase what the person is typing, got %q", got)
+	}
+	r.commit()
+	if len(caller.changed) != 1 || caller.changed[0].Id != "r-new" || caller.changed[0].Findings != "Gastritis, mild" {
+		t.Fatalf("leaving the field saves it, got updates %+v", caller.changed)
+	}
+}
+
+// The same while an update is in flight: its answer covers what was sent, never what was typed after.
+func TestOneRow_TypedWhileUpdatingIsSaved(t *testing.T) {
+	caller := &examCaller{reports: []ExamReport{{Id: "r1", ExamId: "e1", Findings: "Normal mucosa"}}}
+	answer := heldWrites(caller)
+	v := newExamView(t, caller, document.NewCatalog(document.Letterhead{}, &printEngine{}))
+	r := v.oneRows[0]
+	v.selectAction(model.Item{ID: "e1"})
+	r.form.SetValues("findings", "Gastritis")
+	r.commit()
+	r.form.SetValues("findings", "Gastritis, mild")
+	answer()
+	r.commit()
+	if len(caller.changed) != 2 || caller.changed[1].Findings != "Gastritis, mild" {
+		t.Fatalf("what was typed after the send is still to be saved, got updates %+v", caller.changed)
+	}
+}
+
+// Choosing another exam while the report is being created: the change that waited reaches the report it was written
+// on, and the report of the exam now on screen is its own row.
+func TestOneRow_AnotherRecordChosenWhileSavingKeepsEachRowsChanges(t *testing.T) {
+	caller := &examCaller{reports: []ExamReport{{Id: "r3", ExamId: "e3", Findings: "Normal colon"}}}
+	answer := heldWrites(caller)
+	v := newExamView(t, caller, document.NewCatalog(document.Letterhead{}, &printEngine{}))
+	r := v.oneRows[0]
+	v.selectAction(model.Item{ID: "e1"})
+	r.form.SetValues("findings", "Gastritis")
+	r.commit() // the create of e1's report is in flight
+	r.form.SetValues("findings", "Gastritis, mild")
+	r.commit() // waits for it
+
+	v.selectAction(model.Item{ID: "e3"})
+	answer()
+	if len(caller.changed) != 1 || caller.changed[0].Id != "r-new" || caller.changed[0].ExamId != "e1" || caller.changed[0].Findings != "Gastritis, mild" {
+		t.Fatalf("the change that waited belongs to e1's report, got updates %+v", caller.changed)
+	}
+	if got := r.row().(*ExamReport).Findings; r.rowID != "r3" || got != "Normal colon" {
+		t.Fatalf("the screen shows e3's report, got row %q with %q", r.rowID, got)
+	}
+	r.form.SetValues("findings", "Polyp")
+	r.commit()
+	if last := caller.changed[len(caller.changed)-1]; last.Id != "r3" || last.ExamId != "e3" || last.Findings != "Polyp" {
+		t.Fatalf("a change on e3 goes to e3's report, got %+v", last)
+	}
+}
+
+// A report typed on a new exam, and another exam chosen before the new one is saved: the report is created on the new
+// exam, never on the one chosen.
+func TestOneRow_AnotherRecordChosenWhileTheDraftIsSavedKeepsItsReport(t *testing.T) {
+	caller := &examCaller{}
+	answer := heldWrites(caller)
+	v := newExamView(t, caller, document.NewCatalog(document.Letterhead{}, &printEngine{}))
+	v.NewRecord = func() model.Model { return &Exam{Kind: examKindProcedure, Notes: "Panendoscopy"} }
+	r := v.oneRows[0]
+	v.New()
+	r.form.SetValues("findings", "Gastritis")
+	r.commit() // the new exam is being created; its report waits for the id
+
+	v.selectAction(model.Item{ID: "e3"})
+	answer()
+	if len(caller.created) != 1 || caller.created[0].ExamId != "e-new" || caller.created[0].Findings != "Gastritis" {
+		t.Fatalf("the report belongs to the new exam, got created %+v", caller.created)
+	}
+	if v.selected.Get() != "e3" || r.row().(*ExamReport).Findings != "Normal Colonoscopy" {
+		t.Fatalf("the screen stays on e3, got %q with %q", v.selected.Get(), r.row().(*ExamReport).Findings)
+	}
+}
