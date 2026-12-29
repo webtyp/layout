@@ -10,7 +10,7 @@ require (
 	webtyp.com/ddl v0.0.70
 	webtyp.com/document v0.0.7
 	webtyp.com/dom v0.13.49
-	webtyp.com/erd v0.0.100
+	webtyp.com/erd v0.0.101
 	webtyp.com/events v0.1.25
 	webtyp.com/fetch v0.1.36
 	webtyp.com/files v0.0.4
@@ -26,7 +26,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
 	webtyp.com/media v0.0.63
-	webtyp.com/model v0.3.0
+	webtyp.com/model v0.3.2
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.45
 	webtyp.com/pwa v0.3.0
@@ -35,7 +35,7 @@ require (
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
 	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.7.2
+	webtyp.com/view v0.7.3
 	webtyp.com/widget v0.6.62
 	webtyp.com/widgetstyle v0.0.18
 )

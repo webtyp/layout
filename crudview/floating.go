@@ -49,31 +49,7 @@ func FloatingEditor(main *CrudView, stage *view.FloatingStage, companions ...Com
 			main.SelectID(id)
 		})
 	}
-	if stage.OnChosen != nil {
-		previous := main.OnSelect
-		main.OnSelect = func(it model.Item) {
-			stage.OnChosen(it.ID)
-			if previous != nil {
-				previous(it)
-			}
-		}
-		cancelled := main.OnCancel
-		main.OnCancel = func() {
-			stage.OnChosen("")
-			if cancelled != nil {
-				cancelled()
-			}
-		}
-		saved := main.OnSaved
-		main.OnSaved = func(err error) {
-			if err == nil && main.selected != nil {
-				stage.OnChosen(main.selected.Get()) // a record just created is now the open one
-			}
-			if saved != nil {
-				saved(err)
-			}
-		}
-	}
+	follow(main, stage.OnChosen)
 	return &floatingEditor{
 		main:       main,
 		companions: companions,
@@ -126,46 +102,35 @@ func (f *floatingEditor) UseNotifier(n view.Notifier) {
 }
 
 func (f *floatingEditor) Render() *Element {
-	// Render main FIRST so CrudView populates asideControls / asideList / asideFooter before the list is drawn.
-	if f.main.selected == nil {
-		f.main.Init(nil)
-	}
-	mainForm := f.main.Render()
-
-	top := Div().Set(clsFloatingTop.AsAttr())
-	drawer := Div().Set(clsFloating.AsAttr())
-	mainPane := Div().Key("pane").Set(clsFloatingPane.AsAttr())
-	if f.stage.MainNote != nil {
-		mainPane.Child(Div().Set(clsFloatingNote.AsAttr()).
-			BindStateFunc(widget.Open, func() bool { return !f.main.composing.Get() }). // it speaks of the records there are
-			Child(f.stage.MainNote))
-	}
-	// Keyed, or dom gives them no identity and showInDrawer finds nothing on screen.
-	formBox := Div().Key("form").Set(clsFloatingForm.AsAttr()).Child(mainForm)
 	mainLabel := f.stage.MainLabel
 	if mainLabel == "" {
 		mainLabel = textFloatingMain
 	}
+	main := f.main
+	steps := []*floatingSteps{{view: main, tab: floatingTabMain, label: mainLabel, add: f.stage.MainAdd, note: f.stage.MainNote,
+		noteShown: func() bool { return !main.composing.Get() }}} // it speaks of the records there are
 
-	if f.main.asideList == nil { // a record with no list: its form is all there is
-		formBox.SetState(widget.Open)
-		mainPane.Child(formBox)
-	} else {
-		mainPane.Child(f.renderList(), formBox.BindStateFunc(widget.Open, f.main.active))
-	}
-	f.main.cardFocus().ConnectCards(func() { showInDrawer(mainPane) }, func() { showInDrawer(mainPane) })
+	top := Div().Set(clsFloatingTop.AsAttr())
+	drawer := Div().Set(clsFloating.AsAttr())
 
 	if len(f.companions) > 0 && len(f.companions) == len(f.stage.Companions) {
-		mainPane.BindState(widget.Open, f.showing(floatingTabMain))
-		panes := []*Element{mainPane}
 		options := []segmentedcontrol.Option{{Value: floatingTabMain, Label: mainLabel}}
+		mainPane := steps[0].render().BindState(widget.Open, f.showing(floatingTabMain))
+		panes := []*Element{mainPane}
 		for i, c := range f.companions {
-			if v, ok := c.(*CrudView); ok && v.selected == nil {
-				v.Init(nil)
+			tab, declared := fmt.Sprint(i), f.stage.Companions[i]
+			options = append(options, segmentedcontrol.Option{Value: tab, Label: declared.Label})
+			var pane *Element
+			if v, ok := c.(*CrudView); ok {
+				s := &floatingSteps{view: v, tab: tab, label: declared.Label, add: declared.Add, note: declared.Note,
+					noteShown: func() bool { return !v.active() }}
+				follow(v, declared.OnChosen)
+				pane = s.render()
+				steps = append(steps, s)
+			} else {
+				pane = Div().Key("pane-" + tab).Set(clsFloatingPane.AsAttr()).Child(c)
 			}
-			tab := fmt.Sprint(i)
-			options = append(options, segmentedcontrol.Option{Value: tab, Label: f.stage.Companions[i].Label})
-			panes = append(panes, Div().Key("pane-"+tab).Set(clsFloatingPane.AsAttr()).BindState(widget.Open, f.showing(tab)).Child(c))
+			panes = append(panes, pane.BindState(widget.Open, f.showing(tab)))
 		}
 		top.Child(&segmentedcontrol.SegmentedControl{
 			Selected: floatingTabMain,
@@ -183,11 +148,12 @@ func (f *floatingEditor) Render() *Element {
 			drawer.Child(pane)
 		}
 	} else {
-		mainPane.SetState(widget.Open)
-		drawer.Child(mainPane)
+		drawer.Child(steps[0].render().SetState(widget.Open))
 	}
-	if f.main.asideList != nil {
-		top.Child(f.renderOpenRecord(mainLabel))
+	for _, s := range steps {
+		if s.view.asideList != nil {
+			top.Child(s.renderOpenRecord(f.activeTab))
+		}
 	}
 
 	sd := &sidedrawer.SideDrawer{
@@ -202,64 +168,127 @@ func (f *floatingEditor) Render() *Element {
 	return sd.Render()
 }
 
-// renderList draws the first step: main's list, and the button that adds a record to it. The footer of a record screen
-// shows only while rows are being selected: at rest its one button would add too, with no words.
-func (f *floatingEditor) renderList() *Element {
-	list := Div().Set(clsFloatingList.AsAttr()).
-		BindStateFunc(widget.Open, func() bool { return !f.main.active() })
-	if f.main.asideControls != nil {
-		list.Child(f.main.asideControls)
+// floatingSteps is one tab of records, one step at a time: the list, and once a record is open its form alone.
+type floatingSteps struct {
+	view      *CrudView
+	tab       string
+	label     lang.Text // what the list is called: the way back says it
+	add       lang.Text
+	note      Component // above both steps, while noteShown
+	noteShown func() bool
+}
+
+// render draws the pane of the tab.
+func (s *floatingSteps) render() *Element {
+	if s.view.selected == nil {
+		s.view.Init(nil)
 	}
-	list.Child(f.main.asideList)
-	selecting := func() bool { return f.main.mode.Get() != string(modeNormal) }
-	if _, canCreate := f.main.saver(); canCreate {
+	// The view FIRST, so it populates asideControls / asideList / asideFooter before the list is drawn.
+	form := s.view.Render()
+	pane := Div().Key("pane-" + s.tab).Set(clsFloatingPane.AsAttr())
+	if s.note != nil {
+		pane.Child(Div().Set(clsFloatingNote.AsAttr()).BindStateFunc(widget.Open, s.noteShown).Child(s.note))
+	}
+	// Keyed, or dom gives them no identity and showInDrawer finds nothing on screen.
+	formBox := Div().Key("form-" + s.tab).Set(clsFloatingForm.AsAttr()).Child(form)
+	if s.view.asideList == nil { // a record with no list: its form is all there is
+		formBox.SetState(widget.Open)
+		pane.Child(formBox)
+	} else {
+		pane.Child(s.renderList(), formBox.BindStateFunc(widget.Open, s.view.active))
+	}
+	s.view.cardFocus().ConnectCards(func() { showInDrawer(pane) }, func() { showInDrawer(pane) })
+	return pane
+}
+
+// renderList draws the first step: the list, and the button that adds a record to it. The footer of a record screen
+// shows only while rows are being selected: at rest its one button would add too, with no words.
+func (s *floatingSteps) renderList() *Element {
+	list := Div().Set(clsFloatingList.AsAttr()).
+		BindStateFunc(widget.Open, func() bool { return !s.view.active() })
+	if s.view.asideControls != nil {
+		list.Child(s.view.asideControls)
+	}
+	list.Child(s.view.asideList)
+	selecting := func() bool { return s.view.mode.Get() != string(modeNormal) }
+	if _, canCreate := s.view.saver(); canCreate {
 		list.Child(Button().Attr("type", "button").Attr("name", addName).Set(clsFloatingAdd.AsAttr()).
 			BindStateFunc(widget.Open, func() bool { return !selecting() }).
-			Text("+ " + lang.Translate(f.addLabel()).String()).
-			OnClick(func(Event) { f.main.newAction() }))
+			Text("+ " + lang.Translate(s.addLabel()).String()).
+			OnClick(func(Event) { s.view.newAction() }))
 	}
-	if f.main.asideFooter != nil {
+	if s.view.asideFooter != nil {
 		// The footer fills the band it is drawn in: a box of its own, or it takes the whole column from the list.
 		list.Child(Div().Set(clsFloatingFoot.AsAttr()).
 			BindStateFunc(widget.Open, selecting).
-			Child(f.main.asideFooter))
+			Child(s.view.asideFooter))
 	}
 	return list
 }
 
 // renderOpenRecord draws the line over the form: the way back, called by the list it goes to, and which record is open.
 // What was written is saved already, so going back undoes nothing.
-func (f *floatingEditor) renderOpenRecord(list lang.Text) *Element {
+func (s *floatingSteps) renderOpenRecord(activeTab *SignalString) *Element {
 	renamed := NewBool(false) // flips when the records change, so a new title shows here too
-	f.main.Presenter.OnChange(renamed.Toggle)
+	s.view.Presenter.OnChange(renamed.Toggle)
 	name := func() string {
 		_ = renamed.Get()
-		id := f.main.selected.Get()
-		for _, it := range f.main.Presenter.Items() {
+		id := s.view.selected.Get()
+		for _, it := range s.view.Presenter.Items() {
 			if id != "" && it.ID == id {
 				return it.Label
 			}
 		}
-		return lang.Translate(f.addLabel()).String()
+		return lang.Translate(s.addLabel()).String()
 	}
 	return Div().Set(clsFloatingOpen.AsAttr()).
 		BindStateFunc(widget.Open, func() bool {
-			tab, open := f.activeTab.Get(), f.main.active()
-			return tab == floatingTabMain && open
+			tab, open := activeTab.Get(), s.view.active()
+			return tab == s.tab && open
 		}).
 		Child(
 			Button().Attr("type", "button").Attr("name", backName).Set(clsFloatingBack.AsAttr()).
-				Text("‹ "+lang.Translate(list).String()).
-				OnClick(func(Event) { f.main.undoAction() }),
+				Text("‹ "+lang.Translate(s.label).String()).
+				OnClick(func(Event) { s.view.undoAction() }),
 			Span().Set(clsFloatingName.AsAttr()).Attr("role", "status").BindTextFunc(name),
 		)
 }
 
-func (f *floatingEditor) addLabel() lang.Text {
-	if f.stage.MainAdd != "" {
-		return f.stage.MainAdd
+func (s *floatingSteps) addLabel() lang.Text {
+	if s.add != "" {
+		return s.add
 	}
 	return textFloatingAdd
+}
+
+// follow tells chosen which record of v is open in its form; "" = none.
+func follow(v *CrudView, chosen func(id string)) {
+	if chosen == nil {
+		return
+	}
+	previous := v.OnSelect
+	v.OnSelect = func(it model.Item) {
+		chosen(it.ID)
+		if previous != nil {
+			previous(it)
+		}
+	}
+	cancelled := v.OnCancel
+	v.OnCancel = func() {
+		chosen("")
+		if cancelled != nil {
+			cancelled()
+		}
+	}
+	saved := v.OnSaved
+	v.OnSaved = func(err error) {
+		if err == nil && v.selected != nil {
+			chosen(v.selected.Get()) // a record just created is now the open one
+		}
+		if saved != nil {
+			saved(err)
+		}
+	}
 }
 
 // showing reports whether tab is the one on screen.

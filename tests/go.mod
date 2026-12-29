@@ -11,20 +11,20 @@ require (
 	webtyp.com/ddl v0.0.70
 	webtyp.com/devbrowser v0.6.61
 	webtyp.com/dom v0.13.49
-	webtyp.com/erd v0.0.100
+	webtyp.com/erd v0.0.101
 	webtyp.com/fmt v1.0.6
 	webtyp.com/html v0.0.42
 	webtyp.com/input v0.2.25
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.4.2
-	webtyp.com/model v0.3.0
+	webtyp.com/layout v0.4.3
+	webtyp.com/model v0.3.2
 	webtyp.com/pwa v0.3.0
 	webtyp.com/router v0.5.32
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
-	webtyp.com/view v0.7.2
+	webtyp.com/view v0.7.3
 )
 
 require (

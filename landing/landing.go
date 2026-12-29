@@ -170,6 +170,9 @@ type Contact struct {
 type Schedule struct {
 	Days  string
 	Hours string
+	// Shown limits the row to some days (a holiday, only as it comes); the zero value shows it always. The page's
+	// script reads it (buildassets.RenderJS), as it does with a Notice.
+	Shown Period
 }
 
 // Card defines a content item used in card grid sections.
@@ -657,9 +660,13 @@ func HoursLed(title, lead string, contact Contact, schedules ...Schedule) *Secti
 			if len(schedules) > 0 {
 				table := dom.NewElement("dl").Set(clsSchedule.AsAttr())
 				for _, s := range schedules {
-					table.Child(html.Div().Set(clsScheduleRow.AsAttr()).
+					row := html.Div().Set(clsScheduleRow.AsAttr()).
 						Child(dom.NewElement("dt").Set(clsScheduleDays.AsAttr()).Text(s.Days)).
-						Child(dom.NewElement("dd").Set(clsScheduleHours.AsAttr()).Text(s.Hours)))
+						Child(dom.NewElement("dd").Set(clsScheduleHours.AsAttr()).Text(s.Hours))
+					if s.Shown != (Period{}) {
+						dated(row, s.Shown)
+					}
+					table.Child(row)
 				}
 				grid.Child(table)
 			}
@@ -745,6 +752,8 @@ type Page struct {
 	Sections []*Section
 	Doc      html.DocumentOptions
 	SubPages []SubPage
+
+	board Board
 }
 
 // New constructs a landing Page root.
@@ -804,6 +813,10 @@ func (p *Page) brandMark() *dom.Element {
 // Render compiles the Page DOM structure.
 func (p *Page) Render() *dom.Element {
 	root := html.Div().Set(clsLanding.AsAttr())
+	noticeLine, noticeWindow := p.board.draw()
+	if noticeLine != nil {
+		root.Child(noticeLine)
+	}
 
 	contentIndex := 0
 	for _, s := range p.Sections {
@@ -878,6 +891,9 @@ func (p *Page) Render() *dom.Element {
 		}
 		s.drawn = secEl
 		root.Child(secEl)
+	}
+	if noticeWindow != nil {
+		root.Child(noticeWindow)
 	}
 
 	return root

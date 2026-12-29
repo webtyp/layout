@@ -50,6 +50,26 @@ const (
 	partEdit          = widget.Part("edit")
 	partEditIcon      = widget.Part("edit-icon")
 	partEditFrame     = widget.Part("edit-frame")
+	partNoticeWindow  = widget.Part("notice-window")
+	partNoticePreview = widget.Part("notice-preview")
+	partNoticePanel   = widget.Part("notice-panel")
+	partNoticeList    = widget.Part("notice-list")
+	partNotice        = widget.Part("notice")
+	partNoticeHead    = widget.Part("notice-head")
+	partNoticeEyebrow = widget.Part("notice-eyebrow")
+	partNoticeDate    = widget.Part("notice-date")
+	partNoticeDay     = widget.Part("notice-day")
+	partNoticeWhen    = widget.Part("notice-when")
+	partNoticeImage   = widget.Part("notice-image")
+	partNoticeBody    = widget.Part("notice-body")
+	partNoticeTitle   = widget.Part("notice-title")
+	partNoticeText    = widget.Part("notice-text")
+	partNoticeFoot    = widget.Part("notice-foot")
+	partNoticeAccept  = widget.Part("notice-accept")
+	partNoticeLink    = widget.Part("notice-link")
+	partNoticeClose   = widget.Part("notice-close")
+	partNoticeLine    = widget.Part("notice-line")
+	partNoticeAgain   = widget.Part("notice-again")
 )
 
 // sectionBand is the rhythm every content band shares, plain or tinted.
@@ -281,6 +301,114 @@ func RenderSheet() *widgetstyle.Sheet {
 		Part(partScheduleHours,
 			widgetstyle.PushEnd(),
 			widgetstyle.Glyph(widgetstyle.Subtle),
+		).
+		// The notices: a window over the page, in the colours of the site. The day speaks first, then what happens.
+		Part(partNoticeWindow,
+			widgetstyle.Backdrop(widgetstyle.Viewport),
+			widgetstyle.Row(widgetstyle.SpaceNone), // shown, it stays a flex box: CenterContent needs one
+			widgetstyle.HorizonVeil(),
+			widgetstyle.Veil(),
+			widgetstyle.CenterContent(),
+			widgetstyle.Pad(widgetstyle.Space4),
+			widgetstyle.RevealedBy(widget.Open),
+		).
+		Part(partNoticePreview,
+			widgetstyle.Row(widgetstyle.SpaceNone),
+			widgetstyle.CenterContent(),
+			widgetstyle.As(widgetstyle.Desk),
+			widgetstyle.Pad(widgetstyle.Space6),
+			widgetstyle.KeepSize(),
+		).
+		Part(partNoticePanel,
+			widgetstyle.Anchor(),
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.As(widgetstyle.Panel),
+			widgetstyle.Round(widgetstyle.RadiusLg),
+			widgetstyle.Raise(widgetstyle.Popover),
+			widgetstyle.Width(widgetstyle.Readable),
+			widgetstyle.Capped(widgetstyle.ExtentNear),
+			widgetstyle.HideOverflow(),
+		).
+		Part(partNoticeList, // several notices scroll inside: the button that closes never leaves the screen
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.Scroll(),
+		).
+		Part(partNotice,
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.KeepSize(),
+		).
+		Part(partNoticeHead,
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.As(widgetstyle.Primary),
+			widgetstyle.Round(widgetstyle.RadiusNone),
+			widgetstyle.Pad(widgetstyle.Space6),
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.Space4),
+			widgetstyle.PadEdge(widgetstyle.EdgeBottom, widgetstyle.Space4),
+		).
+		Part(partNoticeEyebrow,
+			widgetstyle.FontSize(widgetstyle.TextSm),
+		).
+		Part(partNoticeDate,
+			widgetstyle.Row(widgetstyle.Space4),
+		).
+		Part(partNoticeDay,
+			widgetstyle.FontSize(widgetstyle.TextHero),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
+		).
+		Part(partNoticeWhen,
+			widgetstyle.Stack(widgetstyle.SpaceNone),
+			widgetstyle.FontSize(widgetstyle.TextLg),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
+		).
+		Part(partNoticeImage,
+			widgetstyle.MediaBox(widgetstyle.Aspect16x9),
+		).
+		Part(partNoticeBody,
+			widgetstyle.Stack(widgetstyle.Space2),
+			widgetstyle.Pad(widgetstyle.Space6),
+		).
+		Part(partNoticeTitle,
+			widgetstyle.FontSize(widgetstyle.TextXl),
+			widgetstyle.FontWeight(widgetstyle.WeightBold),
+		).
+		Part(partNoticeText,
+			widgetstyle.Glyph(widgetstyle.Subtle),
+		).
+		Part(partNoticeFoot,
+			widgetstyle.Row(widgetstyle.Space4),
+			widgetstyle.Pad(widgetstyle.Space6),
+			widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.SpaceNone),
+			widgetstyle.KeepSize(),
+		).
+		Part(partNoticeAccept,
+			widgetstyle.Button(widgetstyle.Primary),
+			widgetstyle.Round(widgetstyle.RadiusFull),
+		).
+		Part(partNoticeLink,
+			widgetstyle.Glyph(widgetstyle.Primary),
+			widgetstyle.FontWeight(widgetstyle.WeightMedium),
+		).
+		Part(partNoticeClose, // clear of the scroll bar several notices bring
+			widgetstyle.Docked(widgetstyle.Parent, widgetstyle.EdgeTop, widgetstyle.SideEnd, widgetstyle.Space4),
+			widgetstyle.Button(widgetstyle.Panel),
+			widgetstyle.IconCapCompact(),
+			widgetstyle.Round(widgetstyle.RadiusFull),
+		).
+		Part(partNoticeLine,
+			widgetstyle.Row(widgetstyle.Space3),
+			widgetstyle.CenterContent(),
+			widgetstyle.As(widgetstyle.Primary),
+			widgetstyle.Round(widgetstyle.RadiusNone),
+			widgetstyle.PadInline(widgetstyle.Space4),
+			widgetstyle.FontWeight(widgetstyle.WeightMedium),
+			widgetstyle.KeepSize(),
+		).
+		Part(partNoticeAgain,
+			widgetstyle.Button(widgetstyle.Panel),
+			widgetstyle.ControlBoxCompact(),
+			widgetstyle.Round(widgetstyle.RadiusFull),
+			widgetstyle.FontWeight(widgetstyle.WeightMedium),
+			widgetstyle.KeepSize(),
 		).
 		// The editor's own marks: a frame over the section being edited and a pencil in its corner.
 		Part(partEdit,
