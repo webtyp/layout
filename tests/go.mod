@@ -13,14 +13,14 @@ require (
 	webtyp.com/dom v0.13.50
 	webtyp.com/erd v0.0.102
 	webtyp.com/fmt v1.0.6
-	webtyp.com/html v0.0.46
+	webtyp.com/html v0.0.47
 	webtyp.com/input v0.2.27
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.31
-	webtyp.com/layout v0.4.11
+	webtyp.com/layout v0.4.12
 	webtyp.com/model v0.3.2
-	webtyp.com/pwa v0.3.6
+	webtyp.com/pwa v0.3.7
 	webtyp.com/router v0.5.34
 	webtyp.com/svg v0.3.59
 	webtyp.com/time v0.7.2
