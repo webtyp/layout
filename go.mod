@@ -16,20 +16,20 @@ require (
 	webtyp.com/files v0.0.4
 	webtyp.com/filetype v0.1.5
 	webtyp.com/fmt v1.0.6
-	webtyp.com/form v0.4.110
+	webtyp.com/form v0.4.111
 	webtyp.com/gamepad v0.0.6
 	webtyp.com/html v0.0.42
 	webtyp.com/icons v0.0.69
-	webtyp.com/image v0.1.40
+	webtyp.com/image v0.1.41
 	webtyp.com/input v0.2.25
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/media v0.0.63
+	webtyp.com/media v0.0.65
 	webtyp.com/model v0.3.2
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.45
-	webtyp.com/pwa v0.3.0
+	webtyp.com/pwa v0.3.1
 	webtyp.com/router v0.5.32
 	webtyp.com/rpc v0.2.74
 	webtyp.com/svg v0.3.56
@@ -41,7 +41,7 @@ require (
 )
 
 require (
-	webtyp.com/await v0.1.3 // indirect
+	webtyp.com/await v0.1.4 // indirect
 	webtyp.com/backoff v0.2.7 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
