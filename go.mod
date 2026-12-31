@@ -16,10 +16,10 @@ require (
 	webtyp.com/files v0.0.4
 	webtyp.com/filetype v0.1.5
 	webtyp.com/fmt v1.0.6
-	webtyp.com/form v0.4.114
+	webtyp.com/form v0.4.115
 	webtyp.com/gamepad v0.0.6
 	webtyp.com/html v0.0.45
-	webtyp.com/icons v0.0.71
+	webtyp.com/icons v0.0.72
 	webtyp.com/image v0.1.43
 	webtyp.com/input v0.2.25
 	webtyp.com/js v0.1.15
@@ -32,7 +32,7 @@ require (
 	webtyp.com/pwa v0.3.4
 	webtyp.com/router v0.5.33
 	webtyp.com/rpc v0.2.75
-	webtyp.com/svg v0.3.56
+	webtyp.com/svg v0.3.57
 	webtyp.com/time v0.7.1
 	webtyp.com/unixid v0.3.10
 	webtyp.com/view v0.7.4
