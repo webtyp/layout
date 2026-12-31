@@ -5,7 +5,7 @@ go 1.27.4
 replace webtyp.com/layout => ..
 
 require (
-	webtyp.com/components v0.9.2
+	webtyp.com/components v0.9.7
 	webtyp.com/crud v0.1.1
 	webtyp.com/css v0.4.54
 	webtyp.com/ddl v0.0.70
@@ -18,9 +18,9 @@ require (
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.4.5
+	webtyp.com/layout v0.4.6
 	webtyp.com/model v0.3.2
-	webtyp.com/pwa v0.3.1
+	webtyp.com/pwa v0.3.2
 	webtyp.com/router v0.5.32
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
@@ -46,7 +46,7 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/font v0.0.8 // indirect
-	webtyp.com/form v0.4.111 // indirect
+	webtyp.com/form v0.4.112 // indirect
 	webtyp.com/gamepad v0.0.6 // indirect
 	webtyp.com/icons v0.0.69 // indirect
 	webtyp.com/image v0.1.41 // indirect
