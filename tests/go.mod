@@ -18,7 +18,7 @@ require (
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.4.7
+	webtyp.com/layout v0.4.8
 	webtyp.com/model v0.3.2
 	webtyp.com/pwa v0.3.3
 	webtyp.com/router v0.5.32
@@ -50,8 +50,8 @@ require (
 	webtyp.com/gamepad v0.0.6 // indirect
 	webtyp.com/icons v0.0.69 // indirect
 	webtyp.com/image v0.1.42 // indirect
-	webtyp.com/jsvalue v0.1.29 // indirect
-	webtyp.com/media v0.0.66 // indirect
+	webtyp.com/jsvalue v0.1.30 // indirect
+	webtyp.com/media v0.0.67 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/preferences v0.0.45 // indirect
 	webtyp.com/print v0.0.6 // indirect

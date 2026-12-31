@@ -25,7 +25,7 @@ require (
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.30
-	webtyp.com/media v0.0.66
+	webtyp.com/media v0.0.67
 	webtyp.com/model v0.3.2
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/preferences v0.0.45
@@ -53,7 +53,7 @@ require (
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/font v0.0.8 // indirect
-	webtyp.com/jsvalue v0.1.29 // indirect
+	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/print v0.0.6 // indirect
 	webtyp.com/securityevent v0.0.16 // indirect
 	webtyp.com/storage v0.2.18 // indirect
