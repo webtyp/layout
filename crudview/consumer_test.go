@@ -413,10 +413,10 @@ func TestConsumer_SaveInvalidForm(t *testing.T) {
 	v.Init(&fakeCtx{})
 
 	f := v.form
-	// "-" is outside input.Text()'s charset: present and invalid, so the
+	// "<" is outside input.Text()'s charset (HTML-dangerous signs stay out): present and invalid, so the
 	// save must fail AND the field must show it — an error the form reports
 	// but never paints is a silent failure.
-	f.SetValues("name", "Bad-Name")
+	f.SetValues("name", "Bad<Name")
 	f.SetValues("ip", "10.0.0.1")
 
 	var saveDoneCalled bool

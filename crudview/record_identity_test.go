@@ -203,7 +203,7 @@ func TestRecordIdentity_CreateThenEditKeepsSelectedID(t *testing.T) {
 func TestRecordIdentity_InvalidLoadedValueDoesNotSave(t *testing.T) {
 	// "-" is outside input.Text()'s charset: present and invalid, never typed.
 	backend := &memoryBackend{rows: []Device{
-		{Id: "bad1", Name: "Bad-Name", Ip: "10.0.0.9"},
+		{Id: "bad1", Name: "Bad<Name", Ip: "10.0.0.9"},
 	}}
 	v := newIdentityView(t, backend)
 
@@ -648,7 +648,7 @@ func TestRecordIdentity_InvalidSavedRecordWarns(t *testing.T) {
 	v.UseNotifier(rec)
 
 	v.selectAction(model.Item{ID: "a1"})
-	v.form.SetValues("name", "Bad-Name")
+	v.form.SetValues("name", "Bad<Name")
 	v.autoSaveAction()
 	if len(rec.entries) != 1 || rec.entries[0].kind != msgtype.Error {
 		t.Fatalf("want one error notice, got %+v", rec.entries)
